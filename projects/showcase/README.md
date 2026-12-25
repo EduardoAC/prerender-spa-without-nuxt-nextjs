@@ -40,6 +40,12 @@ The showcase measures in your browser, as it is. For numbers you can reproduce a
 
 It writes `results/{date}.json` (the settings, the environment, the summaries and every run) and `results/{date}.md` (a table to share). The summaries come from the same module as the showcase's table ([`src/lib/stats.ts`](src/lib/stats.ts)).
 
+**A sample run** is committed in [`results/2026-12-25T1130.md`](results/2026-12-25T1130.md): 3 cold runs × 4 pages × 6 variants, 4× CPU, slow 4G, on an Apple-silicon laptop. It's demo data, directional, from one machine. What it shows:
+
+- **Prerendering moves paint, not readiness.** The SSG wrappers paint at about 1.0 s against 2.0 s (Vue) and 2.8 s (React) for the SPAs. Ready stays where the SPA's is (Vue) or a little earlier (React), because the same live calls and the same JS still gate it.
+- **SSR's Ready depends on how much JS it ships.** Next.js splits this page's client JS to about half the React SPA's (177 KB against 343 KB), so under 4× CPU and slow 4G its Ready comes about 1.3 s earlier. Nuxt ships more than the Vue SPA, and its Ready matches the SPA's.
+- **SSR server time is small here**, 3–5 ms, because the mock API is local. Add a real API's latency to SSR's TTFB.
+
 ```bash
 npm start                                        # at the repo root, in one terminal
 npm run measure                                  # in another: 3 cold runs, 4× CPU, slow 4G, one deposit page per market

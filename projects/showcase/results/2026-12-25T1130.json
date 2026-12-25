@@ -1,0 +1,6526 @@
+{
+  "settings": {
+    "date": "2026-12-25T1130",
+    "runs": 3,
+    "cpu": 4,
+    "network": "slow-4g",
+    "profile": "none",
+    "cache": "cold",
+    "pages": [
+      {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      }
+    ],
+    "variants": [
+      "vue-spa",
+      "vue-ssg",
+      "vue-ssr",
+      "react-spa",
+      "react-ssg",
+      "react-ssr"
+    ],
+    "durationMs": 189861
+  },
+  "environment": {
+    "chromium": "161.0.8219.4",
+    "node": "24.24.0",
+    "platform": "darwin-arm64"
+  },
+  "summaries": [
+    {
+      "variant": "vue-spa",
+      "runs": 12,
+      "failed": 0,
+      "timings": {
+        "ttfb": {
+          "median": 150.5,
+          "p90": 150.6
+        },
+        "fcp": {
+          "median": 1572,
+          "p90": 1580
+        },
+        "lcp": {
+          "median": 1988,
+          "p90": 2004
+        },
+        "ready": {
+          "median": 1956.4,
+          "p90": 1966.7
+        }
+      },
+      "requests": {
+        "html": 1,
+        "js": 3,
+        "css": 1,
+        "json": 3,
+        "other": 0,
+        "total": 8
+      },
+      "transferKb": {
+        "html": 0.8,
+        "js": 181.8,
+        "css": 63.7,
+        "json": 2.6,
+        "other": 0,
+        "total": 248.8
+      },
+      "serverTimingMs": null,
+      "visibleToUsableMs": 0
+    },
+    {
+      "variant": "vue-ssg",
+      "runs": 12,
+      "failed": 0,
+      "timings": {
+        "ttfb": {
+          "median": 150.5,
+          "p90": 150.6
+        },
+        "fcp": {
+          "median": 984,
+          "p90": 992
+        },
+        "lcp": {
+          "median": 984,
+          "p90": 992
+        },
+        "ready": {
+          "median": 1984.7,
+          "p90": 1993
+        }
+      },
+      "requests": {
+        "html": 1,
+        "js": 1,
+        "css": 1,
+        "json": 3,
+        "other": 0,
+        "total": 6
+      },
+      "transferKb": {
+        "html": 8.6,
+        "js": 221.2,
+        "css": 63.7,
+        "json": 2.6,
+        "other": 0,
+        "total": 295.9
+      },
+      "serverTimingMs": null,
+      "visibleToUsableMs": 998.3
+    },
+    {
+      "variant": "vue-ssr",
+      "runs": 12,
+      "failed": 0,
+      "timings": {
+        "ttfb": {
+          "median": 150.5,
+          "p90": 150.6
+        },
+        "fcp": {
+          "median": 1004,
+          "p90": 1008
+        },
+        "lcp": {
+          "median": 1004,
+          "p90": 1008
+        },
+        "ready": {
+          "median": 1951.6,
+          "p90": 1959.6
+        }
+      },
+      "requests": {
+        "html": 1,
+        "js": 6,
+        "css": 1,
+        "json": 0,
+        "other": 0,
+        "total": 8
+      },
+      "transferKb": {
+        "html": 9.1,
+        "js": 252.8,
+        "css": 63.5,
+        "json": 0,
+        "other": 0,
+        "total": 325.4
+      },
+      "serverTimingMs": 3,
+      "visibleToUsableMs": 948.7
+    },
+    {
+      "variant": "react-spa",
+      "runs": 12,
+      "failed": 0,
+      "timings": {
+        "ttfb": {
+          "median": 150.5,
+          "p90": 150.6
+        },
+        "fcp": {
+          "median": 2368,
+          "p90": 2376
+        },
+        "lcp": {
+          "median": 2772,
+          "p90": 2776
+        },
+        "ready": {
+          "median": 2734,
+          "p90": 2741.8
+        }
+      },
+      "requests": {
+        "html": 1,
+        "js": 3,
+        "css": 1,
+        "json": 3,
+        "other": 0,
+        "total": 8
+      },
+      "transferKb": {
+        "html": 0.8,
+        "js": 342.7,
+        "css": 65.4,
+        "json": 2.6,
+        "other": 0,
+        "total": 411.4
+      },
+      "serverTimingMs": null,
+      "visibleToUsableMs": 0
+    },
+    {
+      "variant": "react-ssg",
+      "runs": 12,
+      "failed": 0,
+      "timings": {
+        "ttfb": {
+          "median": 150.5,
+          "p90": 150.6
+        },
+        "fcp": {
+          "median": 996,
+          "p90": 1004
+        },
+        "lcp": {
+          "median": 996,
+          "p90": 1004
+        },
+        "ready": {
+          "median": 2555.2,
+          "p90": 2564.5
+        }
+      },
+      "requests": {
+        "html": 1,
+        "js": 1,
+        "css": 1,
+        "json": 3,
+        "other": 0,
+        "total": 6
+      },
+      "transferKb": {
+        "html": 8.1,
+        "js": 339.5,
+        "css": 65.4,
+        "json": 2.6,
+        "other": 0,
+        "total": 415.5
+      },
+      "serverTimingMs": null,
+      "visibleToUsableMs": 1558.6
+    },
+    {
+      "variant": "react-ssr",
+      "runs": 12,
+      "failed": 0,
+      "timings": {
+        "ttfb": {
+          "median": 150.5,
+          "p90": 150.6
+        },
+        "fcp": {
+          "median": 628,
+          "p90": 640
+        },
+        "lcp": {
+          "median": 628,
+          "p90": 640
+        },
+        "ready": {
+          "median": 1397.7,
+          "p90": 1411.3
+        }
+      },
+      "requests": {
+        "html": 1,
+        "js": 8,
+        "css": 1,
+        "json": 0,
+        "other": 0,
+        "total": 10
+      },
+      "transferKb": {
+        "html": 4.5,
+        "js": 177,
+        "css": 12.2,
+        "json": 0,
+        "other": 0,
+        "total": 193.8
+      },
+      "serverTimingMs": 5.1,
+      "visibleToUsableMs": 770.4000000000001
+    }
+  ],
+  "pageSummaries": [
+    {
+      "page": {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      "byVariant": {
+        "vue-spa": {
+          "variant": "vue-spa",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.5,
+              "p90": 150.7
+            },
+            "fcp": {
+              "median": 1568,
+              "p90": 1572
+            },
+            "lcp": {
+              "median": 1980,
+              "p90": 1984
+            },
+            "ready": {
+              "median": 1953.6,
+              "p90": 1956.4
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 3,
+            "css": 1,
+            "json": 3,
+            "other": 0,
+            "total": 8
+          },
+          "transferKb": {
+            "html": 0.8,
+            "js": 181.8,
+            "css": 63.7,
+            "json": 2.6,
+            "other": 0,
+            "total": 248.8
+          },
+          "serverTimingMs": null,
+          "visibleToUsableMs": 0
+        },
+        "vue-ssg": {
+          "variant": "vue-ssg",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.5,
+              "p90": 150.5
+            },
+            "fcp": {
+              "median": 988,
+              "p90": 992
+            },
+            "lcp": {
+              "median": 988,
+              "p90": 992
+            },
+            "ready": {
+              "median": 1984.7,
+              "p90": 1991.7
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 1,
+            "css": 1,
+            "json": 3,
+            "other": 0,
+            "total": 6
+          },
+          "transferKb": {
+            "html": 8.5,
+            "js": 221.2,
+            "css": 63.7,
+            "json": 2.6,
+            "other": 0,
+            "total": 295.9
+          },
+          "serverTimingMs": null,
+          "visibleToUsableMs": 997.2
+        },
+        "vue-ssr": {
+          "variant": "vue-ssr",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.5,
+              "p90": 150.6
+            },
+            "fcp": {
+              "median": 1004,
+              "p90": 1008
+            },
+            "lcp": {
+              "median": 1004,
+              "p90": 1008
+            },
+            "ready": {
+              "median": 1953.1,
+              "p90": 1957.7
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 6,
+            "css": 1,
+            "json": 0,
+            "other": 0,
+            "total": 8
+          },
+          "transferKb": {
+            "html": 9,
+            "js": 252.8,
+            "css": 63.5,
+            "json": 0,
+            "other": 0,
+            "total": 325.2
+          },
+          "serverTimingMs": 2.8,
+          "visibleToUsableMs": 949.0999999999999
+        },
+        "react-spa": {
+          "variant": "react-spa",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.5,
+              "p90": 150.6
+            },
+            "fcp": {
+              "median": 2372,
+              "p90": 2376
+            },
+            "lcp": {
+              "median": 2772,
+              "p90": 2772
+            },
+            "ready": {
+              "median": 2734,
+              "p90": 2740.1
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 3,
+            "css": 1,
+            "json": 3,
+            "other": 0,
+            "total": 8
+          },
+          "transferKb": {
+            "html": 0.8,
+            "js": 342.7,
+            "css": 65.4,
+            "json": 2.6,
+            "other": 0,
+            "total": 411.4
+          },
+          "serverTimingMs": null,
+          "visibleToUsableMs": 0
+        },
+        "react-ssg": {
+          "variant": "react-ssg",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.6,
+              "p90": 150.6
+            },
+            "fcp": {
+              "median": 1000,
+              "p90": 1004
+            },
+            "lcp": {
+              "median": 1000,
+              "p90": 1004
+            },
+            "ready": {
+              "median": 2561.3,
+              "p90": 2567.9
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 1,
+            "css": 1,
+            "json": 3,
+            "other": 0,
+            "total": 6
+          },
+          "transferKb": {
+            "html": 7.9,
+            "js": 339.5,
+            "css": 65.4,
+            "json": 2.6,
+            "other": 0,
+            "total": 415.4
+          },
+          "serverTimingMs": null,
+          "visibleToUsableMs": 1558.8000000000002
+        },
+        "react-ssr": {
+          "variant": "react-ssr",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.5,
+              "p90": 150.6
+            },
+            "fcp": {
+              "median": 640,
+              "p90": 640
+            },
+            "lcp": {
+              "median": 640,
+              "p90": 640
+            },
+            "ready": {
+              "median": 1403.5,
+              "p90": 1411.3
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 8,
+            "css": 1,
+            "json": 0,
+            "other": 0,
+            "total": 10
+          },
+          "transferKb": {
+            "html": 4.4,
+            "js": 177,
+            "css": 12.2,
+            "json": 0,
+            "other": 0,
+            "total": 193.6
+          },
+          "serverTimingMs": 5.2,
+          "visibleToUsableMs": 768
+        }
+      }
+    },
+    {
+      "page": {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      "byVariant": {
+        "vue-spa": {
+          "variant": "vue-spa",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.5,
+              "p90": 150.6
+            },
+            "fcp": {
+              "median": 1572,
+              "p90": 1572
+            },
+            "lcp": {
+              "median": 1988,
+              "p90": 2004
+            },
+            "ready": {
+              "median": 1956.4,
+              "p90": 1961.9
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 3,
+            "css": 1,
+            "json": 3,
+            "other": 0,
+            "total": 8
+          },
+          "transferKb": {
+            "html": 0.8,
+            "js": 181.8,
+            "css": 63.7,
+            "json": 2.6,
+            "other": 0,
+            "total": 248.8
+          },
+          "serverTimingMs": null,
+          "visibleToUsableMs": 0
+        },
+        "vue-ssg": {
+          "variant": "vue-ssg",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.5,
+              "p90": 150.6
+            },
+            "fcp": {
+              "median": 988,
+              "p90": 992
+            },
+            "lcp": {
+              "median": 988,
+              "p90": 992
+            },
+            "ready": {
+              "median": 1989.6,
+              "p90": 1993
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 1,
+            "css": 1,
+            "json": 3,
+            "other": 0,
+            "total": 6
+          },
+          "transferKb": {
+            "html": 9.9,
+            "js": 221.2,
+            "css": 63.7,
+            "json": 2.6,
+            "other": 0,
+            "total": 297.4
+          },
+          "serverTimingMs": null,
+          "visibleToUsableMs": 997.5999999999999
+        },
+        "vue-ssr": {
+          "variant": "vue-ssr",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.5,
+              "p90": 150.5
+            },
+            "fcp": {
+              "median": 1008,
+              "p90": 1012
+            },
+            "lcp": {
+              "median": 1008,
+              "p90": 1012
+            },
+            "ready": {
+              "median": 1959.6,
+              "p90": 1960.9
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 6,
+            "css": 1,
+            "json": 0,
+            "other": 0,
+            "total": 8
+          },
+          "transferKb": {
+            "html": 10.5,
+            "js": 252.8,
+            "css": 63.5,
+            "json": 0,
+            "other": 0,
+            "total": 326.7
+          },
+          "serverTimingMs": 3.1,
+          "visibleToUsableMs": 951.5999999999999
+        },
+        "react-spa": {
+          "variant": "react-spa",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.5,
+              "p90": 150.6
+            },
+            "fcp": {
+              "median": 2368,
+              "p90": 2376
+            },
+            "lcp": {
+              "median": 2776,
+              "p90": 2788
+            },
+            "ready": {
+              "median": 2741.8,
+              "p90": 2757.5
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 3,
+            "css": 1,
+            "json": 3,
+            "other": 0,
+            "total": 8
+          },
+          "transferKb": {
+            "html": 0.8,
+            "js": 342.7,
+            "css": 65.4,
+            "json": 2.6,
+            "other": 0,
+            "total": 411.4
+          },
+          "serverTimingMs": null,
+          "visibleToUsableMs": 0
+        },
+        "react-ssg": {
+          "variant": "react-ssg",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.6,
+              "p90": 150.6
+            },
+            "fcp": {
+              "median": 996,
+              "p90": 1004
+            },
+            "lcp": {
+              "median": 996,
+              "p90": 1004
+            },
+            "ready": {
+              "median": 2554.1,
+              "p90": 2563
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 1,
+            "css": 1,
+            "json": 3,
+            "other": 0,
+            "total": 6
+          },
+          "transferKb": {
+            "html": 9.4,
+            "js": 339.5,
+            "css": 65.4,
+            "json": 2.6,
+            "other": 0,
+            "total": 416.9
+          },
+          "serverTimingMs": null,
+          "visibleToUsableMs": 1558.1
+        },
+        "react-ssr": {
+          "variant": "react-ssr",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.5,
+              "p90": 150.6
+            },
+            "fcp": {
+              "median": 628,
+              "p90": 632
+            },
+            "lcp": {
+              "median": 628,
+              "p90": 632
+            },
+            "ready": {
+              "median": 1389.3,
+              "p90": 1397
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 8,
+            "css": 1,
+            "json": 0,
+            "other": 0,
+            "total": 10
+          },
+          "transferKb": {
+            "html": 4.6,
+            "js": 177,
+            "css": 12.2,
+            "json": 0,
+            "other": 0,
+            "total": 193.8
+          },
+          "serverTimingMs": 4.6,
+          "visibleToUsableMs": 761.3
+        }
+      }
+    },
+    {
+      "page": {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      "byVariant": {
+        "vue-spa": {
+          "variant": "vue-spa",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.5,
+              "p90": 150.5
+            },
+            "fcp": {
+              "median": 1580,
+              "p90": 1580
+            },
+            "lcp": {
+              "median": 1988,
+              "p90": 2008
+            },
+            "ready": {
+              "median": 1960.1,
+              "p90": 1966.7
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 3,
+            "css": 1,
+            "json": 3,
+            "other": 0,
+            "total": 8
+          },
+          "transferKb": {
+            "html": 0.8,
+            "js": 182.3,
+            "css": 63.7,
+            "json": 2.5,
+            "other": 0,
+            "total": 249.3
+          },
+          "serverTimingMs": null,
+          "visibleToUsableMs": 0
+        },
+        "vue-ssg": {
+          "variant": "vue-ssg",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.6,
+              "p90": 150.6
+            },
+            "fcp": {
+              "median": 988,
+              "p90": 992
+            },
+            "lcp": {
+              "median": 988,
+              "p90": 992
+            },
+            "ready": {
+              "median": 1992.6,
+              "p90": 1994.2
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 1,
+            "css": 1,
+            "json": 3,
+            "other": 0,
+            "total": 6
+          },
+          "transferKb": {
+            "html": 8.6,
+            "js": 221.2,
+            "css": 63.7,
+            "json": 2.5,
+            "other": 0,
+            "total": 295.9
+          },
+          "serverTimingMs": null,
+          "visibleToUsableMs": 1002.4000000000001
+        },
+        "vue-ssr": {
+          "variant": "vue-ssr",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.6,
+              "p90": 150.6
+            },
+            "fcp": {
+              "median": 1004,
+              "p90": 1008
+            },
+            "lcp": {
+              "median": 1004,
+              "p90": 1008
+            },
+            "ready": {
+              "median": 1950.3,
+              "p90": 1951.6
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 6,
+            "css": 1,
+            "json": 0,
+            "other": 0,
+            "total": 8
+          },
+          "transferKb": {
+            "html": 9.1,
+            "js": 252.8,
+            "css": 63.5,
+            "json": 0,
+            "other": 0,
+            "total": 325.4
+          },
+          "serverTimingMs": 3.2,
+          "visibleToUsableMs": 946.0999999999999
+        },
+        "react-spa": {
+          "variant": "react-spa",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.5,
+              "p90": 150.6
+            },
+            "fcp": {
+              "median": 2364,
+              "p90": 2376
+            },
+            "lcp": {
+              "median": 2772,
+              "p90": 2772
+            },
+            "ready": {
+              "median": 2734.1,
+              "p90": 2741.2
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 3,
+            "css": 1,
+            "json": 3,
+            "other": 0,
+            "total": 8
+          },
+          "transferKb": {
+            "html": 0.8,
+            "js": 343.1,
+            "css": 65.4,
+            "json": 2.5,
+            "other": 0,
+            "total": 411.8
+          },
+          "serverTimingMs": null,
+          "visibleToUsableMs": 0
+        },
+        "react-ssg": {
+          "variant": "react-ssg",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.5,
+              "p90": 150.5
+            },
+            "fcp": {
+              "median": 996,
+              "p90": 1004
+            },
+            "lcp": {
+              "median": 996,
+              "p90": 1004
+            },
+            "ready": {
+              "median": 2562.5,
+              "p90": 2564.5
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 1,
+            "css": 1,
+            "json": 3,
+            "other": 0,
+            "total": 6
+          },
+          "transferKb": {
+            "html": 8.1,
+            "js": 339.5,
+            "css": 65.4,
+            "json": 2.5,
+            "other": 0,
+            "total": 415.5
+          },
+          "serverTimingMs": null,
+          "visibleToUsableMs": 1560.1
+        },
+        "react-ssr": {
+          "variant": "react-ssr",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.5,
+              "p90": 150.6
+            },
+            "fcp": {
+              "median": 624,
+              "p90": 632
+            },
+            "lcp": {
+              "median": 624,
+              "p90": 632
+            },
+            "ready": {
+              "median": 1397.7,
+              "p90": 1402.4
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 8,
+            "css": 1,
+            "json": 0,
+            "other": 0,
+            "total": 10
+          },
+          "transferKb": {
+            "html": 4.5,
+            "js": 177.2,
+            "css": 12.2,
+            "json": 0,
+            "other": 0,
+            "total": 193.9
+          },
+          "serverTimingMs": 4.5,
+          "visibleToUsableMs": 772.4000000000001
+        }
+      }
+    },
+    {
+      "page": {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      },
+      "byVariant": {
+        "vue-spa": {
+          "variant": "vue-spa",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.5,
+              "p90": 150.6
+            },
+            "fcp": {
+              "median": 1568,
+              "p90": 1576
+            },
+            "lcp": {
+              "median": 1964,
+              "p90": 1996
+            },
+            "ready": {
+              "median": 1941.6,
+              "p90": 1968.7
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 3,
+            "css": 1,
+            "json": 3,
+            "other": 0,
+            "total": 8
+          },
+          "transferKb": {
+            "html": 0.8,
+            "js": 182.3,
+            "css": 63.7,
+            "json": 3.2,
+            "other": 0,
+            "total": 250
+          },
+          "serverTimingMs": null,
+          "visibleToUsableMs": 0
+        },
+        "vue-ssg": {
+          "variant": "vue-ssg",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.6,
+              "p90": 150.6
+            },
+            "fcp": {
+              "median": 984,
+              "p90": 984
+            },
+            "lcp": {
+              "median": 984,
+              "p90": 984
+            },
+            "ready": {
+              "median": 1978.2,
+              "p90": 1984.7
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 1,
+            "css": 1,
+            "json": 3,
+            "other": 0,
+            "total": 6
+          },
+          "transferKb": {
+            "html": 9.6,
+            "js": 221.2,
+            "css": 63.7,
+            "json": 3.2,
+            "other": 0,
+            "total": 297.6
+          },
+          "serverTimingMs": null,
+          "visibleToUsableMs": 998.3
+        },
+        "vue-ssr": {
+          "variant": "vue-ssr",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.5,
+              "p90": 150.6
+            },
+            "fcp": {
+              "median": 996,
+              "p90": 1000
+            },
+            "lcp": {
+              "median": 996,
+              "p90": 1000
+            },
+            "ready": {
+              "median": 1948.4,
+              "p90": 1948.5
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 6,
+            "css": 1,
+            "json": 0,
+            "other": 0,
+            "total": 8
+          },
+          "transferKb": {
+            "html": 10.1,
+            "js": 252.8,
+            "css": 63.5,
+            "json": 0,
+            "other": 0,
+            "total": 326.4
+          },
+          "serverTimingMs": 3,
+          "visibleToUsableMs": 948.7
+        },
+        "react-spa": {
+          "variant": "react-spa",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.5,
+              "p90": 150.7
+            },
+            "fcp": {
+              "median": 2368,
+              "p90": 2368
+            },
+            "lcp": {
+              "median": 2756,
+              "p90": 2760
+            },
+            "ready": {
+              "median": 2728.5,
+              "p90": 2734.1
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 3,
+            "css": 1,
+            "json": 3,
+            "other": 0,
+            "total": 8
+          },
+          "transferKb": {
+            "html": 0.8,
+            "js": 343.1,
+            "css": 65.4,
+            "json": 3.2,
+            "other": 0,
+            "total": 412.5
+          },
+          "serverTimingMs": null,
+          "visibleToUsableMs": 0
+        },
+        "react-ssg": {
+          "variant": "react-ssg",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.5,
+              "p90": 150.6
+            },
+            "fcp": {
+              "median": 992,
+              "p90": 996
+            },
+            "lcp": {
+              "median": 992,
+              "p90": 996
+            },
+            "ready": {
+              "median": 2550.6,
+              "p90": 2555.2
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 1,
+            "css": 1,
+            "json": 3,
+            "other": 0,
+            "total": 6
+          },
+          "transferKb": {
+            "html": 9.1,
+            "js": 339.5,
+            "css": 65.4,
+            "json": 3.2,
+            "other": 0,
+            "total": 417.2
+          },
+          "serverTimingMs": null,
+          "visibleToUsableMs": 1558.6
+        },
+        "react-ssr": {
+          "variant": "react-ssr",
+          "runs": 3,
+          "failed": 0,
+          "timings": {
+            "ttfb": {
+              "median": 150.6,
+              "p90": 150.6
+            },
+            "fcp": {
+              "median": 628,
+              "p90": 632
+            },
+            "lcp": {
+              "median": 628,
+              "p90": 632
+            },
+            "ready": {
+              "median": 1404.8,
+              "p90": 1422.2
+            }
+          },
+          "requests": {
+            "html": 1,
+            "js": 8,
+            "css": 1,
+            "json": 0,
+            "other": 0,
+            "total": 10
+          },
+          "transferKb": {
+            "html": 5,
+            "js": 177.2,
+            "css": 12.2,
+            "json": 0,
+            "other": 0,
+            "total": 194.5
+          },
+          "serverTimingMs": 5.2,
+          "visibleToUsableMs": 776.8
+        }
+      }
+    }
+  ],
+  "runs": [
+    {
+      "variant": "vue-spa",
+      "run": 1,
+      "runId": "vue-spa-br-pt-BR-deposit-1",
+      "page": {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-spa",
+        "entry": "spa",
+        "runId": "vue-spa-br-pt-BR-deposit-1",
+        "page": {
+          "market": "br",
+          "locale": "pt-BR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.7,
+          "fcp": 1568,
+          "lcp": 1980,
+          "ready": 1945,
+          "readyFromHostStart": 405.2,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 254772,
+            "byType": {
+              "document": 780,
+              "script": 186187,
+              "css": 65184,
+              "fetch": 2621,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 252372,
+            "byType": {
+              "document": 480,
+              "script": 185287,
+              "css": 64884,
+              "fetch": 1721,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 480,
+          "jsFiles": 3,
+          "jsBytes": 185287
+        }
+      }
+    },
+    {
+      "variant": "vue-spa",
+      "run": 2,
+      "runId": "vue-spa-br-pt-BR-deposit-2",
+      "page": {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-spa",
+        "entry": "spa",
+        "runId": "vue-spa-br-pt-BR-deposit-2",
+        "page": {
+          "market": "br",
+          "locale": "pt-BR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.4,
+          "fcp": 1572,
+          "lcp": 1984,
+          "ready": 1953.6,
+          "readyFromHostStart": 409.2,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 254772,
+            "byType": {
+              "document": 780,
+              "script": 186187,
+              "css": 65184,
+              "fetch": 2621,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 252372,
+            "byType": {
+              "document": 480,
+              "script": 185287,
+              "css": 64884,
+              "fetch": 1721,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 480,
+          "jsFiles": 3,
+          "jsBytes": 185287
+        }
+      }
+    },
+    {
+      "variant": "vue-spa",
+      "run": 3,
+      "runId": "vue-spa-br-pt-BR-deposit-3",
+      "page": {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-spa",
+        "entry": "spa",
+        "runId": "vue-spa-br-pt-BR-deposit-3",
+        "page": {
+          "market": "br",
+          "locale": "pt-BR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 1568,
+          "lcp": 1976,
+          "ready": 1956.4,
+          "readyFromHostStart": 416.6,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 254772,
+            "byType": {
+              "document": 780,
+              "script": 186187,
+              "css": 65184,
+              "fetch": 2621,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 252372,
+            "byType": {
+              "document": 480,
+              "script": 185287,
+              "css": 64884,
+              "fetch": 1721,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 480,
+          "jsFiles": 3,
+          "jsBytes": 185287
+        }
+      }
+    },
+    {
+      "variant": "vue-ssg",
+      "run": 1,
+      "runId": "vue-ssg-br-pt-BR-deposit-1",
+      "page": {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssg",
+        "entry": "ssg",
+        "runId": "vue-ssg-br-pt-BR-deposit-1",
+        "page": {
+          "market": "br",
+          "locale": "pt-BR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 980,
+          "lcp": 980,
+          "ready": 1977.2,
+          "readyFromHostStart": 240.2,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 302957,
+            "byType": {
+              "document": 8656,
+              "script": 226496,
+              "css": 65184,
+              "fetch": 2621,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 301157,
+            "byType": {
+              "document": 8356,
+              "script": 226196,
+              "css": 64884,
+              "fetch": 1721,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 8356,
+          "jsFiles": 1,
+          "jsBytes": 226196
+        }
+      }
+    },
+    {
+      "variant": "vue-ssg",
+      "run": 2,
+      "runId": "vue-ssg-br-pt-BR-deposit-2",
+      "page": {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssg",
+        "entry": "ssg",
+        "runId": "vue-ssg-br-pt-BR-deposit-2",
+        "page": {
+          "market": "br",
+          "locale": "pt-BR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 992,
+          "lcp": 992,
+          "ready": 1991.7,
+          "readyFromHostStart": 247.5,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 302957,
+            "byType": {
+              "document": 8656,
+              "script": 226496,
+              "css": 65184,
+              "fetch": 2621,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 301157,
+            "byType": {
+              "document": 8356,
+              "script": 226196,
+              "css": 64884,
+              "fetch": 1721,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 8356,
+          "jsFiles": 1,
+          "jsBytes": 226196
+        }
+      }
+    },
+    {
+      "variant": "vue-ssg",
+      "run": 3,
+      "runId": "vue-ssg-br-pt-BR-deposit-3",
+      "page": {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssg",
+        "entry": "ssg",
+        "runId": "vue-ssg-br-pt-BR-deposit-3",
+        "page": {
+          "market": "br",
+          "locale": "pt-BR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 988,
+          "lcp": 988,
+          "ready": 1984.7,
+          "readyFromHostStart": 241.2,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 302957,
+            "byType": {
+              "document": 8656,
+              "script": 226496,
+              "css": 65184,
+              "fetch": 2621,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 301157,
+            "byType": {
+              "document": 8356,
+              "script": 226196,
+              "css": 64884,
+              "fetch": 1721,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 8356,
+          "jsFiles": 1,
+          "jsBytes": 226196
+        }
+      }
+    },
+    {
+      "variant": "vue-ssr",
+      "run": 1,
+      "runId": "vue-ssr-br-pt-BR-deposit-1",
+      "page": {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssr",
+        "entry": "ssr",
+        "runId": "vue-ssr-br-pt-BR-deposit-1",
+        "page": {
+          "market": "br",
+          "locale": "pt-BR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 1004,
+          "lcp": 1004,
+          "ready": 1953.1,
+          "readyFromHostStart": 3.5,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 6,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 333049,
+            "byType": {
+              "document": 9191,
+              "script": 258879,
+              "css": 64979,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 330649,
+            "byType": {
+              "document": 8891,
+              "script": 257079,
+              "css": 64679,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 8891,
+          "jsFiles": 6,
+          "jsBytes": 257079,
+          "serverTimingMs": 2.6
+        }
+      }
+    },
+    {
+      "variant": "vue-ssr",
+      "run": 2,
+      "runId": "vue-ssr-br-pt-BR-deposit-2",
+      "page": {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssr",
+        "entry": "ssr",
+        "runId": "vue-ssr-br-pt-BR-deposit-2",
+        "page": {
+          "market": "br",
+          "locale": "pt-BR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 1008,
+          "lcp": 1008,
+          "ready": 1957.7,
+          "readyFromHostStart": 3.1,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 6,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 333049,
+            "byType": {
+              "document": 9191,
+              "script": 258879,
+              "css": 64979,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 330649,
+            "byType": {
+              "document": 8891,
+              "script": 257079,
+              "css": 64679,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 8891,
+          "jsFiles": 6,
+          "jsBytes": 257079,
+          "serverTimingMs": 2.8
+        }
+      }
+    },
+    {
+      "variant": "vue-ssr",
+      "run": 3,
+      "runId": "vue-ssr-br-pt-BR-deposit-3",
+      "page": {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssr",
+        "entry": "ssr",
+        "runId": "vue-ssr-br-pt-BR-deposit-3",
+        "page": {
+          "market": "br",
+          "locale": "pt-BR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 1004,
+          "lcp": 1004,
+          "ready": 1952,
+          "readyFromHostStart": 3.3,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 6,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 333049,
+            "byType": {
+              "document": 9191,
+              "script": 258879,
+              "css": 64979,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 330649,
+            "byType": {
+              "document": 8891,
+              "script": 257079,
+              "css": 64679,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 8891,
+          "jsFiles": 6,
+          "jsBytes": 257079,
+          "serverTimingMs": 2.9
+        }
+      }
+    },
+    {
+      "variant": "react-spa",
+      "run": 1,
+      "runId": "react-spa-br-pt-BR-deposit-1",
+      "page": {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-spa",
+        "entry": "spa",
+        "runId": "react-spa-br-pt-BR-deposit-1",
+        "page": {
+          "market": "br",
+          "locale": "pt-BR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 2368,
+          "lcp": 2772,
+          "ready": 2740.1,
+          "readyFromHostStart": 400.8,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 421264,
+            "byType": {
+              "document": 785,
+              "script": 350890,
+              "css": 66968,
+              "fetch": 2621,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 418864,
+            "byType": {
+              "document": 485,
+              "script": 349990,
+              "css": 66668,
+              "fetch": 1721,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 485,
+          "jsFiles": 3,
+          "jsBytes": 349990
+        }
+      }
+    },
+    {
+      "variant": "react-spa",
+      "run": 2,
+      "runId": "react-spa-br-pt-BR-deposit-2",
+      "page": {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-spa",
+        "entry": "spa",
+        "runId": "react-spa-br-pt-BR-deposit-2",
+        "page": {
+          "market": "br",
+          "locale": "pt-BR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 2376,
+          "lcp": 2772,
+          "ready": 2732.6,
+          "readyFromHostStart": 385.6,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 421264,
+            "byType": {
+              "document": 785,
+              "script": 350890,
+              "css": 66968,
+              "fetch": 2621,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 418864,
+            "byType": {
+              "document": 485,
+              "script": 349990,
+              "css": 66668,
+              "fetch": 1721,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 485,
+          "jsFiles": 3,
+          "jsBytes": 349990
+        }
+      }
+    },
+    {
+      "variant": "react-spa",
+      "run": 3,
+      "runId": "react-spa-br-pt-BR-deposit-3",
+      "page": {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-spa",
+        "entry": "spa",
+        "runId": "react-spa-br-pt-BR-deposit-3",
+        "page": {
+          "market": "br",
+          "locale": "pt-BR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 2372,
+          "lcp": 2772,
+          "ready": 2734,
+          "readyFromHostStart": 393,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 421264,
+            "byType": {
+              "document": 785,
+              "script": 350890,
+              "css": 66968,
+              "fetch": 2621,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 418864,
+            "byType": {
+              "document": 485,
+              "script": 349990,
+              "css": 66668,
+              "fetch": 1721,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 485,
+          "jsFiles": 3,
+          "jsBytes": 349990
+        }
+      }
+    },
+    {
+      "variant": "react-ssg",
+      "run": 1,
+      "runId": "react-ssg-br-pt-BR-deposit-1",
+      "page": {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssg",
+        "entry": "ssg",
+        "runId": "react-ssg-br-pt-BR-deposit-1",
+        "page": {
+          "market": "br",
+          "locale": "pt-BR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 996,
+          "lcp": 996,
+          "ready": 2554.8,
+          "readyFromHostStart": 236,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 425398,
+            "byType": {
+              "document": 8137,
+              "script": 347672,
+              "css": 66968,
+              "fetch": 2621,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 423598,
+            "byType": {
+              "document": 7837,
+              "script": 347372,
+              "css": 66668,
+              "fetch": 1721,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 7837,
+          "jsFiles": 1,
+          "jsBytes": 347372
+        }
+      }
+    },
+    {
+      "variant": "react-ssg",
+      "run": 2,
+      "runId": "react-ssg-br-pt-BR-deposit-2",
+      "page": {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssg",
+        "entry": "ssg",
+        "runId": "react-ssg-br-pt-BR-deposit-2",
+        "page": {
+          "market": "br",
+          "locale": "pt-BR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 1004,
+          "lcp": 1004,
+          "ready": 2561.3,
+          "readyFromHostStart": 231.7,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 425398,
+            "byType": {
+              "document": 8137,
+              "script": 347672,
+              "css": 66968,
+              "fetch": 2621,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 423598,
+            "byType": {
+              "document": 7837,
+              "script": 347372,
+              "css": 66668,
+              "fetch": 1721,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 7837,
+          "jsFiles": 1,
+          "jsBytes": 347372
+        }
+      }
+    },
+    {
+      "variant": "react-ssg",
+      "run": 3,
+      "runId": "react-ssg-br-pt-BR-deposit-3",
+      "page": {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssg",
+        "entry": "ssg",
+        "runId": "react-ssg-br-pt-BR-deposit-3",
+        "page": {
+          "market": "br",
+          "locale": "pt-BR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 1000,
+          "lcp": 1000,
+          "ready": 2567.9,
+          "readyFromHostStart": 239.4,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 425398,
+            "byType": {
+              "document": 8137,
+              "script": 347672,
+              "css": 66968,
+              "fetch": 2621,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 423598,
+            "byType": {
+              "document": 7837,
+              "script": 347372,
+              "css": 66668,
+              "fetch": 1721,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 7837,
+          "jsFiles": 1,
+          "jsBytes": 347372
+        }
+      }
+    },
+    {
+      "variant": "react-ssr",
+      "run": 1,
+      "runId": "react-ssr-br-pt-BR-deposit-1",
+      "page": {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssr",
+        "entry": "ssr",
+        "runId": "react-ssr-br-pt-BR-deposit-1",
+        "page": {
+          "market": "br",
+          "locale": "pt-BR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 640,
+          "lcp": 640,
+          "ready": 1411.3,
+          "readyFromHostStart": 13.8,
+          "requests": {
+            "total": 10,
+            "byType": {
+              "document": 1,
+              "script": 8,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 198281,
+            "byType": {
+              "document": 4529,
+              "script": 181235,
+              "css": 12517,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 670765,
+            "byType": {
+              "document": 14080,
+              "script": 590017,
+              "css": 66668,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 14080,
+          "jsFiles": 8,
+          "jsBytes": 590017,
+          "serverTimingMs": 5.1
+        }
+      }
+    },
+    {
+      "variant": "react-ssr",
+      "run": 2,
+      "runId": "react-ssr-br-pt-BR-deposit-2",
+      "page": {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssr",
+        "entry": "ssr",
+        "runId": "react-ssr-br-pt-BR-deposit-2",
+        "page": {
+          "market": "br",
+          "locale": "pt-BR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 628,
+          "lcp": 628,
+          "ready": 1396,
+          "readyFromHostStart": 14.1,
+          "requests": {
+            "total": 10,
+            "byType": {
+              "document": 1,
+              "script": 8,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 198281,
+            "byType": {
+              "document": 4529,
+              "script": 181235,
+              "css": 12517,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 670764,
+            "byType": {
+              "document": 14079,
+              "script": 590017,
+              "css": 66668,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 14079,
+          "jsFiles": 8,
+          "jsBytes": 590017,
+          "serverTimingMs": 5.2
+        }
+      }
+    },
+    {
+      "variant": "react-ssr",
+      "run": 3,
+      "runId": "react-ssr-br-pt-BR-deposit-3",
+      "page": {
+        "market": "br",
+        "locale": "pt-BR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssr",
+        "entry": "ssr",
+        "runId": "react-ssr-br-pt-BR-deposit-3",
+        "page": {
+          "market": "br",
+          "locale": "pt-BR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 640,
+          "lcp": 640,
+          "ready": 1403.5,
+          "readyFromHostStart": 12.2,
+          "requests": {
+            "total": 10,
+            "byType": {
+              "document": 1,
+              "script": 8,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 198281,
+            "byType": {
+              "document": 4529,
+              "script": 181235,
+              "css": 12517,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 670764,
+            "byType": {
+              "document": 14079,
+              "script": 590017,
+              "css": 66668,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 14079,
+          "jsFiles": 8,
+          "jsBytes": 590017,
+          "serverTimingMs": 5.7
+        }
+      }
+    },
+    {
+      "variant": "vue-spa",
+      "run": 1,
+      "runId": "vue-spa-pl-pl-PL-deposit-1",
+      "page": {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-spa",
+        "entry": "spa",
+        "runId": "vue-spa-pl-pl-PL-deposit-1",
+        "page": {
+          "market": "pl",
+          "locale": "pl-PL",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 1572,
+          "lcp": 2004,
+          "ready": 1961.9,
+          "readyFromHostStart": 414.7,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 254821,
+            "byType": {
+              "document": 780,
+              "script": 186187,
+              "css": 65184,
+              "fetch": 2670,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 252421,
+            "byType": {
+              "document": 480,
+              "script": 185287,
+              "css": 64884,
+              "fetch": 1770,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 480,
+          "jsFiles": 3,
+          "jsBytes": 185287
+        }
+      }
+    },
+    {
+      "variant": "vue-spa",
+      "run": 2,
+      "runId": "vue-spa-pl-pl-PL-deposit-2",
+      "page": {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-spa",
+        "entry": "spa",
+        "runId": "vue-spa-pl-pl-PL-deposit-2",
+        "page": {
+          "market": "pl",
+          "locale": "pl-PL",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 1564,
+          "lcp": 1988,
+          "ready": 1946.9,
+          "readyFromHostStart": 407.9,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 254821,
+            "byType": {
+              "document": 780,
+              "script": 186187,
+              "css": 65184,
+              "fetch": 2670,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 252421,
+            "byType": {
+              "document": 480,
+              "script": 185287,
+              "css": 64884,
+              "fetch": 1770,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 480,
+          "jsFiles": 3,
+          "jsBytes": 185287
+        }
+      }
+    },
+    {
+      "variant": "vue-spa",
+      "run": 3,
+      "runId": "vue-spa-pl-pl-PL-deposit-3",
+      "page": {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-spa",
+        "entry": "spa",
+        "runId": "vue-spa-pl-pl-PL-deposit-3",
+        "page": {
+          "market": "pl",
+          "locale": "pl-PL",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.4,
+          "fcp": 1572,
+          "lcp": 1988,
+          "ready": 1956.4,
+          "readyFromHostStart": 411.4,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 254821,
+            "byType": {
+              "document": 780,
+              "script": 186187,
+              "css": 65184,
+              "fetch": 2670,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 252421,
+            "byType": {
+              "document": 480,
+              "script": 185287,
+              "css": 64884,
+              "fetch": 1770,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 480,
+          "jsFiles": 3,
+          "jsBytes": 185287
+        }
+      }
+    },
+    {
+      "variant": "vue-ssg",
+      "run": 1,
+      "runId": "vue-ssg-pl-pl-PL-deposit-1",
+      "page": {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssg",
+        "entry": "ssg",
+        "runId": "vue-ssg-pl-pl-PL-deposit-1",
+        "page": {
+          "market": "pl",
+          "locale": "pl-PL",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 976,
+          "lcp": 976,
+          "ready": 1971.7,
+          "readyFromHostStart": 241.2,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 304536,
+            "byType": {
+              "document": 10186,
+              "script": 226496,
+              "css": 65184,
+              "fetch": 2670,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 302736,
+            "byType": {
+              "document": 9886,
+              "script": 226196,
+              "css": 64884,
+              "fetch": 1770,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 9886,
+          "jsFiles": 1,
+          "jsBytes": 226196
+        }
+      }
+    },
+    {
+      "variant": "vue-ssg",
+      "run": 2,
+      "runId": "vue-ssg-pl-pl-PL-deposit-2",
+      "page": {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssg",
+        "entry": "ssg",
+        "runId": "vue-ssg-pl-pl-PL-deposit-2",
+        "page": {
+          "market": "pl",
+          "locale": "pl-PL",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 988,
+          "lcp": 988,
+          "ready": 1993,
+          "readyFromHostStart": 247.2,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 304536,
+            "byType": {
+              "document": 10186,
+              "script": 226496,
+              "css": 65184,
+              "fetch": 2670,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 302736,
+            "byType": {
+              "document": 9886,
+              "script": 226196,
+              "css": 64884,
+              "fetch": 1770,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 9886,
+          "jsFiles": 1,
+          "jsBytes": 226196
+        }
+      }
+    },
+    {
+      "variant": "vue-ssg",
+      "run": 3,
+      "runId": "vue-ssg-pl-pl-PL-deposit-3",
+      "page": {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssg",
+        "entry": "ssg",
+        "runId": "vue-ssg-pl-pl-PL-deposit-3",
+        "page": {
+          "market": "pl",
+          "locale": "pl-PL",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 992,
+          "lcp": 992,
+          "ready": 1989.6,
+          "readyFromHostStart": 246.7,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 304536,
+            "byType": {
+              "document": 10186,
+              "script": 226496,
+              "css": 65184,
+              "fetch": 2670,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 302736,
+            "byType": {
+              "document": 9886,
+              "script": 226196,
+              "css": 64884,
+              "fetch": 1770,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 9886,
+          "jsFiles": 1,
+          "jsBytes": 226196
+        }
+      }
+    },
+    {
+      "variant": "vue-ssr",
+      "run": 1,
+      "runId": "vue-ssr-pl-pl-PL-deposit-1",
+      "page": {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssr",
+        "entry": "ssr",
+        "runId": "vue-ssr-pl-pl-PL-deposit-1",
+        "page": {
+          "market": "pl",
+          "locale": "pl-PL",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 1012,
+          "lcp": 1012,
+          "ready": 1960.9,
+          "readyFromHostStart": 3.3,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 6,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 334560,
+            "byType": {
+              "document": 10702,
+              "script": 258879,
+              "css": 64979,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 332160,
+            "byType": {
+              "document": 10402,
+              "script": 257079,
+              "css": 64679,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 10402,
+          "jsFiles": 6,
+          "jsBytes": 257079,
+          "serverTimingMs": 3.1
+        }
+      }
+    },
+    {
+      "variant": "vue-ssr",
+      "run": 2,
+      "runId": "vue-ssr-pl-pl-PL-deposit-2",
+      "page": {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssr",
+        "entry": "ssr",
+        "runId": "vue-ssr-pl-pl-PL-deposit-2",
+        "page": {
+          "market": "pl",
+          "locale": "pl-PL",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 1004,
+          "lcp": 1004,
+          "ready": 1956.4,
+          "readyFromHostStart": 3.7,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 6,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 334560,
+            "byType": {
+              "document": 10702,
+              "script": 258879,
+              "css": 64979,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 332160,
+            "byType": {
+              "document": 10402,
+              "script": 257079,
+              "css": 64679,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 10402,
+          "jsFiles": 6,
+          "jsBytes": 257079,
+          "serverTimingMs": 3.1
+        }
+      }
+    },
+    {
+      "variant": "vue-ssr",
+      "run": 3,
+      "runId": "vue-ssr-pl-pl-PL-deposit-3",
+      "page": {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssr",
+        "entry": "ssr",
+        "runId": "vue-ssr-pl-pl-PL-deposit-3",
+        "page": {
+          "market": "pl",
+          "locale": "pl-PL",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 1008,
+          "lcp": 1008,
+          "ready": 1959.6,
+          "readyFromHostStart": 2.9,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 6,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 334560,
+            "byType": {
+              "document": 10702,
+              "script": 258879,
+              "css": 64979,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 332160,
+            "byType": {
+              "document": 10402,
+              "script": 257079,
+              "css": 64679,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 10402,
+          "jsFiles": 6,
+          "jsBytes": 257079,
+          "serverTimingMs": 3
+        }
+      }
+    },
+    {
+      "variant": "react-spa",
+      "run": 1,
+      "runId": "react-spa-pl-pl-PL-deposit-1",
+      "page": {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-spa",
+        "entry": "spa",
+        "runId": "react-spa-pl-pl-PL-deposit-1",
+        "page": {
+          "market": "pl",
+          "locale": "pl-PL",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 2376,
+          "lcp": 2788,
+          "ready": 2757.5,
+          "readyFromHostStart": 412,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 421313,
+            "byType": {
+              "document": 785,
+              "script": 350890,
+              "css": 66968,
+              "fetch": 2670,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 418913,
+            "byType": {
+              "document": 485,
+              "script": 349990,
+              "css": 66668,
+              "fetch": 1770,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 485,
+          "jsFiles": 3,
+          "jsBytes": 349990
+        }
+      }
+    },
+    {
+      "variant": "react-spa",
+      "run": 2,
+      "runId": "react-spa-pl-pl-PL-deposit-2",
+      "page": {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-spa",
+        "entry": "spa",
+        "runId": "react-spa-pl-pl-PL-deposit-2",
+        "page": {
+          "market": "pl",
+          "locale": "pl-PL",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 2368,
+          "lcp": 2772,
+          "ready": 2726.2,
+          "readyFromHostStart": 386.5,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 421313,
+            "byType": {
+              "document": 785,
+              "script": 350890,
+              "css": 66968,
+              "fetch": 2670,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 418913,
+            "byType": {
+              "document": 485,
+              "script": 349990,
+              "css": 66668,
+              "fetch": 1770,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 485,
+          "jsFiles": 3,
+          "jsBytes": 349990
+        }
+      }
+    },
+    {
+      "variant": "react-spa",
+      "run": 3,
+      "runId": "react-spa-pl-pl-PL-deposit-3",
+      "page": {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-spa",
+        "entry": "spa",
+        "runId": "react-spa-pl-pl-PL-deposit-3",
+        "page": {
+          "market": "pl",
+          "locale": "pl-PL",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 2368,
+          "lcp": 2776,
+          "ready": 2741.8,
+          "readyFromHostStart": 401.8,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 421313,
+            "byType": {
+              "document": 785,
+              "script": 350890,
+              "css": 66968,
+              "fetch": 2670,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 418913,
+            "byType": {
+              "document": 485,
+              "script": 349990,
+              "css": 66668,
+              "fetch": 1770,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 485,
+          "jsFiles": 3,
+          "jsBytes": 349990
+        }
+      }
+    },
+    {
+      "variant": "react-ssg",
+      "run": 1,
+      "runId": "react-ssg-pl-pl-PL-deposit-1",
+      "page": {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssg",
+        "entry": "ssg",
+        "runId": "react-ssg-pl-pl-PL-deposit-1",
+        "page": {
+          "market": "pl",
+          "locale": "pl-PL",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 1004,
+          "lcp": 1004,
+          "ready": 2563,
+          "readyFromHostStart": 236.1,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 426925,
+            "byType": {
+              "document": 9615,
+              "script": 347672,
+              "css": 66968,
+              "fetch": 2670,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 425125,
+            "byType": {
+              "document": 9315,
+              "script": 347372,
+              "css": 66668,
+              "fetch": 1770,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 9315,
+          "jsFiles": 1,
+          "jsBytes": 347372
+        }
+      }
+    },
+    {
+      "variant": "react-ssg",
+      "run": 2,
+      "runId": "react-ssg-pl-pl-PL-deposit-2",
+      "page": {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssg",
+        "entry": "ssg",
+        "runId": "react-ssg-pl-pl-PL-deposit-2",
+        "page": {
+          "market": "pl",
+          "locale": "pl-PL",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 996,
+          "lcp": 996,
+          "ready": 2550.3,
+          "readyFromHostStart": 230.6,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 426925,
+            "byType": {
+              "document": 9615,
+              "script": 347672,
+              "css": 66968,
+              "fetch": 2670,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 425125,
+            "byType": {
+              "document": 9315,
+              "script": 347372,
+              "css": 66668,
+              "fetch": 1770,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 9315,
+          "jsFiles": 1,
+          "jsBytes": 347372
+        }
+      }
+    },
+    {
+      "variant": "react-ssg",
+      "run": 3,
+      "runId": "react-ssg-pl-pl-PL-deposit-3",
+      "page": {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssg",
+        "entry": "ssg",
+        "runId": "react-ssg-pl-pl-PL-deposit-3",
+        "page": {
+          "market": "pl",
+          "locale": "pl-PL",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 996,
+          "lcp": 996,
+          "ready": 2554.1,
+          "readyFromHostStart": 235.3,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 426925,
+            "byType": {
+              "document": 9615,
+              "script": 347672,
+              "css": 66968,
+              "fetch": 2670,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 425125,
+            "byType": {
+              "document": 9315,
+              "script": 347372,
+              "css": 66668,
+              "fetch": 1770,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 9315,
+          "jsFiles": 1,
+          "jsBytes": 347372
+        }
+      }
+    },
+    {
+      "variant": "react-ssr",
+      "run": 1,
+      "runId": "react-ssr-pl-pl-PL-deposit-1",
+      "page": {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssr",
+        "entry": "ssr",
+        "runId": "react-ssr-pl-pl-PL-deposit-1",
+        "page": {
+          "market": "pl",
+          "locale": "pl-PL",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 628,
+          "lcp": 628,
+          "ready": 1389.3,
+          "readyFromHostStart": 12.2,
+          "requests": {
+            "total": 10,
+            "byType": {
+              "document": 1,
+              "script": 8,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 198419,
+            "byType": {
+              "document": 4667,
+              "script": 181235,
+              "css": 12517,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 672291,
+            "byType": {
+              "document": 15606,
+              "script": 590017,
+              "css": 66668,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 15606,
+          "jsFiles": 8,
+          "jsBytes": 590017,
+          "serverTimingMs": 5.4
+        }
+      }
+    },
+    {
+      "variant": "react-ssr",
+      "run": 2,
+      "runId": "react-ssr-pl-pl-PL-deposit-2",
+      "page": {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssr",
+        "entry": "ssr",
+        "runId": "react-ssr-pl-pl-PL-deposit-2",
+        "page": {
+          "market": "pl",
+          "locale": "pl-PL",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 632,
+          "lcp": 632,
+          "ready": 1397,
+          "readyFromHostStart": 13.6,
+          "requests": {
+            "total": 10,
+            "byType": {
+              "document": 1,
+              "script": 8,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 198417,
+            "byType": {
+              "document": 4665,
+              "script": 181235,
+              "css": 12517,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 672291,
+            "byType": {
+              "document": 15606,
+              "script": 590017,
+              "css": 66668,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 15606,
+          "jsFiles": 8,
+          "jsBytes": 590017,
+          "serverTimingMs": 4.4
+        }
+      }
+    },
+    {
+      "variant": "react-ssr",
+      "run": 3,
+      "runId": "react-ssr-pl-pl-PL-deposit-3",
+      "page": {
+        "market": "pl",
+        "locale": "pl-PL",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssr",
+        "entry": "ssr",
+        "runId": "react-ssr-pl-pl-PL-deposit-3",
+        "page": {
+          "market": "pl",
+          "locale": "pl-PL",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 628,
+          "lcp": 628,
+          "ready": 1385,
+          "readyFromHostStart": 11.5,
+          "requests": {
+            "total": 10,
+            "byType": {
+              "document": 1,
+              "script": 8,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 198421,
+            "byType": {
+              "document": 4669,
+              "script": 181235,
+              "css": 12517,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 672291,
+            "byType": {
+              "document": 15606,
+              "script": 590017,
+              "css": 66668,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 15606,
+          "jsFiles": 8,
+          "jsBytes": 590017,
+          "serverTimingMs": 4.6
+        }
+      }
+    },
+    {
+      "variant": "vue-spa",
+      "run": 1,
+      "runId": "vue-spa-ro-ro-RO-deposit-1",
+      "page": {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-spa",
+        "entry": "spa",
+        "runId": "vue-spa-ro-ro-RO-deposit-1",
+        "page": {
+          "market": "ro",
+          "locale": "ro-RO",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 1580,
+          "lcp": 1988,
+          "ready": 1959.6,
+          "readyFromHostStart": 404.9,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 255253,
+            "byType": {
+              "document": 780,
+              "script": 186721,
+              "css": 65184,
+              "fetch": 2568,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 252853,
+            "byType": {
+              "document": 480,
+              "script": 185821,
+              "css": 64884,
+              "fetch": 1668,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 480,
+          "jsFiles": 3,
+          "jsBytes": 185821
+        }
+      }
+    },
+    {
+      "variant": "vue-spa",
+      "run": 2,
+      "runId": "vue-spa-ro-ro-RO-deposit-2",
+      "page": {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-spa",
+        "entry": "spa",
+        "runId": "vue-spa-ro-ro-RO-deposit-2",
+        "page": {
+          "market": "ro",
+          "locale": "ro-RO",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 1580,
+          "lcp": 2008,
+          "ready": 1966.7,
+          "readyFromHostStart": 413.7,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 255253,
+            "byType": {
+              "document": 780,
+              "script": 186721,
+              "css": 65184,
+              "fetch": 2568,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 252853,
+            "byType": {
+              "document": 480,
+              "script": 185821,
+              "css": 64884,
+              "fetch": 1668,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 480,
+          "jsFiles": 3,
+          "jsBytes": 185821
+        }
+      }
+    },
+    {
+      "variant": "vue-spa",
+      "run": 3,
+      "runId": "vue-spa-ro-ro-RO-deposit-3",
+      "page": {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-spa",
+        "entry": "spa",
+        "runId": "vue-spa-ro-ro-RO-deposit-3",
+        "page": {
+          "market": "ro",
+          "locale": "ro-RO",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 1580,
+          "lcp": 1988,
+          "ready": 1960.1,
+          "readyFromHostStart": 406.2,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 255253,
+            "byType": {
+              "document": 780,
+              "script": 186721,
+              "css": 65184,
+              "fetch": 2568,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 252853,
+            "byType": {
+              "document": 480,
+              "script": 185821,
+              "css": 64884,
+              "fetch": 1668,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 480,
+          "jsFiles": 3,
+          "jsBytes": 185821
+        }
+      }
+    },
+    {
+      "variant": "vue-ssg",
+      "run": 1,
+      "runId": "vue-ssg-ro-ro-RO-deposit-1",
+      "page": {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssg",
+        "entry": "ssg",
+        "runId": "vue-ssg-ro-ro-RO-deposit-1",
+        "page": {
+          "market": "ro",
+          "locale": "ro-RO",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 980,
+          "lcp": 980,
+          "ready": 1982.4,
+          "readyFromHostStart": 245,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 303034,
+            "byType": {
+              "document": 8786,
+              "script": 226496,
+              "css": 65184,
+              "fetch": 2568,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 301234,
+            "byType": {
+              "document": 8486,
+              "script": 226196,
+              "css": 64884,
+              "fetch": 1668,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 8486,
+          "jsFiles": 1,
+          "jsBytes": 226196
+        }
+      }
+    },
+    {
+      "variant": "vue-ssg",
+      "run": 2,
+      "runId": "vue-ssg-ro-ro-RO-deposit-2",
+      "page": {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssg",
+        "entry": "ssg",
+        "runId": "vue-ssg-ro-ro-RO-deposit-2",
+        "page": {
+          "market": "ro",
+          "locale": "ro-RO",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 992,
+          "lcp": 992,
+          "ready": 1992.6,
+          "readyFromHostStart": 248.8,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 303034,
+            "byType": {
+              "document": 8786,
+              "script": 226496,
+              "css": 65184,
+              "fetch": 2568,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 301234,
+            "byType": {
+              "document": 8486,
+              "script": 226196,
+              "css": 64884,
+              "fetch": 1668,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 8486,
+          "jsFiles": 1,
+          "jsBytes": 226196
+        }
+      }
+    },
+    {
+      "variant": "vue-ssg",
+      "run": 3,
+      "runId": "vue-ssg-ro-ro-RO-deposit-3",
+      "page": {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssg",
+        "entry": "ssg",
+        "runId": "vue-ssg-ro-ro-RO-deposit-3",
+        "page": {
+          "market": "ro",
+          "locale": "ro-RO",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 988,
+          "lcp": 988,
+          "ready": 1994.2,
+          "readyFromHostStart": 249.4,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 303034,
+            "byType": {
+              "document": 8786,
+              "script": 226496,
+              "css": 65184,
+              "fetch": 2568,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 301234,
+            "byType": {
+              "document": 8486,
+              "script": 226196,
+              "css": 64884,
+              "fetch": 1668,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 8486,
+          "jsFiles": 1,
+          "jsBytes": 226196
+        }
+      }
+    },
+    {
+      "variant": "vue-ssr",
+      "run": 1,
+      "runId": "vue-ssr-ro-ro-RO-deposit-1",
+      "page": {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssr",
+        "entry": "ssr",
+        "runId": "vue-ssr-ro-ro-RO-deposit-1",
+        "page": {
+          "market": "ro",
+          "locale": "ro-RO",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 1004,
+          "lcp": 1004,
+          "ready": 1951.6,
+          "readyFromHostStart": 2.7,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 6,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 333177,
+            "byType": {
+              "document": 9319,
+              "script": 258879,
+              "css": 64979,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 330777,
+            "byType": {
+              "document": 9019,
+              "script": 257079,
+              "css": 64679,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 9019,
+          "jsFiles": 6,
+          "jsBytes": 257079,
+          "serverTimingMs": 3.8
+        }
+      }
+    },
+    {
+      "variant": "vue-ssr",
+      "run": 2,
+      "runId": "vue-ssr-ro-ro-RO-deposit-2",
+      "page": {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssr",
+        "entry": "ssr",
+        "runId": "vue-ssr-ro-ro-RO-deposit-2",
+        "page": {
+          "market": "ro",
+          "locale": "ro-RO",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 1004,
+          "lcp": 1004,
+          "ready": 1950.1,
+          "readyFromHostStart": 3.5,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 6,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 333176,
+            "byType": {
+              "document": 9318,
+              "script": 258879,
+              "css": 64979,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 330776,
+            "byType": {
+              "document": 9018,
+              "script": 257079,
+              "css": 64679,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 9018,
+          "jsFiles": 6,
+          "jsBytes": 257079,
+          "serverTimingMs": 3.2
+        }
+      }
+    },
+    {
+      "variant": "vue-ssr",
+      "run": 3,
+      "runId": "vue-ssr-ro-ro-RO-deposit-3",
+      "page": {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssr",
+        "entry": "ssr",
+        "runId": "vue-ssr-ro-ro-RO-deposit-3",
+        "page": {
+          "market": "ro",
+          "locale": "ro-RO",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 1008,
+          "lcp": 1008,
+          "ready": 1950.3,
+          "readyFromHostStart": 2.8,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 6,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 333177,
+            "byType": {
+              "document": 9319,
+              "script": 258879,
+              "css": 64979,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 330777,
+            "byType": {
+              "document": 9019,
+              "script": 257079,
+              "css": 64679,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 9019,
+          "jsFiles": 6,
+          "jsBytes": 257079,
+          "serverTimingMs": 3
+        }
+      }
+    },
+    {
+      "variant": "react-spa",
+      "run": 1,
+      "runId": "react-spa-ro-ro-RO-deposit-1",
+      "page": {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-spa",
+        "entry": "spa",
+        "runId": "react-spa-ro-ro-RO-deposit-1",
+        "page": {
+          "market": "ro",
+          "locale": "ro-RO",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 2360,
+          "lcp": 2772,
+          "ready": 2734.1,
+          "readyFromHostStart": 401.6,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 421669,
+            "byType": {
+              "document": 785,
+              "script": 351348,
+              "css": 66968,
+              "fetch": 2568,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 419269,
+            "byType": {
+              "document": 485,
+              "script": 350448,
+              "css": 66668,
+              "fetch": 1668,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 485,
+          "jsFiles": 3,
+          "jsBytes": 350448
+        }
+      }
+    },
+    {
+      "variant": "react-spa",
+      "run": 2,
+      "runId": "react-spa-ro-ro-RO-deposit-2",
+      "page": {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-spa",
+        "entry": "spa",
+        "runId": "react-spa-ro-ro-RO-deposit-2",
+        "page": {
+          "market": "ro",
+          "locale": "ro-RO",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 2376,
+          "lcp": 2772,
+          "ready": 2741.2,
+          "readyFromHostStart": 394.3,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 421669,
+            "byType": {
+              "document": 785,
+              "script": 351348,
+              "css": 66968,
+              "fetch": 2568,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 419269,
+            "byType": {
+              "document": 485,
+              "script": 350448,
+              "css": 66668,
+              "fetch": 1668,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 485,
+          "jsFiles": 3,
+          "jsBytes": 350448
+        }
+      }
+    },
+    {
+      "variant": "react-spa",
+      "run": 3,
+      "runId": "react-spa-ro-ro-RO-deposit-3",
+      "page": {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-spa",
+        "entry": "spa",
+        "runId": "react-spa-ro-ro-RO-deposit-3",
+        "page": {
+          "market": "ro",
+          "locale": "ro-RO",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 2364,
+          "lcp": 2756,
+          "ready": 2729.7,
+          "readyFromHostStart": 393.7,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 421669,
+            "byType": {
+              "document": 785,
+              "script": 351348,
+              "css": 66968,
+              "fetch": 2568,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 419269,
+            "byType": {
+              "document": 485,
+              "script": 350448,
+              "css": 66668,
+              "fetch": 1668,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 485,
+          "jsFiles": 3,
+          "jsBytes": 350448
+        }
+      }
+    },
+    {
+      "variant": "react-ssg",
+      "run": 1,
+      "runId": "react-ssg-ro-ro-RO-deposit-1",
+      "page": {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssg",
+        "entry": "ssg",
+        "runId": "react-ssg-ro-ro-RO-deposit-1",
+        "page": {
+          "market": "ro",
+          "locale": "ro-RO",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 996,
+          "lcp": 996,
+          "ready": 2556.1,
+          "readyFromHostStart": 236.5,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 425475,
+            "byType": {
+              "document": 8267,
+              "script": 347672,
+              "css": 66968,
+              "fetch": 2568,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 423675,
+            "byType": {
+              "document": 7967,
+              "script": 347372,
+              "css": 66668,
+              "fetch": 1668,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 7967,
+          "jsFiles": 1,
+          "jsBytes": 347372
+        }
+      }
+    },
+    {
+      "variant": "react-ssg",
+      "run": 2,
+      "runId": "react-ssg-ro-ro-RO-deposit-2",
+      "page": {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssg",
+        "entry": "ssg",
+        "runId": "react-ssg-ro-ro-RO-deposit-2",
+        "page": {
+          "market": "ro",
+          "locale": "ro-RO",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 1004,
+          "lcp": 1004,
+          "ready": 2562.5,
+          "readyFromHostStart": 236.8,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 425475,
+            "byType": {
+              "document": 8267,
+              "script": 347672,
+              "css": 66968,
+              "fetch": 2568,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 423675,
+            "byType": {
+              "document": 7967,
+              "script": 347372,
+              "css": 66668,
+              "fetch": 1668,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 7967,
+          "jsFiles": 1,
+          "jsBytes": 347372
+        }
+      }
+    },
+    {
+      "variant": "react-ssg",
+      "run": 3,
+      "runId": "react-ssg-ro-ro-RO-deposit-3",
+      "page": {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssg",
+        "entry": "ssg",
+        "runId": "react-ssg-ro-ro-RO-deposit-3",
+        "page": {
+          "market": "ro",
+          "locale": "ro-RO",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 996,
+          "lcp": 996,
+          "ready": 2564.5,
+          "readyFromHostStart": 243.1,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 425475,
+            "byType": {
+              "document": 8267,
+              "script": 347672,
+              "css": 66968,
+              "fetch": 2568,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 423675,
+            "byType": {
+              "document": 7967,
+              "script": 347372,
+              "css": 66668,
+              "fetch": 1668,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 7967,
+          "jsFiles": 1,
+          "jsBytes": 347372
+        }
+      }
+    },
+    {
+      "variant": "react-ssr",
+      "run": 1,
+      "runId": "react-ssr-ro-ro-RO-deposit-1",
+      "page": {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssr",
+        "entry": "ssr",
+        "runId": "react-ssr-ro-ro-RO-deposit-1",
+        "page": {
+          "market": "ro",
+          "locale": "ro-RO",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 624,
+          "lcp": 624,
+          "ready": 1396.4,
+          "readyFromHostStart": 14.4,
+          "requests": {
+            "total": 10,
+            "byType": {
+              "document": 1,
+              "script": 8,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 198601,
+            "byType": {
+              "document": 4612,
+              "script": 181472,
+              "css": 12517,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 671416,
+            "byType": {
+              "document": 14191,
+              "script": 590557,
+              "css": 66668,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 14191,
+          "jsFiles": 8,
+          "jsBytes": 590557,
+          "serverTimingMs": 5.1
+        }
+      }
+    },
+    {
+      "variant": "react-ssr",
+      "run": 2,
+      "runId": "react-ssr-ro-ro-RO-deposit-2",
+      "page": {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssr",
+        "entry": "ssr",
+        "runId": "react-ssr-ro-ro-RO-deposit-2",
+        "page": {
+          "market": "ro",
+          "locale": "ro-RO",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 624,
+          "lcp": 624,
+          "ready": 1397.7,
+          "readyFromHostStart": 14.9,
+          "requests": {
+            "total": 10,
+            "byType": {
+              "document": 1,
+              "script": 8,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 198598,
+            "byType": {
+              "document": 4609,
+              "script": 181472,
+              "css": 12517,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 671416,
+            "byType": {
+              "document": 14191,
+              "script": 590557,
+              "css": 66668,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 14191,
+          "jsFiles": 8,
+          "jsBytes": 590557,
+          "serverTimingMs": 4.4
+        }
+      }
+    },
+    {
+      "variant": "react-ssr",
+      "run": 3,
+      "runId": "react-ssr-ro-ro-RO-deposit-3",
+      "page": {
+        "market": "ro",
+        "locale": "ro-RO",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssr",
+        "entry": "ssr",
+        "runId": "react-ssr-ro-ro-RO-deposit-3",
+        "page": {
+          "market": "ro",
+          "locale": "ro-RO",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 632,
+          "lcp": 632,
+          "ready": 1402.4,
+          "readyFromHostStart": 11.8,
+          "requests": {
+            "total": 10,
+            "byType": {
+              "document": 1,
+              "script": 8,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 198601,
+            "byType": {
+              "document": 4612,
+              "script": 181472,
+              "css": 12517,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 671416,
+            "byType": {
+              "document": 14191,
+              "script": 590557,
+              "css": 66668,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 14191,
+          "jsFiles": 8,
+          "jsBytes": 590557,
+          "serverTimingMs": 4.5
+        }
+      }
+    },
+    {
+      "variant": "vue-spa",
+      "run": 1,
+      "runId": "vue-spa-gr-el-GR-deposit-1",
+      "page": {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-spa",
+        "entry": "spa",
+        "runId": "vue-spa-gr-el-GR-deposit-1",
+        "page": {
+          "market": "gr",
+          "locale": "el-GR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 1576,
+          "lcp": 1996,
+          "ready": 1968.7,
+          "readyFromHostStart": 417.1,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 255987,
+            "byType": {
+              "document": 780,
+              "script": 186721,
+              "css": 65184,
+              "fetch": 3302,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 253587,
+            "byType": {
+              "document": 480,
+              "script": 185821,
+              "css": 64884,
+              "fetch": 2402,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 480,
+          "jsFiles": 3,
+          "jsBytes": 185821
+        }
+      }
+    },
+    {
+      "variant": "vue-spa",
+      "run": 2,
+      "runId": "vue-spa-gr-el-GR-deposit-2",
+      "page": {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-spa",
+        "entry": "spa",
+        "runId": "vue-spa-gr-el-GR-deposit-2",
+        "page": {
+          "market": "gr",
+          "locale": "el-GR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 1564,
+          "lcp": 1960,
+          "ready": 1941.6,
+          "readyFromHostStart": 404.9,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 255987,
+            "byType": {
+              "document": 780,
+              "script": 186721,
+              "css": 65184,
+              "fetch": 3302,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 253587,
+            "byType": {
+              "document": 480,
+              "script": 185821,
+              "css": 64884,
+              "fetch": 2402,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 480,
+          "jsFiles": 3,
+          "jsBytes": 185821
+        }
+      }
+    },
+    {
+      "variant": "vue-spa",
+      "run": 3,
+      "runId": "vue-spa-gr-el-GR-deposit-3",
+      "page": {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-spa",
+        "entry": "spa",
+        "runId": "vue-spa-gr-el-GR-deposit-3",
+        "page": {
+          "market": "gr",
+          "locale": "el-GR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.4,
+          "fcp": 1568,
+          "lcp": 1964,
+          "ready": 1940.6,
+          "readyFromHostStart": 402.5,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 255987,
+            "byType": {
+              "document": 780,
+              "script": 186721,
+              "css": 65184,
+              "fetch": 3302,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 253587,
+            "byType": {
+              "document": 480,
+              "script": 185821,
+              "css": 64884,
+              "fetch": 2402,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 480,
+          "jsFiles": 3,
+          "jsBytes": 185821
+        }
+      }
+    },
+    {
+      "variant": "vue-ssg",
+      "run": 1,
+      "runId": "vue-ssg-gr-el-GR-deposit-1",
+      "page": {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssg",
+        "entry": "ssg",
+        "runId": "vue-ssg-gr-el-GR-deposit-1",
+        "page": {
+          "market": "gr",
+          "locale": "el-GR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 984,
+          "lcp": 984,
+          "ready": 1978.2,
+          "readyFromHostStart": 241.9,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 304770,
+            "byType": {
+              "document": 9788,
+              "script": 226496,
+              "css": 65184,
+              "fetch": 3302,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 302970,
+            "byType": {
+              "document": 9488,
+              "script": 226196,
+              "css": 64884,
+              "fetch": 2402,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 9488,
+          "jsFiles": 1,
+          "jsBytes": 226196
+        }
+      }
+    },
+    {
+      "variant": "vue-ssg",
+      "run": 2,
+      "runId": "vue-ssg-gr-el-GR-deposit-2",
+      "page": {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssg",
+        "entry": "ssg",
+        "runId": "vue-ssg-gr-el-GR-deposit-2",
+        "page": {
+          "market": "gr",
+          "locale": "el-GR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 984,
+          "lcp": 984,
+          "ready": 1984.7,
+          "readyFromHostStart": 247.3,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 304770,
+            "byType": {
+              "document": 9788,
+              "script": 226496,
+              "css": 65184,
+              "fetch": 3302,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 302970,
+            "byType": {
+              "document": 9488,
+              "script": 226196,
+              "css": 64884,
+              "fetch": 2402,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 9488,
+          "jsFiles": 1,
+          "jsBytes": 226196
+        }
+      }
+    },
+    {
+      "variant": "vue-ssg",
+      "run": 3,
+      "runId": "vue-ssg-gr-el-GR-deposit-3",
+      "page": {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssg",
+        "entry": "ssg",
+        "runId": "vue-ssg-gr-el-GR-deposit-3",
+        "page": {
+          "market": "gr",
+          "locale": "el-GR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 976,
+          "lcp": 976,
+          "ready": 1974.3,
+          "readyFromHostStart": 244.2,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 304770,
+            "byType": {
+              "document": 9788,
+              "script": 226496,
+              "css": 65184,
+              "fetch": 3302,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 302970,
+            "byType": {
+              "document": 9488,
+              "script": 226196,
+              "css": 64884,
+              "fetch": 2402,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 9488,
+          "jsFiles": 1,
+          "jsBytes": 226196
+        }
+      }
+    },
+    {
+      "variant": "vue-ssr",
+      "run": 1,
+      "runId": "vue-ssr-gr-el-GR-deposit-1",
+      "page": {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssr",
+        "entry": "ssr",
+        "runId": "vue-ssr-gr-el-GR-deposit-1",
+        "page": {
+          "market": "gr",
+          "locale": "el-GR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 1000,
+          "lcp": 1000,
+          "ready": 1948.4,
+          "readyFromHostStart": 3.1,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 6,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 334209,
+            "byType": {
+              "document": 10351,
+              "script": 258879,
+              "css": 64979,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 331809,
+            "byType": {
+              "document": 10051,
+              "script": 257079,
+              "css": 64679,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 10051,
+          "jsFiles": 6,
+          "jsBytes": 257079,
+          "serverTimingMs": 3.3
+        }
+      }
+    },
+    {
+      "variant": "vue-ssr",
+      "run": 2,
+      "runId": "vue-ssr-gr-el-GR-deposit-2",
+      "page": {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssr",
+        "entry": "ssr",
+        "runId": "vue-ssr-gr-el-GR-deposit-2",
+        "page": {
+          "market": "gr",
+          "locale": "el-GR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 996,
+          "lcp": 996,
+          "ready": 1944.7,
+          "readyFromHostStart": 2.5,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 6,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 334209,
+            "byType": {
+              "document": 10351,
+              "script": 258879,
+              "css": 64979,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 331809,
+            "byType": {
+              "document": 10051,
+              "script": 257079,
+              "css": 64679,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 10051,
+          "jsFiles": 6,
+          "jsBytes": 257079,
+          "serverTimingMs": 3
+        }
+      }
+    },
+    {
+      "variant": "vue-ssr",
+      "run": 3,
+      "runId": "vue-ssr-gr-el-GR-deposit-3",
+      "page": {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "vue-ssr",
+        "entry": "ssr",
+        "runId": "vue-ssr-gr-el-GR-deposit-3",
+        "page": {
+          "market": "gr",
+          "locale": "el-GR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 996,
+          "lcp": 996,
+          "ready": 1948.5,
+          "readyFromHostStart": 3.8,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 6,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 334209,
+            "byType": {
+              "document": 10351,
+              "script": 258879,
+              "css": 64979,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 331809,
+            "byType": {
+              "document": 10051,
+              "script": 257079,
+              "css": 64679,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 10051,
+          "jsFiles": 6,
+          "jsBytes": 257079,
+          "serverTimingMs": 2.8
+        }
+      }
+    },
+    {
+      "variant": "react-spa",
+      "run": 1,
+      "runId": "react-spa-gr-el-GR-deposit-1",
+      "page": {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-spa",
+        "entry": "spa",
+        "runId": "react-spa-gr-el-GR-deposit-1",
+        "page": {
+          "market": "gr",
+          "locale": "el-GR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.7,
+          "fcp": 2368,
+          "lcp": 2756,
+          "ready": 2727.4,
+          "readyFromHostStart": 393.2,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 422403,
+            "byType": {
+              "document": 785,
+              "script": 351348,
+              "css": 66968,
+              "fetch": 3302,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 420003,
+            "byType": {
+              "document": 485,
+              "script": 350448,
+              "css": 66668,
+              "fetch": 2402,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 485,
+          "jsFiles": 3,
+          "jsBytes": 350448
+        }
+      }
+    },
+    {
+      "variant": "react-spa",
+      "run": 2,
+      "runId": "react-spa-gr-el-GR-deposit-2",
+      "page": {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-spa",
+        "entry": "spa",
+        "runId": "react-spa-gr-el-GR-deposit-2",
+        "page": {
+          "market": "gr",
+          "locale": "el-GR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.4,
+          "fcp": 2368,
+          "lcp": 2760,
+          "ready": 2734.1,
+          "readyFromHostStart": 398.6,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 422403,
+            "byType": {
+              "document": 785,
+              "script": 351348,
+              "css": 66968,
+              "fetch": 3302,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 420003,
+            "byType": {
+              "document": 485,
+              "script": 350448,
+              "css": 66668,
+              "fetch": 2402,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 485,
+          "jsFiles": 3,
+          "jsBytes": 350448
+        }
+      }
+    },
+    {
+      "variant": "react-spa",
+      "run": 3,
+      "runId": "react-spa-gr-el-GR-deposit-3",
+      "page": {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "spa",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-spa",
+        "entry": "spa",
+        "runId": "react-spa-gr-el-GR-deposit-3",
+        "page": {
+          "market": "gr",
+          "locale": "el-GR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 2364,
+          "lcp": 2756,
+          "ready": 2728.5,
+          "readyFromHostStart": 394.7,
+          "requests": {
+            "total": 8,
+            "byType": {
+              "document": 1,
+              "script": 3,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 422403,
+            "byType": {
+              "document": 785,
+              "script": 351348,
+              "css": 66968,
+              "fetch": 3302,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 420003,
+            "byType": {
+              "document": 485,
+              "script": 350448,
+              "css": 66668,
+              "fetch": 2402,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 485,
+          "jsFiles": 3,
+          "jsBytes": 350448
+        }
+      }
+    },
+    {
+      "variant": "react-ssg",
+      "run": 1,
+      "runId": "react-ssg-gr-el-GR-deposit-1",
+      "page": {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssg",
+        "entry": "ssg",
+        "runId": "react-ssg-gr-el-GR-deposit-1",
+        "page": {
+          "market": "gr",
+          "locale": "el-GR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 992,
+          "lcp": 992,
+          "ready": 2549.8,
+          "readyFromHostStart": 237,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 427211,
+            "byType": {
+              "document": 9269,
+              "script": 347672,
+              "css": 66968,
+              "fetch": 3302,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 425411,
+            "byType": {
+              "document": 8969,
+              "script": 347372,
+              "css": 66668,
+              "fetch": 2402,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 8969,
+          "jsFiles": 1,
+          "jsBytes": 347372
+        }
+      }
+    },
+    {
+      "variant": "react-ssg",
+      "run": 2,
+      "runId": "react-ssg-gr-el-GR-deposit-2",
+      "page": {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssg",
+        "entry": "ssg",
+        "runId": "react-ssg-gr-el-GR-deposit-2",
+        "page": {
+          "market": "gr",
+          "locale": "el-GR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 992,
+          "lcp": 992,
+          "ready": 2550.6,
+          "readyFromHostStart": 238.2,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 427211,
+            "byType": {
+              "document": 9269,
+              "script": 347672,
+              "css": 66968,
+              "fetch": 3302,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 425411,
+            "byType": {
+              "document": 8969,
+              "script": 347372,
+              "css": 66668,
+              "fetch": 2402,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 8969,
+          "jsFiles": 1,
+          "jsBytes": 347372
+        }
+      }
+    },
+    {
+      "variant": "react-ssg",
+      "run": 3,
+      "runId": "react-ssg-gr-el-GR-deposit-3",
+      "page": {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssg",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssg",
+        "entry": "ssg",
+        "runId": "react-ssg-gr-el-GR-deposit-3",
+        "page": {
+          "market": "gr",
+          "locale": "el-GR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 996,
+          "lcp": 996,
+          "ready": 2555.2,
+          "readyFromHostStart": 235.3,
+          "requests": {
+            "total": 6,
+            "byType": {
+              "document": 1,
+              "script": 1,
+              "css": 1,
+              "fetch": 3,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 427211,
+            "byType": {
+              "document": 9269,
+              "script": 347672,
+              "css": 66968,
+              "fetch": 3302,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 425411,
+            "byType": {
+              "document": 8969,
+              "script": 347372,
+              "css": 66668,
+              "fetch": 2402,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 8969,
+          "jsFiles": 1,
+          "jsBytes": 347372
+        }
+      }
+    },
+    {
+      "variant": "react-ssr",
+      "run": 1,
+      "runId": "react-ssr-gr-el-GR-deposit-1",
+      "page": {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssr",
+        "entry": "ssr",
+        "runId": "react-ssr-gr-el-GR-deposit-1",
+        "page": {
+          "market": "gr",
+          "locale": "el-GR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 628,
+          "lcp": 628,
+          "ready": 1400.4,
+          "readyFromHostStart": 15.4,
+          "requests": {
+            "total": 10,
+            "byType": {
+              "document": 1,
+              "script": 8,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 199157,
+            "byType": {
+              "document": 5168,
+              "script": 181472,
+              "css": 12517,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 672452,
+            "byType": {
+              "document": 15227,
+              "script": 590557,
+              "css": 66668,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 15227,
+          "jsFiles": 8,
+          "jsBytes": 590557,
+          "serverTimingMs": 5.2
+        }
+      }
+    },
+    {
+      "variant": "react-ssr",
+      "run": 2,
+      "runId": "react-ssr-gr-el-GR-deposit-2",
+      "page": {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssr",
+        "entry": "ssr",
+        "runId": "react-ssr-gr-el-GR-deposit-2",
+        "page": {
+          "market": "gr",
+          "locale": "el-GR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.5,
+          "fcp": 632,
+          "lcp": 632,
+          "ready": 1422.2,
+          "readyFromHostStart": 18,
+          "requests": {
+            "total": 10,
+            "byType": {
+              "document": 1,
+              "script": 8,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 199156,
+            "byType": {
+              "document": 5167,
+              "script": 181472,
+              "css": 12517,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 672452,
+            "byType": {
+              "document": 15227,
+              "script": 590557,
+              "css": 66668,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 15227,
+          "jsFiles": 8,
+          "jsBytes": 590557,
+          "serverTimingMs": 4.2
+        }
+      }
+    },
+    {
+      "variant": "react-ssr",
+      "run": 3,
+      "runId": "react-ssr-gr-el-GR-deposit-3",
+      "page": {
+        "market": "gr",
+        "locale": "el-GR",
+        "journey": "deposit"
+      },
+      "profile": "none",
+      "cache": "cold",
+      "hostDelayMs": 0,
+      "entry": "ssr",
+      "message": {
+        "type": "acme:metrics",
+        "variant": "react-ssr",
+        "entry": "ssr",
+        "runId": "react-ssr-gr-el-GR-deposit-3",
+        "page": {
+          "market": "gr",
+          "locale": "el-GR",
+          "journey": "deposit",
+          "version": "1.2.0"
+        },
+        "metrics": {
+          "ttfb": 150.6,
+          "fcp": 628,
+          "lcp": 628,
+          "ready": 1404.8,
+          "readyFromHostStart": 13.9,
+          "requests": {
+            "total": 10,
+            "byType": {
+              "document": 1,
+              "script": 8,
+              "css": 1,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "transferBytes": {
+            "total": 199157,
+            "byType": {
+              "document": 5168,
+              "script": 181472,
+              "css": 12517,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "decodedBytes": {
+            "total": 672452,
+            "byType": {
+              "document": 15227,
+              "script": 590557,
+              "css": 66668,
+              "fetch": 0,
+              "font": 0,
+              "img": 0,
+              "other": 0
+            }
+          },
+          "htmlBytes": 15227,
+          "jsFiles": 8,
+          "jsBytes": 590557,
+          "serverTimingMs": 6.2
+        }
+      }
+    }
+  ]
+}
