@@ -14,8 +14,9 @@ export const pages = () => allPageModels(markets as MarketsConfig)
 export function render(page: Omit<PageModel, 'version'>): { html: string; state: AppState } {
   const store = createAppStore()
   applyStandIns(store, `/${canonicalPath(page)}`)
-  // A new i18next instance per page, from the locale's JSON bundled into the
-  // build (no network). Never shared between pages rendered in the same loop.
+  // A new i18next instance per page, from the SPA's own translation file for
+  // the locale, bundled into the server build (no network). Never shared
+  // between pages rendered in the same loop.
   const { messages } = store.getState().foundations
   if (!messages) throw new Error(`No translations for ${page.locale}`)
   const i18n = createI18nFor(page.locale, messages)

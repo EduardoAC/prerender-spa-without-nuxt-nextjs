@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, inject, test } from 'vitest'
 import { commands } from 'vitest/browser'
-import messages from '../../fixtures/i18n/pl-PL.json'
+import messages from '../../src/translations/pl-PL.json'
 import { embed, type HostRun, requestLog } from './host'
 
 declare module 'vitest/browser' {
@@ -32,28 +32,30 @@ describe('react-spa start-up chain (built output)', () => {
     expect(message.metrics.lcp).toBeGreaterThan(0)
   })
 
-  test('the sequence is hello → settings → API calls → method chunk', async () => {
+  test('the sequence is hello → settings → API calls and translations → method chunk', async () => {
     const before = (await requestLog(`http://localhost:${port}`)).length
     run = embed(page('br', 'locale=pt-BR&page=deposit'))
     await run.metrics
     const log = (await requestLog(`http://localhost:${port}`)).slice(before).map((e) => e.path)
     const index = (pattern: RegExp) => log.findIndex((path) => pattern.test(path))
-    const lastApi = Math.max(index(/\/api\/br\/player/), index(/\/api\/br\/eligibility/), index(/\/i18n\/pt-BR/))
+    const lastApi = Math.max(index(/\/api\/br\/player/), index(/\/api\/br\/eligibility/), index(/assets\/pt-BR-.*\.js/))
     expect(index(/\/api\/br\/player/)).toBeGreaterThan(index(/assets\/index-.*\.js/))
+    // The page's own locale only: no other translations chunk is requested.
+    expect(log.filter((path) => /assets\/[a-z]{2}-[A-Z]{2}-.*\.js/.test(path))).toEqual([expect.stringMatching(/assets\/pt-BR-/)])
     // The default method (instant-transfer) is its own chunk, requested only after the live calls.
     expect(index(/InstantTransferForm-.*\.js/)).toBeGreaterThan(lastApi)
     expect(index(/CardForm-.*\.js/)).toBe(-1)
   })
 
-  test('three live calls, and the method UI arrives as separate script chunks', async () => {
+  test('two live calls; the translations and the method UI arrive as separate script chunks', async () => {
     run = embed(page('gr', 'locale=en-GR&page=deposit'))
     const metrics = (await run.metrics).metrics
-    expect(metrics.requests.byType.fetch).toBe(3)
-    expect(metrics.jsFiles).toBeGreaterThanOrEqual(3)
+    expect(metrics.requests.byType.fetch).toBe(2)
+    expect(metrics.jsFiles).toBeGreaterThanOrEqual(4)
   })
 
   test('slow translations: the skeleton stays, no raw key is ever in the page, Ready fires once', async () => {
-    await fetch(`http://localhost:${port}/__i18n-delay?ms=1500`)
+    await fetch(`http://localhost:${port}/__translations-delay?ms=1500`)
     try {
       const runId = `slow-i18n-${Date.now()}`
       run = embed(page('pl', `locale=pl-PL&page=deposit&run=${runId}`))
@@ -83,7 +85,7 @@ describe('react-spa start-up chain (built output)', () => {
       expect(message.metrics.ready).toBeGreaterThan(1500)
       expect(run.messages.filter((m) => m.type === 'acme:ready')).toHaveLength(1)
     } finally {
-      await fetch(`http://localhost:${port}/__i18n-delay?ms=0`)
+      await fetch(`http://localhost:${port}/__translations-delay?ms=0`)
     }
   })
 

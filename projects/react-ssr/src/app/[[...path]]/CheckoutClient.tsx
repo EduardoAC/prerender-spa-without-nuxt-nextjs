@@ -3,7 +3,7 @@
 // → hydrate → settings handshake → Ready.
 // i18next: a new instance from the messages in the props, so one per request
 // on the server, and in the browser one from the same messages (the RSC
-// payload carries them: no request for /i18n/), so hydration matches.
+// payload carries them: no translations request), so hydration matches.
 // Ready waits for both the hydrated default method AND the handshake.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'

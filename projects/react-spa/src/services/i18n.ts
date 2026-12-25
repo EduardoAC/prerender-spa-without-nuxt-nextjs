@@ -1,5 +1,13 @@
 import { createInstance, type i18n } from 'i18next'
-import type { Messages } from './api'
+
+/**
+ * One locale's messages: src/translations/{locale}.json, nested keys and
+ * string leaves (scripts/check-i18n.ts enforces it). i18next reads them as
+ * they are, so they are plain JSON all the way to the instance.
+ */
+export interface Messages {
+  [key: string]: string | Messages
+}
 
 /**
  * A new i18next instance for one locale and its messages: one per SPA start,

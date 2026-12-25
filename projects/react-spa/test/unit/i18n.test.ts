@@ -5,9 +5,10 @@ import { I18nextProvider, useTranslation } from 'react-i18next'
 import { describe, expect, test, vi } from 'vitest'
 import { createI18nFor } from '../../src/services/i18n'
 import { createMoneyFormatter } from '../../src/services/money'
+import { loadTranslations } from '../../src/startup/translations'
 
 type Tree = { [key: string]: string | Tree }
-const dir = new URL('../../fixtures/i18n/', import.meta.url)
+const dir = new URL('../../src/translations/', import.meta.url)
 const locales = readdirSync(dir).map((file) => file.replace(/\.json$/, ''))
 const messages = (locale: string): Tree => JSON.parse(readFileSync(new URL(`${locale}.json`, dir), 'utf8'))
 const flatten = (tree: Tree, prefix = ''): [string, string][] =>
@@ -17,6 +18,16 @@ function Title() {
   const { t } = useTranslation()
   return createElement('h1', null, t('title.deposit'))
 }
+
+describe('loadTranslations', () => {
+  test("loads the locale's own file, as plain JSON", async () => {
+    expect(await loadTranslations('pl-PL')).toEqual(messages('pl-PL'))
+  })
+
+  test('an unknown locale has no translations chunk', async () => {
+    await expect(loadTranslations('xx-XX')).rejects.toThrow('No translations for xx-XX')
+  })
+})
 
 describe('createI18nFor', () => {
   test('two instances with different locales, used alternately, never mix text', () => {

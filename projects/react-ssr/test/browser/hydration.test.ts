@@ -45,13 +45,13 @@ describe('react-ssr in the browser (built server)', () => {
     expect(metrics.requests.byType.fetch ?? 0).toBe(0)
   })
 
-  test('hydrates with the translations from the RSC payload: no request for /i18n/, no hydration warning', async () => {
+  test('hydrates with the translations from the RSC payload: no translations request, no hydration warning', async () => {
     await commands.consoleMessages() // start listening
     for (const [market, locale] of [['pl', 'pl-PL'], ['gr', 'el-GR'], ['gr', 'en-GR']] as const) {
       const { run, url } = page(market, `locale=${locale}&page=deposit`)
       host = embed(url)
       await host.metrics
-      expect(await commands.frameEval(run, `performance.getEntriesByType('resource').filter((entry) => entry.name.includes('/i18n/')).length`)).toBe(0)
+      expect(await commands.frameEval(run, `performance.getEntriesByType('resource').filter((entry) => /\\/i18n\\/|\\/translations\\/|-[a-z]{2}-[A-Z]{2}\\.json/.test(entry.name)).length`)).toBe(0)
       expect(await commands.frameEval(run, 'document.documentElement.lang')).toBe(locale)
       // The collector really hears the cross-origin frame, so an empty list below means something.
       await commands.frameEval(run, `console.warn('acme-console-probe ${locale}')`)

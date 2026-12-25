@@ -9,7 +9,8 @@ import { createContext, createElement, type ReactNode, useContext, useSyncExtern
 import type { PartialHostSettings } from '@/contract/handshake'
 import type { MethodId } from '@/contract/page-model'
 import type { ResolvedMethod } from '@/payments/resolve'
-import type { Eligibility, Messages, Player } from '@/services/api'
+import type { Eligibility, Player } from '@/services/api'
+import type { Messages } from '@/services/i18n'
 import type { RuntimeContext } from '@/startup/runtime-context'
 
 export type Source = 'stand-in' | 'live' | null

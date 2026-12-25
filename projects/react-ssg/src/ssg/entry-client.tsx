@@ -34,8 +34,8 @@ async function start() {
     createLogger(__ACME_VARIANT__).error('client upgrade failed', error)
     store.setError(error instanceof Error ? error.message : String(error))
   }
-  // A new i18next instance from the translations the upgrade fetched (or, if
-  // it failed, the restored build-time ones), for the locale the URL names.
+  // A new i18next instance from the translations chunk the upgrade loaded (or,
+  // if it failed, the restored build-time ones), for the locale the URL names.
   // Same file as the build's, so the live render draws the prerendered text.
   const { context, messages } = store.getState().foundations
   if (!context || !messages) throw new Error('No runtime context or translations to build i18next from')

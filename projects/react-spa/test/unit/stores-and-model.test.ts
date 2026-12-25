@@ -5,7 +5,7 @@ import { initStoresStep } from '../../src/startup/chain'
 import { resolveRuntimeContext } from '../../src/startup/runtime-context'
 import { createAppStore } from '../../src/stores/store'
 import eligibility from '../../fixtures/eligibility/ro-withdrawal.json'
-import messages from '../../fixtures/i18n/ro-RO.json'
+import messages from '../../src/translations/ro-RO.json'
 import player from '../../fixtures/player/ro.json'
 
 const build = { variant: 'react-spa', entry: 'spa' as const, version: '1.2.0' }

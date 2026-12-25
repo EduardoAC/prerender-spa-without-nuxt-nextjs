@@ -6,10 +6,11 @@
 //     upgrade is how it ends up reporting the build's environment.
 //  1. Runtime context, re-derived from the URL (not the restored build state).
 //  2. The real logger and host adapter. Metrics start here, with the page from
-//     the URL. (The i18next instance is built from the live messages after
-//     the upgrade, before the mount: entry-client.tsx.)
+//     the URL. (The i18next instance is built from the translations below
+//     after the upgrade, before the mount: entry-client.tsx.)
 //  3. The settings handshake with the host.
-//  4. Translations, player and eligibility (one parallel group).
+//  4. Translations, player and eligibility (one parallel group). The
+//     translations are the SPA's own chunk for the locale, from this build.
 //  5. Re-apply URL settings: the URL wins over the host and over the restored
 //     build-time defaults (preselected method, theme, channel).
 //  6. Payments resolution. The caller then mounts with createRoot: the live

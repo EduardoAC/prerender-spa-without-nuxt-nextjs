@@ -11,12 +11,14 @@
 import type { PageModel } from '@/contract/page-model'
 import { pageModelFromCanonicalPath } from '@/contract/page-model'
 import { resolvePayments } from '@/payments/resolve'
-import type { Eligibility, Messages } from '@/services/api'
+import type { Eligibility } from '@/services/api'
+import type { Messages } from '@/services/i18n'
 import { STATIC_FLAGS } from '@/services/flags'
 import { MARKETS, type RuntimeContext } from '@/startup/runtime-context'
 import type { AppStore } from '@/stores/store'
 
-const translations = import.meta.glob<Messages>('../../fixtures/i18n/*.json', { eager: true, import: 'default' })
+// The SPA's own translation files, bundled into the server build.
+const translations = import.meta.glob<Messages>('../spa/translations/*.json', { eager: true, import: 'default' })
 const limits = import.meta.glob<Eligibility>('../../fixtures/eligibility/*.json', { eager: true, import: 'default' })
 
 export function buildTimeContext(page: PageModel): RuntimeContext {
@@ -34,7 +36,7 @@ export function applyStandIns(store: AppStore, routePath: string): RuntimeContex
   const page = pageModelFromCanonicalPath(routePath, MARKETS)
   if (!page) throw new Error(`Not a prerender route: ${routePath}`)
   const context = buildTimeContext(page)
-  const messages = translations[`../../fixtures/i18n/${page.locale}.json`]
+  const messages = translations[`../spa/translations/${page.locale}.json`]
   if (!messages) throw new Error(`No translations for ${page.locale}`)
   const eligibility = standInEligibility(page)
 

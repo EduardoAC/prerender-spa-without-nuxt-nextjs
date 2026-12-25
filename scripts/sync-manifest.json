@@ -96,11 +96,10 @@
       "source": "contract/translations",
       "copies": [
         "projects/vue-spa/src/translations",
+        "projects/react-spa/src/translations",
         "projects/vue-ssr/i18n/locales",
+        "projects/react-ssr/src/translations",
         "projects/edge/fixtures/i18n",
-        "projects/react-spa/fixtures/i18n",
-        "projects/react-ssg/fixtures/i18n",
-        "projects/react-ssr/fixtures/i18n",
         "projects/infra/fixtures/i18n"
       ]
     },

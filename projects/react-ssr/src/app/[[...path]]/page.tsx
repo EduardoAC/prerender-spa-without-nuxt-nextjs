@@ -1,5 +1,5 @@
 // SSR start-up, server side, per request:
-//   host + query → page model → player, eligibility, i18n (one parallel group)
+//   host + query → page model → player, eligibility, translations (one parallel group)
 //   → payments → render the client checkout with the data (it makes the
 //   request's own i18next instance from the messages) → Server-Timing
 // The browser then hydrates, runs the settings handshake and reports Ready.

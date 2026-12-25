@@ -10,7 +10,7 @@ beforeAll(async () => {
 })
 afterAll(() => server.close())
 
-const title = (locale: string): string => JSON.parse(readFileSync(new URL(`../../fixtures/i18n/${locale}.json`, import.meta.url), 'utf8')).title.deposit
+const title = (locale: string): string => JSON.parse(readFileSync(new URL(`../../src/translations/${locale}.json`, import.meta.url), 'utf8')).title.deposit
 
 const get = (host: string, path: string) =>
   new Promise<{ status: number; headers: Record<string, string | string[] | undefined>; body: string }>((resolve, reject) => {

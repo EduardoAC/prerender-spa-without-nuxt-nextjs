@@ -1,12 +1,16 @@
 // Server side, per request: the page model from the host and query, then one
-// parallel group of API calls, then payments resolution. The result is
-// serialised into the Nuxt payload, so the browser makes no API calls.
+// parallel group (two API calls and the locale's translations, imported from
+// the app's own files), then payments resolution. The result goes to the
+// client checkout in its props (the RSC payload), so the browser makes no API
+// calls and no translations request.
 import { parseUrlSettings, type UrlSettings } from '@/contract/handshake'
 import markets from '@/contract/markets.json'
 import { type MarketsConfig, type PageModel, resolvePageModel, resolvePageModelOrDefault } from '@/contract/page-model'
 import { type ResolvedMethod, resolvePayments } from '@/payments/resolve'
-import type { Eligibility, Messages, Player } from '@/services/api'
+import type { Eligibility, Player } from '@/services/api'
 import { STATIC_FLAGS } from '@/services/flags'
+import type { Messages } from '@/services/i18n'
+import { loadTranslations } from './translations'
 
 export const MARKETS = markets as MarketsConfig
 
@@ -35,7 +39,7 @@ export async function loadCheckout(url: { host: string; pathname: string; search
   const [player, eligibility, messages] = await Promise.all([
     getJson<Player>(`/api/${page.market}/player`),
     getJson<Eligibility>(`/api/${page.market}/eligibility?journey=${page.journey}`),
-    getJson<Messages>(`/i18n/${page.locale}.json`),
+    loadTranslations(page.locale),
   ])
   const apiMs = performance.now() - started
   const resolution = resolvePayments({

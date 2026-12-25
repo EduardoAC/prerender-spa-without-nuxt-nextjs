@@ -6,8 +6,8 @@
 //     context from the URL, then the skeleton is painted.
 //  3. Settings handshake with the host. Sequential: nothing after it can start
 //     until the host replies.
-//  4. One parallel group: player, eligibility for the journey, translations.
-//     Flags are static, but still an explicit step.
+//  4. One parallel group: player, eligibility for the journey, and the
+//     locale's translations chunk. Flags are static, but still an explicit step.
 //  5. Init the stores, then payments resolution (flags × eligibility), then
 //     the checkout renders HIDDEN under the skeleton, inside an
 //     <I18nextProvider> with a new i18next instance from the translations (App.tsx).
@@ -20,11 +20,13 @@
 import { applyUrlSettings, assertCompleteSettings, type HostSettings } from '@/contract/handshake'
 import type { MetricsCollector } from '@/contract/metrics'
 import { resolvePayments } from '@/payments/resolve'
-import { api, type Eligibility, type Messages, type Player } from '@/services/api'
+import { api, type Eligibility, type Player } from '@/services/api'
+import type { Messages } from '@/services/i18n'
 import { loadFlags, type Flags } from '@/services/flags'
 import type { HostAdapter } from '@/services/host-adapter'
 import type { AppStore } from '@/stores/store'
 import { MARKETS, type RuntimeContext } from './runtime-context'
+import { loadTranslations } from './translations'
 
 export const mark = (name: string) => {
   if (typeof performance !== 'undefined') performance.mark(`acme:${name}`)
@@ -48,7 +50,7 @@ export interface LiveData {
   flags: Flags
 }
 
-/** Step 4: one parallel group of live calls. */
+/** Step 4: one parallel group: two live calls and the translations chunk. */
 export async function liveDataStep(context: RuntimeContext): Promise<LiveData> {
   mark('live-data:start')
   const { market, locale, journey } = context.page
@@ -56,7 +58,7 @@ export async function liveDataStep(context: RuntimeContext): Promise<LiveData> {
   const [player, eligibility, messages] = await Promise.all([
     api.player(market),
     api.eligibility(market, journey),
-    api.translations(locale),
+    loadTranslations(locale),
   ])
   mark('live-data:end')
   return { player, eligibility, messages, flags }
