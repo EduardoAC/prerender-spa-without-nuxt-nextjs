@@ -38,6 +38,7 @@
     "test": "vitest run --project unit --project dist",
     "test:browser": "vitest run --project browser",
     "measure": "node scripts/measure.ts",
+    "compare": "node scripts/compare.ts",
     "parity": "node scripts/parity.ts"
   },
   "dependencies": {

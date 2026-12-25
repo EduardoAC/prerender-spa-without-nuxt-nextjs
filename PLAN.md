@@ -85,9 +85,12 @@ The showcase acts as the host app.
     requests: { total, byType: { document, script, css, fetch, font, img, other } },
     transferBytes: { total, byType }, decodedBytes: { total, byType },
     htmlBytes, jsFiles, jsBytes,
-    serverTimingMs?                       // SSR only, from the Server-Timing header
+    serverTimingMs?,                      // SSR only, from the Server-Timing header
+    stages?                               // { 'handshake:end': 312, ready: 1890, … }: ms since navigationStart
   } }
 ```
+
+- **The start-up chain:** each variant marks its stages with `performance.mark('prerender-pay:{stage}')` (`bootstrap`, `skeleton`, `restored`, `upgrade:start`/`end`, `handshake:start`/`end`, `live-data:start`/`end`, `i18n`, `payments:resolved`, `hydrated`, `ready`, the ones it has), and the collector reports the first of each as `stages`. The showcase and `measure` show them side by side, so you can see where each variant waits.
 
 - Each project ships the same small collector in `src/contract/metrics.ts`. It's kept in sync with `contract/` by `check-sync`.
 - **Side-effect guard:** the collector never runs at build time or during server rendering.
@@ -164,6 +167,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - `test:browser`: `pnpm -r --workspace-concurrency=1 --if-present run test:browser`
   - `start`: `node scripts/start-all.ts`. It builds the static variants, starts the edge server (8080), the Nuxt server (3001) and the Next server (3002), and serves the showcase at `/`.
   - `measure`: `pnpm --filter @prerender-pay/showcase run measure`
+  - `compare`: `pnpm --filter @prerender-pay/showcase run compare <before> <after>`. What changed between two `measure` runs, per variant and metric, with the changes inside the runs' own spread marked, and a warning when the runs' settings differ.
   - `parity`: `pnpm --filter @prerender-pay/showcase run parity`. The same text, `<html lang>` and translations requests in all six variants, on every page.
   - `links`: `node scripts/readme-links.ts`. Rewrites every README's link blocks from `links.json` (`--check` only reports stale ones).
   - `setup:domains`: `pnpm --filter @prerender-pay/edge run setup:domains`. Checks the optional HTTPS setup for the production host names and prints what's missing (`--certs` makes the certificate with mkcert).

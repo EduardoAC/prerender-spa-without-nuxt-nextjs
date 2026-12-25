@@ -52,6 +52,8 @@ export interface VariantSummary {
   serverTimingMs: number | null
   /** Median gap between the checkout being visible (LCP) and usable (Ready). */
   visibleToUsableMs: number | null
+  /** The start-up chain: the median time each stage was reached, ms since navigation start. */
+  stages: Record<string, number | null>
 }
 
 /** Runs are grouped by variant, and an SSG project's SPA fallback is its own row. */
@@ -79,6 +81,7 @@ export function summarise(variant: string, results: RunResult[]): VariantSummary
     transferKb,
     serverTimingMs: median(pick((m) => m.serverTimingMs)),
     visibleToUsableMs: median(pick((m) => (m.lcp === null ? null : Math.max(0, m.ready - m.lcp)))),
+    stages: Object.fromEntries([...new Set(metrics.flatMap((m) => Object.keys(m.stages ?? {})))].map((stage) => [stage, median(pick((m) => m.stages?.[stage]))])),
   }
 }
 

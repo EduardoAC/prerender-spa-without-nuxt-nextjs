@@ -1,6 +1,7 @@
 // The measurement runner's pure parts (options, page list, Markdown), kept
 // apart from Playwright so they're unit-tested.
 import { parseArgs } from 'node:util'
+import { stageLabel, stagesIn } from '../src/lib/stages.ts'
 import type { VariantSummary } from '../src/lib/stats.ts'
 
 export const VARIANT_IDS: string[] = ['vue-spa', 'vue-ssg', 'vue-ssr', 'react-spa', 'react-ssg', 'react-ssr']
@@ -134,6 +135,21 @@ export function toMarkdown({ settings, environment, summaries, pageSummaries, la
     '|---|---|---|---|---|---|---|---|---|---|',
     ...summaries.map((s) => `| ${labels[s.variant] ?? s.variant} | ${s.runs - s.failed}/${s.runs} | ${pair(s.timings.ttfb)} | ${pair(s.timings.fcp)} | ${pair(s.timings.lcp)} | ${pair(s.timings.ready)} | ${ms(s.visibleToUsableMs)} | ${ms(s.serverTimingMs)} | ${kb(s.transferKb.js)} | ${s.requests.total ?? '—'} |`),
   ]
+  const stages = stagesIn(summaries)
+  if (stages.length) {
+    lines.push(
+      '',
+      '## The start-up chain: when each stage was reached (median ms since navigation)',
+      '',
+      'Each variant marks the stages it has; a dash means it has no such stage. The gaps show where each one waits.',
+      '',
+      `| Stage | ${summaries.map((s) => labels[s.variant] ?? s.variant).join(' | ')} |`,
+      `|---|${summaries.map(() => '---').join('|')}|`,
+      `| TTFB (first byte) | ${summaries.map((s) => ms(s.timings.ttfb.median)).join(' | ')} |`,
+      ...stages.map((stage) => `| ${stageLabel(stage)} | ${summaries.map((s) => ms(s.stages?.[stage] ?? null)).join(' | ')} |`),
+      `| LCP (visible) | ${summaries.map((s) => ms(s.timings.lcp.median)).join(' | ')} |`,
+    )
+  }
   if (pageSummaries.length > 1) {
     const variants = summaries.map((s) => s.variant)
     lines.push('', '## Per page: LCP / Ready (median)', '', `| Page | ${variants.map((v) => labels[v] ?? v).join(' | ')} |`, `|---|${variants.map(() => '---').join('|')}|`)

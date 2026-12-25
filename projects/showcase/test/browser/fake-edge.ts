@@ -27,6 +27,7 @@ addEventListener('message', (event) => {
     transferBytes: { total: 5120, byType: { document: 1024, script: 2048, css: 1024, fetch: 1024, font: 0, img: 0, other: 0 } },
     decodedBytes: { total: 5120, byType: { document: 1024, script: 2048, css: 1024, fetch: 1024, font: 0, img: 0, other: 0 } },
     htmlBytes: 1024, jsFiles: 2, jsBytes: 2048, ...(strategy === 'ssr' ? { serverTimingMs: 15 } : {}),
+    stages: { 'handshake:start': 5, 'handshake:end': Math.max(6, ready - 1), ready },
   }
   parent.postMessage({ type: 'prerender-pay:ready', variant }, '*')
   parent.postMessage({ type: 'prerender-pay:metrics', variant, runId: run, page: { market: 'pl', locale: 'pl-PL', journey: 'deposit' }, metrics }, '*')

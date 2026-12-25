@@ -31,6 +31,9 @@ describe('showcase (built) as the host', () => {
     await expect.poll(() => evalIn(`document.querySelectorAll('[data-testid="timings"] tbody tr').length`), { timeout: 20_000 }).toBe(6)
     const statuses = await evalIn(`[...document.querySelectorAll('[data-testid^="frame-"]')].map((f) => f.dataset.status)`)
     expect(statuses).toEqual(Array(6).fill('measured'))
+    // The start-up chain: one column per variant, a row per stage the checkouts reported.
+    expect(await evalIn(`document.querySelector('[data-testid="stages"] tr[data-stage="handshake:end"]')?.innerText ?? ''`)).toContain('Host settings received')
+    expect(await evalIn(`document.querySelectorAll('[data-testid="stages"] thead th').length`)).toBe(7)
     const ssr = await evalIn(`document.querySelector('[data-testid="timings"] tr[data-variant="vue-ssr"]').innerText`)
     expect(ssr).toContain('15') // SSR server time from the metrics
     const costs = await evalIn(`document.querySelector('[data-testid="costs"] [data-strategy="ssg"]').innerText`)

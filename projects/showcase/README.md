@@ -40,6 +40,8 @@ The showcase measures in your browser, as it is. For numbers you can reproduce a
 
 It writes `results/{date}.json` (the settings, the environment, the summaries and every run) and `results/{date}.md` (a table to share). The summaries come from the same module as the showcase's table ([`src/lib/stats.ts`](src/lib/stats.ts)).
 
+Both also show **the start-up chain**: when each variant reached each stage (entry JS running, handshake sent and answered, live calls done, payment methods resolved, hydrated or upgraded, Ready). Each checkout marks its stages with `performance.mark('prerender-pay:{stage}')` and reports them with its metrics, so the gaps show where it waits.
+
 **The committed run** is [`results/2026-12-25T1725.md`](results/2026-12-25T1725.md), with the defaults: 5 cold runs × 4 pages × 6 variants, 4× CPU, slow 4G's bandwidth, and the edge's `high-latency` profile (the CDN edge 20 ms away, the origin with the API and the SSR servers 100 ms away). [`results/2026-12-25T1731.md`](results/2026-12-25T1731.md) is the same at `low-latency`. It's demo data, directional, from one machine. What it shows:
 
 - **Prerendering moves paint, not readiness.** The SSG wrappers paint at about 0.75 s against 1.7 s (Vue) and 2.6 s (React) for the SPAs, and become usable at about the same moment as their SPA.
@@ -69,6 +71,20 @@ pnpm run measure --help
 | `--variants` | all six | A comma-separated list |
 
 The checkouts load top-level, with no host, so they use their default settings immediately. The handshake wait the showcase can add is left out on purpose.
+
+## What changed: `pnpm run compare`
+
+The loop is measure, change one thing, measure again, compare. [`scripts/compare.ts`](scripts/compare.ts) reads two results files and prints, per variant, each median before → after with the change:
+
+```bash
+pnpm run measure                                   # before your change
+# … change one thing, rebuild (pnpm run build), restart pnpm start …
+pnpm run measure                                   # after
+pnpm run compare 2026-12-25T1731 2026-12-25T1725   # two run names, or two results/*.json paths
+pnpm run compare 2026-12-25T1731 2026-12-25T1725 --out compare.md
+```
+
+A timing change no bigger than either run's spread (P90 − median) is marked **≈**: it's within noise, so don't read anything into it. When the two runs used different settings (runs, CPU, network, profile, cache or pages), it says so first, because then your change isn't the only thing that differs.
 
 ## Same text in every variant: `pnpm run parity`
 

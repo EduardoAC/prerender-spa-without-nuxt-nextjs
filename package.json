@@ -42,6 +42,7 @@
     "test:browser": "pnpm -r --workspace-concurrency=1 --if-present run test:browser",
     "start": "node scripts/start-all.ts",
     "measure": "pnpm --filter @prerender-pay/showcase run measure",
+    "compare": "pnpm --filter @prerender-pay/showcase run compare",
     "parity": "pnpm --filter @prerender-pay/showcase run parity",
     "links": "node scripts/readme-links.ts",
     "setup:domains": "pnpm --filter @prerender-pay/edge run setup:domains",
