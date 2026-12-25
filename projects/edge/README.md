@@ -17,7 +17,7 @@ https://cashier.acme-pay.pl/deposit?locale=pl-PL
 
 1. **Market from the host**, with a regular expression.
    - Production: `cashier.<brand>.{tld}`, with a TLD → market map: `pl`, `ro`, `gr`, `com.br` → `br`.
-   - Local: `{market}.localhost`.
+   - Local: `{market}.localhost`, or the production hosts over HTTPS ([setup](#production-host-names-on-your-machine-https)).
    - Demo-only fallback: `?market=`, for CloudFront default domains (`d123.cloudfront.net`). The host always wins when it names a market.
 2. **Locale** from the `locale` query parameter. It must belong to the market. Input is normalised: `PL-pl`, `pl_PL` → `pl-PL`.
 3. **Page** from the last path segment: `deposit` or `withdrawal`. An optional `v1.2.0` segment before it pins a release; without one, it's the current release.
@@ -61,6 +61,28 @@ CloudFront Functions can't read files, so the list of valid market × locale com
   - **Warm:** hashed assets are `immutable`, HTML is `no-cache` with an ETag, and translations are cached for 5 minutes.
   - **Cold** (`x-acme-cache=cold` cookie, or `"cache":"cold"` in the session): everything is `no-store`.
 - It logs every request with its variant, profile, any rewrite and the time taken.
+- **Root page paths** (`/deposit`, `/v1.2.0/deposit`) go to `rootCheckout` (`vue-ssg` in [`edge.config.json`](edge.config.json)), as one checkout answers the root of a production distribution. `/` itself stays the showcase.
+
+## Production host names on your machine (HTTPS)
+
+Locally, `{market}.localhost` names the market with no setup: browsers resolve every `*.localhost` to your machine. To try the real URL shape, `https://cashier.acme-pay.pl/deposit?locale=en-GB`, two things are needed, and both change your machine, so you run them yourself:
+
+1. **Hosts file:** point `cashier.acme-pay.pl`, `.ro`, `.gr` and `.com.br` at `127.0.0.1`.
+2. **A trusted certificate** for those names, `localhost` and `{market}.localhost`, made with [mkcert](https://github.com/FiloSottile/mkcert). Run `mkcert -install` once: it adds mkcert's local CA to your trust store.
+
+[`scripts/setup-local-domains.ts`](scripts/setup-local-domains.ts) checks both and prints what's missing, with the exact lines and a `sudo tee -a /etc/hosts` command. It never edits the hosts file itself.
+
+```bash
+pnpm run setup:domains            # check, and print the missing steps
+pnpm run setup:domains --certs    # write .certs/cert.pem and .certs/key.pem with mkcert (gitignored)
+```
+
+With a certificate in `.certs/` (or the folder in `EDGE_CERTS`), the server also listens on HTTPS: 443, or 8443 when 443 is taken (`HTTPS_PORT` picks one). The same handler answers both, so HTTP on 8080 keeps working. Proxied SSR requests carry `x-forwarded-proto: https`. The showcase, opened on `https://localhost`, then loads each variant from its production host.
+
+```bash
+curl 'https://cashier.acme-pay.pl/deposit?locale=en-GB'             # the root checkout, prerendered
+curl 'https://cashier.acme-pay.com.br/react-ssg/v1.2.0/withdrawal?locale=es-ES'
+```
 
 ## Run it on its own
 
@@ -69,6 +91,7 @@ pnpm install
 pnpm run build    # tsc --noEmit: type-checks the server and the tests
 pnpm test         # function cases (loaded with node:vm) and server behaviour
 pnpm start        # http://localhost:8080, mock API only until the variants are built
+pnpm run setup:domains   # optional: production host names over HTTPS (see above)
 ```
 
 The server and the tests are TypeScript that Node 24 runs directly, with no runtime dependencies: `node src/server.ts` works without an install. `typescript` and `@types/node` are dev dependencies, used only for the type-check. The function itself stays JavaScript (`src/cloudfront-function.js`), because that's all the CloudFront Functions runtime runs.

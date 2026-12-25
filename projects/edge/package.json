@@ -26,6 +26,7 @@
   "scripts": {
     "dev": "node --watch src/server.ts",
     "start": "node src/server.ts",
+    "setup:domains": "node scripts/setup-local-domains.ts",
     "build": "tsc --noEmit",
     "test": "node --test \"test/**/*.test.ts\""
   },

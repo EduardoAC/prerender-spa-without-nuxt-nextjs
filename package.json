@@ -44,6 +44,7 @@
     "measure": "pnpm --filter @acme-demo/showcase run measure",
     "parity": "pnpm --filter @acme-demo/showcase run parity",
     "links": "node scripts/readme-links.ts",
+    "setup:domains": "pnpm --filter @acme-demo/edge run setup:domains",
     "typecheck": "tsc -p tsconfig.json",
     "check": "node scripts/check-sync.ts && node scripts/check-i18n.ts && node scripts/check-standalone.ts && node scripts/check-links.ts && node scripts/check-leaks.ts",
     "verify": "pnpm run typecheck && pnpm run build && pnpm run test && pnpm run check"

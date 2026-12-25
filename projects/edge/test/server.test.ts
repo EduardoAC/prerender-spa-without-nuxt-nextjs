@@ -36,6 +36,7 @@ before(async () => {
   await new Promise<void>((r) => upstream.listen(0, r))
   const config: EdgeConfig = {
     fixtures,
+    rootCheckout: 'vue-ssg',
     targets: [
       { prefix: 'vue-ssg', type: 'static', root: join(dist, 'ssg') },
       { prefix: 'vue-ssr', type: 'proxy', target: `http://127.0.0.1:${portOf(upstream)}` },
@@ -82,6 +83,17 @@ test('serves the prerendered file for a known combination, without changing the 
   assert.equal(res.status, 200)
   assert.equal(res.text, 'PRERENDERED pl deposit')
   assert.match(res.headers['content-type'] ?? '', /text\/html/)
+})
+
+test('a page path at the root is answered by the root checkout, like production; / stays the showcase', async () => {
+  const page = await get('/v1.2.0/deposit?locale=pl-PL', { host: 'cashier.acme-pay.pl' })
+  assert.equal(page.text, 'PRERENDERED pl deposit')
+  // A known page the build has no file for: the root checkout's SPA entry.
+  assert.equal((await get('/deposit?locale=pt-BR', { host: 'cashier.acme-pay.pl' })).text, 'SPA alias')
+  // Not a checkout page: the showcase, as before.
+  assert.equal((await get('/bonus', { host: 'cashier.acme-pay.pl' })).text, 'SHOWCASE')
+  assert.equal((await get('/', { host: 'cashier.acme-pay.pl' })).text, 'SHOWCASE')
+  assert.equal((await get('/index.html')).text, 'SHOWCASE')
 })
 
 test('the page path without a version serves the current release', async () => {

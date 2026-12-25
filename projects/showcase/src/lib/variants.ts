@@ -43,14 +43,27 @@ export interface PageChoice {
 export const localesFor = (market: string): string[] => MARKETS.markets[market]?.locales ?? []
 
 /**
- * The checkout URL, shaped like production: the market in the host
- * ({market}.localhost), the page in the path after the pinned release
- * (`/vue-ssg/v1.2.0/deposit`), the locale in the query, and the edge decides
- * which file answers. `run` tags the run, so stale metrics can be ignored.
+ * The host that names a market. Over HTTPS (local domains set up with
+ * `pnpm run setup:domains`) it's the production host, cashier.acme-pay.{tld};
+ * over plain HTTP it's {market}.localhost, which needs no setup.
+ */
+export function marketHost(edge: URL, market: string): string {
+  if (edge.protocol === 'https:') {
+    const tld = Object.entries(MARKETS.tldToMarket).find(([, id]) => id === market)?.[0]
+    if (tld) return `cashier.acme-pay.${tld}`
+  }
+  return `${market}.${edge.hostname}`
+}
+
+/**
+ * The checkout URL, shaped like production: the market in the host, the page
+ * in the path after the pinned release (`/vue-ssg/v1.2.0/deposit`), the locale
+ * in the query, and the edge decides which file answers. `run` tags the run,
+ * so stale metrics can be ignored.
  */
 export function checkoutUrl(edge: URL, variant: string, page: PageChoice, run: string, entry: 'ssg' | 'spa' = 'ssg'): string {
   const url = new URL(`/${variant}/v${CHECKOUT_VERSION}/${page.journey}`, edge)
-  url.hostname = `${page.market}.${edge.hostname}`
+  url.hostname = marketHost(edge, page.market)
   url.searchParams.set('locale', page.locale)
   url.searchParams.set('run', run)
   // The host's per-market flag: ask an SSG project for its SPA entry instead.

@@ -26,6 +26,8 @@ pnpm start        # builds everything, then http://localhost:8080
 
 Open **http://localhost:8080**. Pick a market, locale, journey and network profile, and press **Run**. For numbers you can reproduce, with network and CPU throttling, run `pnpm run measure` in a second terminal.
 
+**Production host names, over HTTPS (optional).** The markets can also run on their real URL shape, `https://cashier.acme-pay.pl/deposit?locale=en-GB`, on your machine. Run `pnpm run setup:domains`: it checks your hosts file and the certificate, and prints the steps still missing. Those steps change your machine, so you run them yourself: four `/etc/hosts` lines (with sudo), then [mkcert](https://github.com/FiloSottile/mkcert) (`mkcert -install` once, then `pnpm run setup:domains --certs`). After that, `pnpm start` also serves **https://localhost** (or `:8443` when 443 is taken), and the showcase loads each variant from `https://cashier.acme-pay.{tld}/{variant}/{page}`. Without the setup, everything runs on plain HTTP as above.
+
 ## One checkout, six ways
 
 A fictional multi-market checkout, **Acme Pay** (deposits and withdrawals, embedded by host apps in an iframe), built six ways. All six use the same UI components (Park UI), the same theme, the same fixtures and the same start-up chain. Only the rendering strategy differs.
@@ -138,6 +140,7 @@ cd ~/somewhere/react-ssg && pnpm install && pnpm run build && pnpm test && pnpm 
 | Command (repo root) | What it does |
 |---|---|
 | `pnpm start` | Builds everything, then starts Nuxt on 3001, Next.js on 3002 and the edge on 8080 (`--no-build` skips the builds) |
+| `pnpm run setup:domains` | Checks the optional HTTPS setup for the production host names and prints what's missing (`--certs` makes the certificate with mkcert) |
 | `pnpm run build`, `pnpm test`, `pnpm run test:browser` | Every workspace |
 | `pnpm run measure` | Playwright Chromium, every variant × page, CDP network + CPU throttling → `projects/showcase/results/` |
 | `pnpm run parity` | Playwright Chromium, all 26 pages × 6 variants through the edge: the same text after Ready, the right `<html lang>`, no raw translation key, and each variant's own translations request for the page's locale only (a lazy chunk in the SPAs and SSG wrappers, `@nuxtjs/i18n`'s messages route in Nuxt, none in Next.js) |

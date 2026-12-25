@@ -154,6 +154,7 @@ Plain Vue and React SPAs have no equivalent of Next.js's `"use client"` or Nuxt'
   - the **page** comes from the last path segment (`/deposit`), optionally after a release segment (`/v1.2.0/deposit`); without one, the edge serves the current release;
   - it rewrites to `ssg/{market}/{locale}/{page}/index.html` (or `index-v1.2.0.html` for a pinned release).
 - Any other page path falls through to the SPA entry.
+- Locally, `{market}.localhost` names the market with no setup. The production hosts also work over HTTPS once the reader adds hosts-file lines and a mkcert certificate (`pnpm run setup:domains` prints the steps).
 - The browser URL never changes, so apps derive their page model from the URL they show (host, path and query), not from a router's state.
 
 ## 7. Measuring honestly

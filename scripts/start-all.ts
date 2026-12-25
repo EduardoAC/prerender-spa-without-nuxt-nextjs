@@ -6,7 +6,9 @@
 //  2. Build and start the SSR servers: Nuxt on 3001, Next.js on 3002.
 //  3. Start the edge server on 8080. It serves the showcase at /, the static
 //     variants under their prefixes (through the CloudFront Function), proxies
-//     the SSR prefixes, and serves the mock API.
+//     the SSR prefixes, and serves the mock API. With a certificate in
+//     projects/edge/.certs (pnpm run setup:domains), it also serves HTTPS on
+//     443 (or 8443), for the production host names.
 //
 // Projects that don't exist yet are skipped, so every commit stays runnable.
 import { spawn, spawnSync } from 'node:child_process'
@@ -73,7 +75,10 @@ if (!children.length) {
 }
 
 setTimeout(() => {
-  console.log(`\n  Demo running → http://localhost:${EDGE_PORT}\n  (variants load from http://{market}.localhost:${EDGE_PORT}/{variant}/…)\n  Press Ctrl+C to stop.\n`)
+  const https = existsSync(join(root, 'projects/edge/.certs/cert.pem'))
+    ? '  With HTTPS: https://localhost (or :8443, the edge log says which), variants on https://cashier.acme-pay.{tld}/{variant}/{page}\n'
+    : '  Production host names over HTTPS: pnpm run setup:domains\n'
+  console.log(`\n  Demo running → http://localhost:${EDGE_PORT}\n  (variants load from http://{market}.localhost:${EDGE_PORT}/{variant}/{page}?locale=…)\n${https}  Press Ctrl+C to stop.\n`)
 }, 1500)
 
 let stopping = false

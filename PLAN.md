@@ -29,15 +29,16 @@ These are canonical in `contract/`, and copied into each project that needs them
 This is the same shape as production.
 
 ```
-Production:  https://cashier.acme-pay.pl/v1.2.0/deposit?locale=pl-PL
-Local:       http://pl.localhost:8080/vue-ssg/v1.2.0/deposit?locale=pl-PL
+Production:  https://cashier.acme-pay.pl/deposit?locale=pl-PL            (…/v1.2.0/deposit pins a release)
+Local:       http://pl.localhost:8080/vue-ssg/deposit?locale=pl-PL      (no setup)
+             https://cashier.acme-pay.pl/vue-ssg/deposit?locale=pl-PL  (pnpm run setup:domains)
 ```
 
 The CloudFront Function (viewer-request, `cloudfront-js-2.0`) resolves the request in four steps:
 
 1. **Market** comes from the host, using a regular expression.
    - Production: `cashier.acme-pay.{tld}`, with a TLD → market map (`pl`, `ro`, `gr`, `com.br` → `br`).
-   - Local: `{market}.localhost`.
+   - Local: `{market}.localhost` with no setup, or the production hosts over HTTPS after `pnpm run setup:domains` (hosts file + mkcert, run by you).
    - Demo-only fallback: `?market=`, for CloudFront default domains.
 2. **Locale** comes from the `locale` query parameter, and must belong to the market.
 3. **Page** comes from the last path segment (`/deposit`, `/vue-ssg/deposit`), and must be `deposit` or `withdrawal`. An optional `v1.2.0` segment before it pins a release; without one, the edge serves the current release (`index.html`).

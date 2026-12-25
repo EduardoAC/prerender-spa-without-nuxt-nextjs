@@ -84,7 +84,9 @@ It prints a table of the 60 loads. Run it with the demo running (`pnpm start` at
 
 ## Run it
 
-From the repo root, `pnpm install && pnpm start` builds everything and serves the showcase at **http://localhost:8080**, through the edge server.
+From the repo root, `pnpm install && pnpm start` builds everything and serves the showcase at **http://localhost:8080**, through the edge server. Each variant loads from `{market}.localhost`.
+
+Opened over HTTPS (**https://localhost**, after `pnpm run setup:domains`, see the [edge README](../edge/README.md#production-host-names-on-your-machine-https)), the showcase loads each variant from its production host instead: `https://cashier.acme-pay.pl/vue-ssg/v1.2.0/deposit?locale=en-GB`. `pnpm run measure` and `pnpm run parity` stay on `{market}.localhost`, so they need no setup and their numbers stay comparable.
 
 On its own:
 

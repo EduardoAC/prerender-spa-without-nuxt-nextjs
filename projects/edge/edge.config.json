@@ -1,6 +1,7 @@
 {
-  "$comment": "Prefix → static dist folder, or a proxy target for SSR. Paths are relative to this file. Targets that aren't built or running yet are reported, not fatal, so the edge server also runs on its own and serves the mock API.",
+  "$comment": "Prefix → static dist folder, or a proxy target for SSR. Paths are relative to this file. rootCheckout answers page paths at the root (https://cashier.acme-pay.pl/deposit), as in production; the showcase keeps /. Targets that aren't built or running yet are reported, not fatal, so the edge server also runs on its own and serves the mock API.",
   "port": 8080,
+  "rootCheckout": "vue-ssg",
   "fixtures": "fixtures",
   "targets": [
     { "prefix": "vue-spa", "type": "static", "root": "../vue-spa/dist" },

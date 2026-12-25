@@ -38,8 +38,9 @@ The canonical copy of everything the projects share. Each project keeps its **ow
 ## URL shape and edge resolution
 
 ```
-Production:  https://cashier.acme-pay.pl/v1.2.0/deposit?locale=pl-PL
-Local:       http://pl.localhost:8080/vue-ssg/v1.2.0/deposit?locale=pl-PL
+Production:  https://cashier.acme-pay.pl/deposit?locale=pl-PL            (…/v1.2.0/deposit pins a release)
+Local:       http://pl.localhost:8080/vue-ssg/deposit?locale=pl-PL      (no setup)
+             https://cashier.acme-pay.pl/vue-ssg/deposit?locale=pl-PL  (pnpm run setup:domains)
 ```
 
 1. **Market** from the host: `cashier.<brand>.{tld}` with `pl`, `ro`, `gr`, `com.br` → `br` in production; `{market}.localhost` locally; `?market=` only as a demo fallback for CloudFront default domains.

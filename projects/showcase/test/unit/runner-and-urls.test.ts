@@ -12,6 +12,14 @@ describe('checkout URLs, shaped like production', () => {
     expect(Object.fromEntries(url.searchParams)).toEqual({ locale: 'pl-PL', run: 'r1' })
   })
 
+  test('over HTTPS (local domains set up), the production host names the market', () => {
+    const edge = new URL('https://localhost:8443')
+    const url = new URL(checkoutUrl(edge, 'react-ssg', { market: 'br', locale: 'es-ES', journey: 'withdrawal' }, 'r2'))
+    expect(url.origin).toBe('https://cashier.acme-pay.com.br:8443')
+    expect(url.pathname).toBe('/react-ssg/v1.2.0/withdrawal')
+    expect(new URL(checkoutUrl(new URL('https://localhost'), 'vue-spa', { market: 'pl', locale: 'en-GB', journey: 'deposit' }, 'r3')).host).toBe('cashier.acme-pay.pl')
+  })
+
   test("the host's per-market flag asks SSG projects for their SPA entry, and only them", () => {
     const edge = new URL('http://localhost:8080')
     const page = { market: 'ro', locale: 'ro-RO', journey: 'withdrawal' as const }

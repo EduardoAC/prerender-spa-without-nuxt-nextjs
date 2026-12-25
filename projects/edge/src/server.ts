@@ -2,6 +2,10 @@
 // Local edge server: plays the role of CloudFront + S3 (+ the SSR origins) on
 // http://localhost:8080, with no dependencies.
 //
+// - Also serves HTTPS (443, or 8443 when 443 is taken) when .certs/ holds a
+//   certificate, so the production host names work locally:
+//   https://cashier.acme-pay.pl/vue-ssg/deposit?locale=en-GB. See
+//   scripts/setup-local-domains.ts.
 // - Runs the real CloudFront Function file (src/cloudfront-function.js) on
 //   every request, exactly as the viewer-request trigger does in AWS.
 // - Serves static targets (a prefix → a dist folder) and proxies SSR targets.
@@ -12,7 +16,9 @@
 // - Logs each request with its variant.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer, request as httpRequest } from 'node:http'
-import type { IncomingMessage, OutgoingHttpHeaders, Server, ServerResponse } from 'node:http'
+import type { IncomingMessage, OutgoingHttpHeaders, RequestListener, Server, ServerResponse } from 'node:http'
+import { createServer as createHttpsServer } from 'node:https'
+import type { TLSSocket } from 'node:tls'
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
@@ -43,6 +49,12 @@ export interface Target {
 }
 export interface EdgeConfig {
   port?: number
+  /**
+   * The variant that answers page paths at the root (`/deposit`, `/v1.2.0/deposit`),
+   * as one checkout does at the root of a production distribution. Here the
+   * showcase owns `/` itself, so only rewritten page paths go to this variant.
+   */
+  rootCheckout?: string
   targets: Target[]
   fixtures: string
 }
@@ -94,7 +106,7 @@ export function toEdgeEvent(req: IncomingMessage, url: URL): EdgeEvent {
 }
 
 export function loadConfig(file: string = process.env.EDGE_CONFIG ?? join(projectRoot, 'edge.config.json')): EdgeConfig {
-  const config: { port?: number; targets?: Target[]; fixtures?: string } = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { targets: [] }
+  const config: { port?: number; rootCheckout?: string; targets?: Target[]; fixtures?: string } = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { targets: [] }
   const base = dirname(file)
   const targets = (config.targets ?? []).map((target) => ({
     ...target,
@@ -113,7 +125,7 @@ const isProfile = (name: string | undefined): name is ProfileName => name !== un
 
 export function createEdgeServer(
   options: { config?: EdgeConfig; edgeFunction?: EdgeFunction; log?: (line: string) => void; session?: Partial<Session> } = {},
-): { server: Server; session: Session } {
+): { server: Server; handler: RequestListener; session: Session } {
   const config = options.config ?? loadConfig()
   const edgeFunction = options.edgeFunction ?? loadEdgeFunction()
   const log = options.log ?? ((line) => console.log(line))
@@ -125,7 +137,7 @@ export function createEdgeServer(
   const targetFor = (pathname: string): Target | undefined =>
     targets.find((t) => t.prefix === '' || pathname === `/${t.prefix}` || pathname.startsWith(`/${t.prefix}/`))
 
-  const server = createServer(async (req, res) => {
+  const handler: RequestListener = async (req, res) => {
     const started = Date.now()
     const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
     const cookies = parseCookies(req.headers.cookie)
@@ -152,14 +164,25 @@ export function createEdgeServer(
     // Viewer request: the CloudFront Function decides which file to serve.
     const request = edgeFunction(toEdgeEvent(req, url))
     if (request.uri !== url.pathname) rewritten = request.uri
+    // A page path at the root: the function rewrote it to /ssg/… or the SPA
+    // entry. Serve it from the root checkout, not from the showcase.
+    if (rewritten && config.rootCheckout && targetFor(request.uri)?.prefix === '') request.uri = rewritten = `/${config.rootCheckout}${request.uri}`
 
     const target = targetFor(request.uri)
     if (!target) return send(res, 404, 'text/plain; charset=utf-8', `No target for ${request.uri}\n`)
     variant = target.prefix || 'root'
     if (target.type === 'proxy') return proxy(req, res, target, url)
     return serveStatic(req, res, target, request.uri, cold, () => (rewritten = `${rewritten ?? url.pathname} ⇢ SPA fallback`))
-  })
-  return { server, session }
+  }
+  // One handler, so HTTP and HTTPS behave the same.
+  return { server: createServer(handler), handler, session }
+}
+
+/** The certificate for HTTPS: `.certs/cert.pem` and `.certs/key.pem` (or EDGE_CERTS), made by mkcert. */
+export function loadTls(dir: string = process.env.EDGE_CERTS ?? join(projectRoot, '.certs')): { cert: Buffer; key: Buffer } | null {
+  const cert = join(dir, 'cert.pem')
+  const key = join(dir, 'key.pem')
+  return existsSync(cert) && existsSync(key) ? { cert: readFileSync(cert), key: readFileSync(key) } : null
 }
 
 function handleControl(req: IncomingMessage, res: ServerResponse, url: URL, session: Session): void {
@@ -254,7 +277,7 @@ function proxy(req: IncomingMessage, res: ServerResponse, target: Target, url: U
       port: upstream.port,
       method: req.method,
       path: url.pathname + url.search,
-      headers: { ...req.headers, 'x-forwarded-host': req.headers.host ?? '', 'x-forwarded-proto': 'http' },
+      headers: { ...req.headers, 'x-forwarded-host': req.headers.host ?? '', 'x-forwarded-proto': (req.socket as TLSSocket).encrypted ? 'https' : 'http' },
     },
     (upstreamRes) => {
       res.writeHead(upstreamRes.statusCode ?? 502, { ...upstreamRes.headers, 'timing-allow-origin': '*' })
@@ -281,7 +304,28 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const config = loadConfig()
   const port = Number(process.env.PORT ?? config.port ?? 8080)
-  const { server } = createEdgeServer({ config })
+  const { server, handler } = createEdgeServer({ config })
+  const tls = loadTls()
+  if (tls) {
+    // 443 makes the URLs look exactly like production. If it's taken (or not
+    // allowed), 8443. HTTPS_PORT picks one.
+    const ports = process.env.HTTPS_PORT ? [Number(process.env.HTTPS_PORT)] : [443, 8443]
+    const listenTls = (rest: number[]): void => {
+      const [httpsPort, ...next] = rest
+      if (httpsPort === undefined) return console.log('[edge] HTTPS not started: no free port (set HTTPS_PORT)')
+      const secure = createHttpsServer(tls, handler)
+      secure.once('error', (error: NodeJS.ErrnoException) => {
+        if (error.code !== 'EACCES' && error.code !== 'EADDRINUSE') throw error
+        console.log(`[edge] HTTPS port ${httpsPort} unavailable (${error.code})`)
+        listenTls(next)
+      })
+      secure.listen(httpsPort, () => {
+        const suffix = httpsPort === 443 ? '' : `:${httpsPort}`
+        console.log(`[edge] listening on https://localhost${suffix} (production host names: https://cashier.acme-pay.pl${suffix}/vue-ssg/deposit?locale=en-GB)`)
+      })
+    }
+    listenTls(ports)
+  }
   server.listen(port, () => {
     console.log(`[edge] listening on http://localhost:${port}`)
     for (const t of config.targets) {
