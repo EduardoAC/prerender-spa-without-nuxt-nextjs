@@ -78,6 +78,23 @@ The upgrade reuses the SPA's own steps (`handshakeStep`, `liveDataStep`, `initSt
 
 `?hydrate=1` with `hydrateRoot` is a stretch goal in the plan and isn't implemented: hydrating stand-in markup with live data would mismatch by design.
 
+## Add SSG to your own React SPA, step by step
+
+The order matters: measure first, change the build second, the browser third, and measure again. Each step names the file here that does it, so you can copy the pattern rather than the code.
+
+1. **Check that it fits.** List what the first screen needs and sort it into two piles: what you can know at build time for a page (market, locale, journey, translations, the methods a market offers) and what only the session knows (the customer, their saved details, live eligibility). If most of the first screen is in the first pile, SSG will move LCP. If it isn't, it won't, and SSR or a smaller SPA is the better spend.
+2. **Measure the SPA as it is.** Mark the start-up chain with `performance.mark('prerender-pay:{stage}')` (see [`src/spa/startup/chain.ts`](src/spa/startup/chain.ts)) and report LCP and Ready the same way in every entry ([`src/spa/contract/metrics.ts`](src/spa/contract/metrics.ts)). You'll compare against this baseline, so record it under the conditions your customers have: a far origin, a slow CPU.
+3. **Add a prerender script, and leave the SPA alone.** [`scripts/prerender.ts`](scripts/prerender.ts) runs a Vite client build and a Vite SSR build of a second pair of entries ([`entry-client.tsx`](src/ssg/entry-client.tsx), [`entry-server.tsx`](src/ssg/entry-server.tsx), config [`vite.ssg.config.ts`](vite.ssg.config.ts)), then `renderToString` once per page. The pages come from `markets.json`, so a new market is a new set of pages. Keep the script small: it's the framework you chose not to adopt.
+4. **Make the imports renderable on Node.** Import eagerly whatever must be in the HTML ([`eager-methods.ts`](src/ssg/eager-methods.ts)), because `renderToString` renders a `Suspense` fallback, not a lazy chunk. Swap any SDK that touches `window` at import time for a no-op in the server build only ([`client-only-stubs.ts`](scripts/client-only-stubs.ts)).
+5. **Fill the state honestly.** Give the build what it can know and nothing more ([`stand-ins.ts`](src/ssg/stand-ins.ts)). Leave session data `undefined`, and design the states the page shows without it. A withdrawal page must never say "no saved bank account" to every customer. Keep side effects (monitoring, metrics, analytics) in the client entry: `renderToString` runs no effects, but module-level code still runs.
+6. **Bake in the translations.** A new i18next instance per page, from the SPA's own locale file, rendered inside `<I18nextProvider>`. Never share an instance between pages rendered in the same loop. Set `<html lang>` per page.
+7. **Write the client upgrade.** In the browser, before `createRoot` ([`upgrade.ts`](src/ssg/upgrade.ts)): monitoring first, restore the state, re-derive the context from the URL, the handshake, the live calls, the URL settings re-applied over the host's, then render. Fire Ready once, from the live mount. Reuse the SPA's own steps; change their order, not their code. `createRoot` replaces the prerendered DOM; `hydrateRoot` would mismatch, because the stand-ins aren't the live data.
+8. **Serve the files without changing the URL.** At the edge, rewrite a known host + path + locale to its prerendered file, and send everything else to the SPA ([`src/edge/cloudfront-function.js`](src/edge/cloudfront-function.js)). The SPA stays deployed next to the pages, as the fallback.
+9. **Test the handoff bugs.** The four in the table above are the ones a client upgrade invites. Write a test for each before you ship.
+10. **Measure again, with the same settings, and compare.** Expect LCP to move to about the first response, and Ready to stay where it was. If Ready got worse, look at the start-up chain: the prerender entry's eager JavaScript and the upgrade are the usual suspects.
+
+**To measure your own app with this repo's tooling**, follow [the same steps as for the Vue wrapper](../vue-ssg#add-ssg-to-your-own-vue-spa-step-by-step): the `prerender-pay:{stage}` marks and the collector, your build behind the [edge](../edge), and its prefix in `VARIANT_IDS`. Then `pnpm run measure --variants your-app` and `pnpm run compare` work on it as on the six here.
+
 ## Run it
 
 ```bash

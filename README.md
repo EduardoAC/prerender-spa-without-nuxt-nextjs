@@ -15,6 +15,8 @@ You can add static site generation (prerendering) to an existing Vue or React si
 > [Talk page on eduardoac.dev](https://eduardoac.dev/speaker?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs) · [Event on guild.host](https://guild.host/presentations/wrapping-your-spa-with-lj89a7)
 <!-- /links:talk-callout -->
 
+**What "lower costs" and "happier customers" mean here.** The first cost is the customer's: the device time and the serial waits before the checkout appears and becomes usable. Every option in this repo is judged on that first. Infrastructure cost is real but secondary: the SPA and the SSG wrapper reuse a CDN, SSR adds a server on every request, and SSG adds build time, files and invalidation. Engineering cost is real too: two UI definitions, stubs, the handoff, and the question "build time or runtime?" on every change. Happier customers come from the whole performance programme, not from prerendering alone: prerendering moves paint (the form is visible sooner), and readiness moves only when the SPA's own start-up chain gets shorter.
+
 ## Explore it yourself
 
 You need Node 24 (see `.nvmrc`) and pnpm 12. Run `corepack enable pnpm`, or `npm install -g pnpm`. Either way, pnpm switches to the version pinned in `packageManager`.
@@ -24,7 +26,7 @@ pnpm install
 pnpm start        # builds everything, then http://localhost:8080
 ```
 
-Open **http://localhost:8080**. Pick a market, locale, journey and network profile, and press **Run**. For numbers you can reproduce, with network and CPU throttling, run `pnpm run measure` in a second terminal.
+Open **http://localhost:8080**. Pick a market, locale, journey, latency and bandwidth (a preset, or your own round trips to the CDN edge and to the origin), and press **Run**. To see a slow phone's CPU, which a web page can't throttle, press **Run in the lab**: `pnpm start` also runs a local lab that loads each checkout in its own Chromium with the CPU slowed down and shows a filmstrip of each. For numbers you can reproduce, run `pnpm run measure` in a second terminal.
 
 **Production host names, over HTTPS (optional).** The markets can also run on their real URL shape, `https://checkout.prerender-pay.pl/deposit?locale=en-GB`, on your machine. Run `pnpm run setup:domains`: it checks your hosts file and the certificate, and prints the steps still missing. Those steps change your machine, so you run them yourself: four `/etc/hosts` lines (with sudo), then [mkcert](https://github.com/FiloSottile/mkcert) (`mkcert -install` once, then `pnpm run setup:domains --certs`). After that, `pnpm start` also serves **https://localhost** (or `:8443` when 443 is taken), and the showcase loads each variant from `https://checkout.prerender-pay.{tld}/{variant}/{page}`. Without the setup, everything runs on plain HTTP as above.
 
@@ -89,7 +91,7 @@ The browser URL never changes: every variant derives its page model (market, loc
    - monitoring in the wrong environment;
    - over-sampled traces.
 4. **The default state you didn't design.** With no session at build time, a withdrawal page would tell every customer "no saved bank account". The wrappers render a neutral "checking" state instead, and a test checks every prerendered page.
-5. **The cost of SSR** ([`vue-ssr`](projects/vue-ssr), [`react-ssr`](projects/react-ssr)). TTFB includes the server's API calls (`Server-Timing` shows them), there's a server on every request, and Ready comes after hydration plus the handshake.
+5. **The cost of SSR** ([`vue-ssr`](projects/vue-ssr), [`react-ssr`](projects/react-ssr)). The document comes from the origin, not the CDN edge, so TTFB includes that round trip plus the server's API calls (`Server-Timing` shows them): about 115 ms against 22 ms for a static page under the high-latency profile. There's a server on every request, and Ready comes after hydration plus the handshake, so it follows how much JavaScript the framework ships ([findings](docs/FINDINGS.md)).
 6. **The edge** ([`edge`](projects/edge), [`infra`](projects/infra)). One CloudFront Function, the same file locally and in AWS, resolves the request to a static file with no origin round trip. Unknown combinations get the SPA, with HTTP 200.
 
 ## The options, and where the boundary is
@@ -139,10 +141,11 @@ cd ~/somewhere/react-ssg && pnpm install && pnpm run build && pnpm test && pnpm 
 
 | Command (repo root) | What it does |
 |---|---|
-| `pnpm start` | Builds everything, then starts Nuxt on 3001, Next.js on 3002 and the edge on 8080 (`--no-build` skips the builds) |
+| `pnpm start` | Builds everything, then starts Nuxt on 3001, Next.js on 3002, the edge on 8080 and the showcase's lab on 8090 (`--no-build` skips the builds) |
 | `pnpm run setup:domains` | Checks the optional HTTPS setup for the production host names and prints what's missing (`--certs` makes the certificate with mkcert) |
 | `pnpm run build`, `pnpm test`, `pnpm run test:browser` | Every workspace |
-| `pnpm run measure` | Playwright Chromium, every variant × page, CDP network + CPU throttling → `projects/showcase/results/` |
+| `pnpm run measure` | Playwright Chromium, every variant × page, CDP network + CPU throttling → `projects/showcase/results/`, with the start-up chain stage by stage |
+| `pnpm run compare <before> <after>` | What changed between two `measure` runs, per variant: before → after, with the changes inside the runs' own spread marked ≈. It warns when the runs used different settings |
 | `pnpm run parity` | Playwright Chromium, all 26 pages × 6 variants through the edge: the same text after Ready, the right `<html lang>`, no raw translation key, and each variant's own translations request for the page's locale only (a lazy chunk in the SPAs and SSG wrappers, `@nuxtjs/i18n`'s messages route in Nuxt, none in Next.js) |
 | `pnpm run typecheck` | Type-checks the root scripts. Each project checks its own as part of `build`. |
 | `pnpm run verify` | Type-check, build, test, then `check-sync`, `check-i18n`, `check-standalone`, `check-links` and the leak scan |
@@ -165,14 +168,15 @@ Every Node script in the repo is TypeScript that Node 24 runs directly (type str
 | [`PLAN.md`](PLAN.md) | The contracts between projects, the milestones and their acceptance criteria |
 | [`docs/REPO-SETTINGS.md`](docs/REPO-SETTINGS.md) | GitHub repository settings (description, website, topics) |
 | Each project's README | How that variant works, how to run it on its own, and how it compares |
+| [Add SSG to your own Vue SPA](projects/vue-ssg#add-ssg-to-your-own-vue-spa-step-by-step), [… React SPA](projects/react-ssg#add-ssg-to-your-own-react-spa-step-by-step) | Step by step, from the first measurement to the second: what fits, the build, the stand-ins, the client upgrade, the edge, the handoff tests |
 
 ## FAQ
 
 **Can I use SSG without Nuxt?**
-Yes. [`vue-ssg`](projects/vue-ssg) wraps an unchanged Vue 3 + Vite SPA with [vite-ssg](https://github.com/antfu-collective/vite-ssg). It uses a second Vite config, routes generated from the markets config, stand-ins for what only the runtime knows, and a client upgrade before the live mount. The SPA's source isn't touched.
+Yes. [`vue-ssg`](projects/vue-ssg) wraps an unchanged Vue 3 + Vite SPA with [vite-ssg](https://github.com/antfu-collective/vite-ssg). It uses a second Vite config, routes generated from the markets config, stand-ins for what only the runtime knows, and a client upgrade before the live mount. The SPA's source isn't touched. To do the same to yours, follow [the step-by-step guide](projects/vue-ssg#add-ssg-to-your-own-vue-spa-step-by-step).
 
 **Can I prerender a React SPA without Next.js?**
-Yes, and you don't need a framework for it. [`react-ssg`](projects/react-ssg) does it with [a 69-line script](projects/react-ssg/scripts/prerender.ts): a Vite client build, a Vite SSR build, and `renderToString` per page into the client's `index.html`. In the browser, `createRoot` replaces the prerendered DOM after the client upgrade, so there are no hydration mismatches.
+Yes, and you don't need a framework for it. [`react-ssg`](projects/react-ssg) does it with [a 69-line script](projects/react-ssg/scripts/prerender.ts): a Vite client build, a Vite SSR build, and `renderToString` per page into the client's `index.html`. In the browser, `createRoot` replaces the prerendered DOM after the client upgrade, so there are no hydration mismatches. [The step-by-step guide](projects/react-ssg#add-ssg-to-your-own-react-spa-step-by-step) walks through doing it to yours.
 
 **SSG vs SSR: what does each cost?**
 - **SSG:** you pay at build time (N pages, build minutes, invalidation) and in engineering (stand-ins, stubs, eager imports, a handoff with its own bugs). It runs on the CDN you already have.

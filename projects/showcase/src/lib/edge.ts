@@ -1,12 +1,21 @@
 // The edge server's control API: the network profile and cache mode are
 // server-wide, because cookies set on localhost don't reach {market}.localhost.
 export interface EdgeSession {
+  /** A named profile, or `custom` for the round trips in `latency`. */
   profile: string
   cache: 'warm' | 'cold'
+  latency?: { edge: number; origin: number; server: number }
+  /** The downlink, shared by every response. Left out: not limited. */
+  downloadKbps?: number
 }
 
+/** One edge network profile: a round trip in ms per destination (see the edge's PROFILES). */
 export interface Profile {
-  client: number
+  /** Browser → CDN edge: static files and SSR assets. */
+  edge: number
+  /** Browser → origin: the API and SSR documents. */
+  origin: number
+  /** SSR server → API, in the same region. */
   server: number
   label: string
 }

@@ -10,7 +10,10 @@ import { Alert, Button, Card, Heading, Tabs, Text } from '@/components/ui'
 import type { Journey } from '@/contract/page-model'
 import type { MetricsMessage } from '@/contract/metrics'
 import { strategyCosts } from '@/lib/costs'
+import { LabPanel } from '@/components/showcase/LabPanel'
+import { NetworkControls } from '@/components/showcase/NetworkControls'
 import { type BuildReport, edgeOrigin, getBuildReport, getProfiles, type Profile, setEdgeSession } from '@/lib/edge'
+import { edgeSession, latencyFor, networkLabel, parseLatency } from '@/lib/network'
 import { createHost } from '@/lib/host'
 import { link } from '@/lib/links'
 import { runPlan, withTimeout } from '@/lib/runner'
@@ -18,7 +21,7 @@ import { resultKey, type RunResult, summarise, toCsv } from '@/lib/stats'
 import { checkoutUrl, type Framework, localesFor, MARKETS, type Strategy, VARIANTS, variantById } from '@/lib/variants'
 
 const edge = edgeOrigin(window.location, import.meta.env.DEV)
-const FALLBACK_PROFILES: Record<string, Profile> = { none: { client: 0, server: 0, label: 'No added latency' } }
+const FALLBACK_PROFILES: Record<string, Profile> = { none: { edge: 0, origin: 0, server: 0, label: 'No added latency' } }
 const TIMEOUT_MS = 20_000
 
 const byStrategy = (ids: string[]): Record<Strategy, string[]> => ({
@@ -44,6 +47,9 @@ export function App() {
   const [journey, setJourney] = useState<Journey>('deposit')
   const [profiles, setProfiles] = useState<Record<string, Profile>>(FALLBACK_PROFILES)
   const [profile, setProfile] = useState('none')
+  const [custom, setCustom] = useState({ edge: '20', origin: '100', server: '5' })
+  const [bandwidth, setBandwidth] = useState('none')
+  const latency = latencyFor(profile, profiles, parseLatency(custom))
   const [cache, setCache] = useState<'warm' | 'cold'>('warm')
   const [runs, setRuns] = useState('1')
   const [hostDelay, setHostDelay] = useState('0')
@@ -57,6 +63,8 @@ export function App() {
   const [results, setResults] = useState<RunResult[]>([])
   const [reports, setReports] = useState<Record<string, BuildReport | null>>({})
   const [running, setRunning] = useState(false)
+  // The lab and an in-browser run share the edge session, so only one runs at a time.
+  const [labRunning, setLabRunning] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [hiddenDuringRun, setHiddenDuringRun] = useState(false)
 
@@ -83,7 +91,7 @@ export function App() {
         host.start(variant, () => frame.contentWindow, runId, {
           onReady: (at) => setFrames((current) => ({ ...current, [variant]: { ...current[variant], status: 'ready', readyAt: at } })),
           onMetrics: (message) => {
-            setFrame(variant, { status: 'measured', lcp: message.metrics.lcp, ready: message.metrics.ready })
+            setFrame(variant, { status: 'measured', ttfb: message.metrics.ttfb, lcp: message.metrics.lcp, ready: message.metrics.ready })
             resolve(message)
           },
         })
@@ -107,15 +115,16 @@ export function App() {
     const onVisibility = () => document.hidden && setHiddenDuringRun(true)
     document.addEventListener('visibilitychange', onVisibility)
     try {
-      await setEdgeSession(edge, { profile, cache })
-      await runPlan({ variants: active, runs: Number(runs), profile, cache, hostDelayMs: Number(hostDelay), entry }, load, (result) => setResults((current) => [...current, result]))
+      await setEdgeSession(edge, edgeSession(profile, cache, latency, bandwidth))
+      const network = networkLabel(profile, latency, bandwidth)
+      await runPlan({ variants: active, runs: Number(runs), profile: network, cache, hostDelayMs: Number(hostDelay), entry }, load, (result) => setResults((current) => [...current, result]))
     } catch (failure) {
       setProblem(failure instanceof Error ? failure.message : String(failure))
     } finally {
       document.removeEventListener('visibilitychange', onVisibility)
       setRunning(false)
     }
-  }, [active, runs, profile, cache, hostDelay, load])
+  }, [active, runs, profile, cache, hostDelay, load, latency, bandwidth])
 
   const summaries = useMemo(() => [...new Set(results.map(resultKey))].map((key) => summarise(key, results)), [results])
   const summaryById = useMemo(() => Object.fromEntries(summaries.map((s) => [s.variant, s])), [summaries])
@@ -187,7 +196,7 @@ export function App() {
           <Card.Header>
             <Card.Title>Controls</Card.Title>
             <Card.Description>
-              Variants run one at a time, so they don't compete for the same CPU and network. The network profile and cache mode apply to the whole edge server.
+              Variants run one at a time, so they don't compete for the same CPU and network. The latency, bandwidth and cache mode are applied by the edge server, to every request a checkout makes.
             </Card.Description>
           </Card.Header>
           <Card.Body>
@@ -212,12 +221,22 @@ export function App() {
                 items={[{ value: 'ssg', label: `Prerendered in ${market.toUpperCase()}` }, { value: 'spa', label: 'SPA fallback' }]}
               />
               <Choice label="Journey" value={journey} onChange={(value) => setJourney(value as Journey)} items={MARKETS.journeys.map((j) => ({ value: j, label: j }))} />
-              <Choice label="Network" value={profile} onChange={setProfile} items={Object.entries(profiles).map(([value, p]) => ({ value, label: p.label }))} />
+              <NetworkControls
+                profiles={profiles}
+                profile={profile}
+                onProfile={setProfile}
+                custom={custom}
+                onCustom={setCustom}
+                bandwidth={bandwidth}
+                onBandwidth={setBandwidth}
+                latency={latency}
+                disabled={running}
+              />
               <Choice label="Cache" value={cache} onChange={(value) => setCache(value as 'warm' | 'cold')} items={[{ value: 'warm', label: 'Warm' }, { value: 'cold', label: 'Cold (no-store)' }]} />
               <Choice label="Host reply" value={hostDelay} onChange={setHostDelay} items={['0', '300', '1000', '3000'].map((value) => ({ value, label: `${value} ms` }))} />
               <Choice label="Runs" value={runs} onChange={setRuns} items={['1', '5', '10'].map((value) => ({ value, label: value }))} />
               <HStack gap="2">
-                <Button onClick={run} loading={running} disabled={running || active.length === 0} data-testid="run">
+                <Button onClick={run} loading={running} disabled={running || labRunning || active.length === 0 || latency === null} data-testid="run">
                   Run {active.length} variant{active.length === 1 ? '' : 's'} × {runs}
                 </Button>
                 <Button variant="outline" onClick={() => setResults([])} disabled={running || results.length === 0}>
@@ -267,6 +286,8 @@ export function App() {
             </Stack>
           </Tabs.Content>
         </Tabs.Root>
+
+        <LabPanel variants={active} page={{ market, locale, journey }} session={latency ? edgeSession(profile, 'cold', latency, bandwidth) : null} blocked={running} onRunning={setLabRunning} />
 
         <ResultsTables summaries={summaries} reports={reports} onExport={onExport} />
         <CostsPanel costs={costs} />

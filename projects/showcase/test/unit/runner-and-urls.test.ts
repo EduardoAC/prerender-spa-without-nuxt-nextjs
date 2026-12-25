@@ -37,12 +37,12 @@ describe('checkout URLs, shaped like production', () => {
 describe('the runner', () => {
   test('one variant at a time, every run, in order', async () => {
     const calls: string[] = []
-    const results = await runPlan({ variants: ['vue-spa', 'vue-ssg'], runs: 2, profile: 'brazil', cache: 'cold', hostDelayMs: 0 }, async (variant) => {
+    const results = await runPlan({ variants: ['vue-spa', 'vue-ssg'], runs: 2, profile: 'high-latency', cache: 'cold', hostDelayMs: 0 }, async (variant) => {
       calls.push(variant)
       return null
     }, () => {})
     expect(calls).toEqual(['vue-spa', 'vue-ssg', 'vue-spa', 'vue-ssg'])
-    expect(results.map((r) => [r.variant, r.run, r.profile, r.cache])).toContainEqual(['vue-ssg', 2, 'brazil', 'cold'])
+    expect(results.map((r) => [r.variant, r.run, r.profile, r.cache])).toContainEqual(['vue-ssg', 2, 'high-latency', 'cold'])
   })
 
   test('a checkout that never reports times out as null', async () => {

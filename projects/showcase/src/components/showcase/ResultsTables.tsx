@@ -1,6 +1,7 @@
 import { HStack, Stack } from 'styled-system/jsx'
 import { Button, Card, Table, Text } from '@/components/ui'
 import type { BuildReport } from '@/lib/edge'
+import { stageLabel, stagesIn } from '@/lib/stages'
 import { GROUPS, type Group, TIMINGS, type VariantSummary } from '@/lib/stats'
 import { variantById } from '@/lib/variants'
 
@@ -65,6 +66,7 @@ export function ResultsTables({ summaries, reports, onExport }: { summaries: Var
                 ))}
               </Table.Body>
             </Table.Root>
+            <StartupChain summaries={summaries} />
             <Table.Root variant="surface" striped data-testid="requests">
               <Table.Head>
                 <Table.Row>
@@ -107,5 +109,46 @@ export function ResultsTables({ summaries, reports, onExport }: { summaries: Var
         )}
       </Card.Body>
     </Card.Root>
+  )
+}
+
+/** When each variant reached each stage of its start-up chain: where it waits. */
+function StartupChain({ summaries }: { summaries: VariantSummary[] }) {
+  const stages = stagesIn(summaries)
+  if (!stages.length) return null
+  const rows: Array<{ key: string; label: string; read: (summary: VariantSummary) => number | null }> = [
+    { key: 'ttfb', label: 'TTFB (first byte)', read: (summary) => summary.timings.ttfb.median },
+    ...stages.map((stage) => ({ key: stage, label: stageLabel(stage), read: (summary: VariantSummary) => summary.stages[stage] ?? null })),
+    { key: 'lcp', label: 'LCP (visible)', read: (summary) => summary.timings.lcp.median },
+  ]
+  return (
+    <Stack gap="2">
+      <Stack gap="0.5">
+        <Text fontWeight="semibold">The start-up chain</Text>
+        <Text textStyle="sm" color="fg.muted">
+          When each stage was reached, median ms since navigation. Each variant marks the stages it has; the gaps show where it waits.
+        </Text>
+      </Stack>
+      <Table.Root variant="surface" striped data-testid="stages">
+        <Table.Head>
+          <Table.Row>
+            <Table.Header>Stage</Table.Header>
+            {summaries.map((summary) => (
+              <Table.Header key={summary.variant}>{rowLabel(summary.variant)}</Table.Header>
+            ))}
+          </Table.Row>
+        </Table.Head>
+        <Table.Body>
+          {rows.map((row) => (
+            <Table.Row key={row.key} data-stage={row.key}>
+              <Table.Cell>{row.label}</Table.Cell>
+              {summaries.map((summary) => (
+                <Table.Cell key={summary.variant}>{ms(row.read(summary))}</Table.Cell>
+              ))}
+            </Table.Row>
+          ))}
+        </Table.Body>
+      </Table.Root>
+    </Stack>
   )
 }

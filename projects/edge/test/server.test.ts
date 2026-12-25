@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { createEdgeServer } from '../src/server.ts'
+import { applySession, createEdgeServer, destinationOf, LIMITS, type Session } from '../src/server.ts'
 import type { EdgeConfig } from '../src/server.ts'
 
 const fixtures = fileURLToPath(new URL('../fixtures', import.meta.url))
@@ -22,6 +22,9 @@ write('ssg/ssg/pl/pl-PL/deposit/index-v1.2.0.html', 'PRERENDERED pl deposit')
 write('ssg/ssg/pl/es-ES/deposit/index.html', 'PRERENDERED pl deposit es-ES, current release')
 write('ssg/assets/app-abcdef12.js', 'console.log(1)')
 write('showcase/index.html', 'SHOWCASE')
+// 32 KB: 1.28 s on a 200 kbps downlink.
+write('ssg/assets/big-abcdef12.js', 'x'.repeat(32 * 1024))
+write('showcase/assets/big-abcdef12.js', 'x'.repeat(32 * 1024))
 
 let upstream: Server
 let edge: ReturnType<typeof createEdgeServer>
@@ -39,7 +42,7 @@ before(async () => {
     rootCheckout: 'vue-ssg',
     targets: [
       { prefix: 'vue-ssg', type: 'static', root: join(dist, 'ssg') },
-      { prefix: 'vue-ssr', type: 'proxy', target: `http://127.0.0.1:${portOf(upstream)}` },
+      { prefix: 'vue-ssr', type: 'proxy', target: `http://127.0.0.1:${portOf(upstream)}`, edgeCached: ['_nuxt/'] },
       { prefix: 'missing', type: 'static', root: join(dist, 'nope') },
       { prefix: '', type: 'static', root: join(dist, 'showcase') },
     ],
@@ -134,21 +137,41 @@ test('serves the mock API from fixtures', async () => {
   assert.equal((await get('/api/xx/player')).status, 404)
 })
 
-test('the network profile cookie adds one round trip per request', async () => {
+test('the network profile adds one round trip per request, by destination: CDN edge, origin or in-region', async () => {
+  const high = { cookie: 'x-prerender-pay-profile=high-latency' }
   const fast = await get('/api/pl/player')
-  const slow = await get('/api/pl/player', { headers: { cookie: 'x-prerender-pay-profile=brazil' } })
-  assert.ok(slow.ms >= 95, `expected ~100 ms, got ${slow.ms}`)
   assert.ok(fast.ms < 80, `expected no added latency, got ${fast.ms}`)
-  const server = await get('/api/pl/player', { headers: { cookie: 'x-prerender-pay-profile=brazil', 'x-prerender-pay-origin': 'server' } })
-  assert.ok(server.ms < 60, `server-to-API latency should be smaller, got ${server.ms}`)
+  // The API is at the origin: far from the browser…
+  const api = await get('/api/pl/player', { headers: high })
+  assert.ok(api.ms >= 95, `API from the browser: expected ~100 ms, got ${api.ms}`)
+  // …and close to the SSR server, in the same region.
+  const server = await get('/api/pl/player', { headers: { ...high, 'x-prerender-pay-origin': 'server' } })
+  assert.ok(server.ms < 60, `API from an SSR server: expected ~5 ms, got ${server.ms}`)
+  // Static files come from the CDN edge, near the browser.
+  const page = await get('/vue-ssg/v1.2.0/deposit?locale=pl-PL', { host: 'pl.localhost:8080', headers: high })
+  assert.ok(page.ms >= 18 && page.ms < 80, `static page from the edge: expected ~20 ms, got ${page.ms}`)
+  // An SSR document comes from the origin; its hashed assets from the edge.
+  const document = await get('/vue-ssr/v1.2.0/deposit?locale=pl-PL', { host: 'pl.localhost:8080', headers: high })
+  assert.ok(document.ms >= 95, `SSR document from the origin: expected ~100 ms, got ${document.ms}`)
+  const asset = await get('/vue-ssr/_nuxt/entry.js', { headers: high })
+  assert.ok(asset.ms >= 18 && asset.ms < 80, `SSR asset from the edge: expected ~20 ms, got ${asset.ms}`)
+})
+
+test('destinationOf sends static targets and cached SSR paths to the edge, the rest to the origin', () => {
+  const ssr = { prefix: 'react-ssr', type: 'proxy' as const, target: 'http://127.0.0.1:3002', edgeCached: ['_next/static/'] }
+  assert.equal(destinationOf({ prefix: 'vue-ssg', type: 'static' }, '/vue-ssg/ssg/pl/pl-PL/deposit/index.html'), 'edge')
+  assert.equal(destinationOf(ssr, '/react-ssr/_next/static/chunks/app.js'), 'edge')
+  assert.equal(destinationOf(ssr, '/react-ssr/v1.2.0/deposit'), 'origin')
+  assert.equal(destinationOf({ ...ssr, edgeCached: undefined }, '/react-ssr/_next/static/chunks/app.js'), 'origin')
 })
 
 test('the showcase session sets the profile and cold mode for every host', async () => {
-  const set = await get('/__edge/session', { method: 'POST', body: JSON.stringify({ profile: 'europe', cache: 'cold' }) })
-  assert.deepEqual(JSON.parse(set.text), { profile: 'europe', cache: 'cold' })
+  const set = await get('/__edge/session', { method: 'POST', body: JSON.stringify({ profile: 'low-latency', cache: 'cold' }) })
+  assert.deepEqual(JSON.parse(set.text), { profile: 'low-latency', cache: 'cold', latency: { edge: 20, origin: 100, server: 5 }, downloadKbps: null })
   const res = await get('/vue-ssg/assets/app-abcdef12.js', { host: 'ro.localhost:8080' })
   assert.equal(res.headers['cache-control'], 'no-store')
-  assert.ok(res.ms >= 18)
+  // The session's profile applies without a cookie: ~10 ms to the edge for a static file.
+  assert.ok(res.ms >= 9, `expected the low-latency edge round trip, got ${res.ms}`)
   await get('/__edge/session', { method: 'POST', body: JSON.stringify({ profile: 'none', cache: 'warm' }) })
 })
 
@@ -174,4 +197,41 @@ test('runs with zero targets and still serves the mock API', async () => {
   const res = await fetch(`http://127.0.0.1:${portOf(bare.server)}/api/gr/player`)
   assert.equal((await res.json()).currency, 'EUR')
   bare.server.close()
+})
+
+test('a custom profile uses the session’s own round trips per destination', async () => {
+  await get('/__edge/session', { method: 'POST', body: JSON.stringify({ profile: 'custom', latency: { edge: 0, origin: 150, server: 0 } }) })
+  const api = await get('/api/pl/player')
+  assert.ok(api.ms >= 145, `API at a custom 150 ms origin, got ${api.ms}`)
+  const page = await get('/vue-ssg/v1.2.0/deposit?locale=pl-PL', { host: 'pl.localhost:8080' })
+  assert.ok(page.ms < 60, `static page at a custom 0 ms edge, got ${page.ms}`)
+  await get('/__edge/session', { method: 'POST', body: JSON.stringify({ profile: 'none', cache: 'warm' }) })
+})
+
+test('the downlink paces a checkout’s bytes, shares the link, and leaves the showcase alone', async () => {
+  await get('/__edge/session', { method: 'POST', body: JSON.stringify({ profile: 'none', downloadKbps: 200 }) })
+  const one = await get('/vue-ssg/assets/big-abcdef12.js')
+  assert.equal(one.text.length, 32 * 1024)
+  assert.ok(one.ms >= 1200 && one.ms < 2500, `32 KB at 200 kbps: expected ~1.3 s, got ${one.ms}`)
+  // Two at once share the link: the pair takes about twice as long as one.
+  const started = Date.now()
+  await Promise.all([get('/vue-ssg/assets/big-abcdef12.js'), get('/vue-ssg/assets/big-abcdef12.js')])
+  const both = Date.now() - started
+  assert.ok(both >= 2500, `two 32 KB files on one 200 kbps link: expected ~2.6 s, got ${both}`)
+  // The showcase isn't a checkout: its own files aren't limited.
+  const showcase = await get('/assets/big-abcdef12.js')
+  assert.ok(showcase.ms < 300, `the showcase's own file, got ${showcase.ms}`)
+  // A session POST without downloadKbps lifts the limit, so a script never inherits one.
+  await get('/__edge/session', { method: 'POST', body: JSON.stringify({ profile: 'none', cache: 'warm' }) })
+  const free = await get('/vue-ssg/assets/big-abcdef12.js')
+  assert.ok(free.ms < 300, `after the reset, got ${free.ms}`)
+})
+
+test('applySession clamps what it accepts and ignores what it does not know', () => {
+  const session: Session = { profile: 'none', cache: 'warm', latency: { edge: 20, origin: 100, server: 5 }, downloadKbps: null }
+  applySession(session, { profile: 'far', cache: 'lukewarm', latency: { edge: -5, origin: 99_999, server: 'x' }, downloadKbps: 1 })
+  assert.deepEqual(session, { profile: 'none', cache: 'warm', latency: { edge: 0, origin: LIMITS.latencyMs, server: 5 }, downloadKbps: LIMITS.minKbps })
+  applySession(session, { profile: 'custom', downloadKbps: 1600.4 })
+  assert.equal(session.profile, 'custom')
+  assert.equal(session.downloadKbps, 1600)
 })

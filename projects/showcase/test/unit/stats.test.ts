@@ -75,3 +75,28 @@ describe('CSV export', () => {
     expect(second).toBe('react-ssg,,2,none,warm,0' + ','.repeat(16))
   })
 })
+
+describe('the start-up chain', () => {
+  test('collectStages keeps the first prerender-pay mark of each stage and ignores other marks', async () => {
+    const { collectStages } = await import('../../src/contract/metrics')
+    expect(
+      collectStages([
+        { name: 'prerender-pay:bootstrap', startTime: 101.26 },
+        { name: 'other-lib:mark', startTime: 5 },
+        { name: 'prerender-pay:handshake:end', startTime: 300 },
+        { name: 'prerender-pay:handshake:end', startTime: 900 },
+      ]),
+    ).toEqual({ bootstrap: 101.3, 'handshake:end': 300 })
+  })
+
+  test('summarise reports the median per stage, and only the stages a variant marked', () => {
+    const runs = [400, 500, 600].map((end, i) => result('vue-ssg', i, message('vue-ssg', 1000, 700, { stages: { 'handshake:end': end, ready: 1000 } })))
+    expect(summarise('vue-ssg', runs).stages).toEqual({ 'handshake:end': 500, ready: 1000 })
+    expect(summarise('vue-spa', [result('vue-spa', 0, message('vue-spa', 900, 900))]).stages).toEqual({})
+  })
+
+  test('stagesIn lists stages in chain order, unknown ones last, and tolerates old results without stages', async () => {
+    const { stagesIn } = await import('../../src/lib/stages')
+    expect(stagesIn([{ stages: { ready: 1, 'zz:custom': 2, bootstrap: 0 } }, { stages: { 'handshake:start': 1 } }, {}])).toEqual(['bootstrap', 'handshake:start', 'ready', 'zz:custom'])
+  })
+})

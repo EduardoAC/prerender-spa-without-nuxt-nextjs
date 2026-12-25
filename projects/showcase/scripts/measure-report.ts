@@ -1,6 +1,7 @@
 // The measurement runner's pure parts (options, page list, Markdown), kept
 // apart from Playwright so they're unit-tested.
 import { parseArgs } from 'node:util'
+import { stageLabel, stagesIn } from '../src/lib/stages.ts'
 import type { VariantSummary } from '../src/lib/stats.ts'
 
 export const VARIANT_IDS: string[] = ['vue-spa', 'vue-ssg', 'vue-ssr', 'react-spa', 'react-ssg', 'react-ssr']
@@ -13,14 +14,19 @@ export const NETWORKS: Record<string, { latency: number; downloadThroughput: num
   none: null,
   'fast-4g': { latency: 40, downloadThroughput: (9 * 1024 * 1024) / 8, uploadThroughput: (1.5 * 1024 * 1024) / 8 },
   'slow-4g': { latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 },
+  // Slow 4G's bandwidth with no added latency: the edge's --profile adds the
+  // latency per destination (CDN edge or origin), which a browser-side
+  // latency can't tell apart.
+  'slow-4g-bandwidth': { latency: 0, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 },
 }
 
 export const USAGE = `pnpm run measure [options]       (the demo must be running: pnpm start)
 
-  --runs <n>          measured loads per variant × page (default 3)
+  --runs <n>          measured loads per variant × page (default 5)
   --cpu <rate>        CPU slowdown, 1 = none (default 4)
-  --network <name>    ${Object.keys(NETWORKS).join(' | ')} (default slow-4g), CDP throttling in the browser
-  --profile <name>    the edge's network profile: none | europe | brazil (default none)
+  --network <name>    ${Object.keys(NETWORKS).join(' | ')} (default slow-4g-bandwidth),
+                      CDP throttling in the browser; only slow-4g-bandwidth leaves latency to --profile
+  --profile <name>    the edge's latency per destination: none | low-latency | high-latency (default high-latency)
   --cache <mode>      cold: a fresh browser context per run (default) | warm: one primed context per page
   --pages <set>       markets: one deposit page per market (default) | all: every market × locale × journey
                       | a list like pl/pl-PL/deposit,br/pt-BR/withdrawal
@@ -52,14 +58,17 @@ export interface MarketsFile {
   journeys: string[]
 }
 
+/** The edge server's latency profiles (projects/edge, PROFILES). Projects talk over HTTP only, so the names are repeated here. */
+export const PROFILE_NAMES = ['none', 'low-latency', 'high-latency']
+
 export function parseOptions(argv: string[]): MeasureOptions {
   const { values } = parseArgs({
     args: argv,
     options: {
-      runs: { type: 'string', default: '3' },
+      runs: { type: 'string', default: '5' },
       cpu: { type: 'string', default: '4' },
-      network: { type: 'string', default: 'slow-4g' },
-      profile: { type: 'string', default: 'none' },
+      network: { type: 'string', default: 'slow-4g-bandwidth' },
+      profile: { type: 'string', default: 'high-latency' },
       cache: { type: 'string', default: 'cold' },
       pages: { type: 'string', default: 'markets' },
       variants: { type: 'string', default: VARIANT_IDS.join(',') },
@@ -83,6 +92,7 @@ export function parseOptions(argv: string[]): MeasureOptions {
   if (!Number.isInteger(options.runs) || options.runs < 1) throw new Error('--runs must be a positive integer')
   if (!(options.cpu >= 1)) throw new Error('--cpu must be 1 or more')
   if (!(options.network in NETWORKS)) throw new Error(`--network must be one of ${Object.keys(NETWORKS).join(', ')}`)
+  if (!PROFILE_NAMES.includes(options.profile)) throw new Error(`--profile must be one of ${PROFILE_NAMES.join(', ')}`)
   if (options.cache !== 'cold' && options.cache !== 'warm') throw new Error('--cache must be cold or warm')
   const unknown = options.variants.filter((v) => !VARIANT_IDS.includes(v))
   if (unknown.length) throw new Error(`Unknown variants: ${unknown.join(', ')}`)
@@ -125,6 +135,21 @@ export function toMarkdown({ settings, environment, summaries, pageSummaries, la
     '|---|---|---|---|---|---|---|---|---|---|',
     ...summaries.map((s) => `| ${labels[s.variant] ?? s.variant} | ${s.runs - s.failed}/${s.runs} | ${pair(s.timings.ttfb)} | ${pair(s.timings.fcp)} | ${pair(s.timings.lcp)} | ${pair(s.timings.ready)} | ${ms(s.visibleToUsableMs)} | ${ms(s.serverTimingMs)} | ${kb(s.transferKb.js)} | ${s.requests.total ?? '—'} |`),
   ]
+  const stages = stagesIn(summaries)
+  if (stages.length) {
+    lines.push(
+      '',
+      '## The start-up chain: when each stage was reached (median ms since navigation)',
+      '',
+      'Each variant marks the stages it has; a dash means it has no such stage. The gaps show where each one waits.',
+      '',
+      `| Stage | ${summaries.map((s) => labels[s.variant] ?? s.variant).join(' | ')} |`,
+      `|---|${summaries.map(() => '---').join('|')}|`,
+      `| TTFB (first byte) | ${summaries.map((s) => ms(s.timings.ttfb.median)).join(' | ')} |`,
+      ...stages.map((stage) => `| ${stageLabel(stage)} | ${summaries.map((s) => ms(s.stages?.[stage] ?? null)).join(' | ')} |`),
+      `| LCP (visible) | ${summaries.map((s) => ms(s.timings.lcp.median)).join(' | ')} |`,
+    )
+  }
   if (pageSummaries.length > 1) {
     const variants = summaries.map((s) => s.variant)
     lines.push('', '## Per page: LCP / Ready (median)', '', `| Page | ${variants.map((v) => labels[v] ?? v).join(' | ')} |`, `|---|${variants.map(() => '---').join('|')}|`)

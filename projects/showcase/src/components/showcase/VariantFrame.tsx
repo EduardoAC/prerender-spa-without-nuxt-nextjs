@@ -8,6 +8,7 @@ export interface FrameState {
   /** ms since the host started the frame, live, from `prerender-pay:ready`. */
   readyAt?: number
   /** From the metrics message, ms since the frame's navigation start. */
+  ttfb?: number | null
   lcp?: number | null
   ready?: number
 }
@@ -48,6 +49,11 @@ export const VariantFrame = forwardRef<HTMLIFrameElement, { variant: Variant; st
           <Card.Title>{variant.label}</Card.Title>
           <HStack gap="2">
             {state.status === 'loading' && <Spinner size="sm" />}
+            {state.status === 'measured' && (
+              <Badge colorPalette="neutral" variant="outline" data-testid="badge-ttfb">
+                First byte {ms(state.ttfb)}
+              </Badge>
+            )}
             <Badge colorPalette={state.status === 'measured' ? 'green' : 'neutral'} variant="subtle" data-testid="badge-visible">
               Visible {ms(state.status === 'measured' ? state.lcp : undefined)}
             </Badge>

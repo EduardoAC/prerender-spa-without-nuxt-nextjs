@@ -29,6 +29,26 @@ export interface MetricsPayload {
   jsFiles: number
   jsBytes: number
   serverTimingMs?: number
+  /**
+   * The start-up chain: every `prerender-pay:{stage}` performance mark the
+   * page made, as ms since navigation start, keyed by stage (`handshake:start`,
+   * `live-data:end`, …). Each variant marks the stages it has.
+   */
+  stages?: Record<string, number>
+}
+
+/** The prefix of the start-up chain's performance marks. */
+export const STAGE_MARK_PREFIX = 'prerender-pay:'
+
+/** The first time each stage was marked, ms since navigation start. Exported for tests. */
+export function collectStages(marks: ReadonlyArray<{ name: string; startTime: number }>): Record<string, number> {
+  const stages: Record<string, number> = {}
+  for (const mark of marks) {
+    if (!mark.name.startsWith(STAGE_MARK_PREFIX)) continue
+    const stage = mark.name.slice(STAGE_MARK_PREFIX.length)
+    if (!(stage in stages)) stages[stage] = round(mark.startTime)
+  }
+  return stages
 }
 
 export interface PageRef {
@@ -126,6 +146,8 @@ export function snapshotMetrics(readyAt: number, hostStartTime: number | null, l
     jsBytes,
   }
   if (render) payload.serverTimingMs = round(render.duration)
+  const stages = collectStages(performance.getEntriesByType('mark'))
+  if (Object.keys(stages).length) payload.stages = stages
   return payload
 }
 

@@ -85,9 +85,12 @@ The showcase acts as the host app.
     requests: { total, byType: { document, script, css, fetch, font, img, other } },
     transferBytes: { total, byType }, decodedBytes: { total, byType },
     htmlBytes, jsFiles, jsBytes,
-    serverTimingMs?                       // SSR only, from the Server-Timing header
+    serverTimingMs?,                      // SSR only, from the Server-Timing header
+    stages?                               // { 'handshake:end': 312, ready: 1890, … }: ms since navigationStart
   } }
 ```
+
+- **The start-up chain:** each variant marks its stages with `performance.mark('prerender-pay:{stage}')` (`bootstrap`, `skeleton`, `restored`, `upgrade:start`/`end`, `handshake:start`/`end`, `live-data:start`/`end`, `i18n`, `payments:resolved`, `hydrated`, `ready`, the ones it has), and the collector reports the first of each as `stages`. The showcase and `measure` show them side by side, so you can see where each variant waits.
 
 - Each project ships the same small collector in `src/contract/metrics.ts`. It's kept in sync with `contract/` by `check-sync`.
 - **Side-effect guard:** the collector never runs at build time or during server rendering.
@@ -162,8 +165,9 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - `build`: `pnpm -r --workspace-concurrency=1 --if-present run build`
   - `test`: `pnpm -r --workspace-concurrency=1 --if-present run test`
   - `test:browser`: `pnpm -r --workspace-concurrency=1 --if-present run test:browser`
-  - `start`: `node scripts/start-all.ts`. It builds the static variants, starts the edge server (8080), the Nuxt server (3001) and the Next server (3002), and serves the showcase at `/`.
+  - `start`: `node scripts/start-all.ts`. It builds the static variants, starts the edge server (8080), the Nuxt server (3001), the Next server (3002) and the showcase's lab (8090), and serves the showcase at `/`.
   - `measure`: `pnpm --filter @prerender-pay/showcase run measure`
+  - `compare`: `pnpm --filter @prerender-pay/showcase run compare <before> <after>`. What changed between two `measure` runs, per variant and metric, with the changes inside the runs' own spread marked, and a warning when the runs' settings differ.
   - `parity`: `pnpm --filter @prerender-pay/showcase run parity`. The same text, `<html lang>` and translations requests in all six variants, on every page.
   - `links`: `node scripts/readme-links.ts`. Rewrites every README's link blocks from `links.json` (`--check` only reports stale ones).
   - `setup:domains`: `pnpm --filter @prerender-pay/edge run setup:domains`. Checks the optional HTTPS setup for the production host names and prints what's missing (`--certs` makes the certificate with mkcert).
@@ -193,7 +197,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - reads `edge.config.json` (prefix → static `dist` path, or a proxy target for SSR);
   - applies **the same function file** to SSG prefixes;
   - serves the mock API;
-  - adds latency per network profile: `none`, `europe` (~20 ms per round trip), `brazil` (~100 ms per round trip). Select it with the `x-prerender-pay-profile` cookie set by the showcase;
+  - adds latency per network profile and per destination: `none`, `low-latency` (~10 ms to the CDN edge, ~20 ms to the origin), `high-latency` (~20 ms to the edge, ~100 ms to the origin). Static files and SSR assets come from the edge; API calls and SSR documents from the origin; SSR servers call the API within the region (~2–5 ms). Select it with the `x-prerender-pay-profile` cookie set by the showcase;
   - supports a `cold` mode (`Cache-Control: no-store` plus cache-busting);
   - logs each request with its variant.
 - With zero targets configured, it still runs and serves the mock API, so it stays self-contained.
@@ -290,11 +294,13 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - market;
   - locale, filtered to the market;
   - journey;
-  - network profile;
+  - latency: a named profile, or custom round trips per destination (CDN edge, origin, SSR server → API);
+  - bandwidth: unlimited, fast 4G, slow 4G or 3G, as one downlink the edge shares across every response;
+  - "each request": what the run pays, per destination, and "your device": the CPU cores and memory the browser reports;
   - cold or warm;
   - number of runs: 1, 5 or 10.
 - **Views:**
-  - a side-by-side grid of iframes, each with a live "visible" and "usable" badge;
+  - a side-by-side grid of iframes, each with a live "visible" and "usable" badge, and its first byte once measured;
   - a single-variant view.
 - **Results table per variant:**
   - median and P90 of TTFB, FCP, LCP and Ready;
@@ -307,7 +313,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - SSG: build time, page count and the handoff complexity;
   - SSR: a server per request, server time and hydration.
   - It also covers when SSG fits: predictable content per market × locale × journey.
-- **CPU throttling** can't be set from a page. The README tells people to use Chrome DevTools at 4× slowdown, and points to M9 for reproducible numbers.
+- **CPU throttling** can't be set from a page, and memory can't be limited at all. The **lab** does the CPU: `scripts/lab.ts` (`pnpm run lab`, started by `pnpm start` on 127.0.0.1:8090) loads each selected variant in its own Playwright Chromium with a CDP CPU slowdown (1×, 2×, 4×, 6×), the controls' latency and bandwidth set on the edge, and a cold context, and films it with the CDP screencast. The showcase shows one filmstrip per variant on a shared time axis, with the frames marked visible (LCP) and usable (Ready). It answers pages on localhost only, and loads only known variants' pages: nothing in a request becomes a URL.
 - The attribution footer, the "About this demo" panel, and the author meta tags and JSON-LD (`CLAUDE.md`, Rule 6).
 - Commit: `Add showcase host comparing all variants side by side`.
 
