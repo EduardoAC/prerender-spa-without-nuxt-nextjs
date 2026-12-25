@@ -18,6 +18,12 @@
 //    the SPA entry: the SPA is always the fallback. The query string is kept,
 //    because the app still reads it.
 //
+// It also maps the mock API onto static JSON files for the S3 deploy
+// (projects/infra), because S3 can't key an object by its query string:
+//   /api/pl/player                        → /api/pl/player.json
+//   /api/pl/eligibility?journey=deposit   → /api/pl/eligibility/deposit.json
+// (The local edge server answers the API itself, before this function runs.)
+//
 // This is a CloudFront Function, not Lambda@Edge: no imports, no network, a
 // few hundred microseconds at every edge location. The same file runs in the
 // local edge server (projects/edge) and in AWS (projects/infra).
@@ -41,9 +47,12 @@ var SSG_PREFIXES = ['vue-ssg', 'react-ssg'];
 // /{prefix}/index-v1.2.0.html, /{prefix}/index.html, /{prefix}/, /index-v1.2.0.html
 var ENTRY_URI = /^\/(?:([a-z0-9-]+)\/)?(?:index(?:-v(\d+\.\d+\.\d+))?\.html)?$/;
 
+// /api/{market}/player, /api/{market}/eligibility
+var API_URI = /^\/api\/([a-z]+)\/(player|eligibility)$/;
+
 function handler(event) {
   var request = event.request;
-  var target = resolve(request);
+  var target = resolveApi(request) || resolve(request);
   if (target) {
     request.uri = target;
   }
@@ -73,6 +82,14 @@ function resolve(request) {
 
   var file = version ? 'index-v' + version + '.html' : 'index.html';
   return (prefix ? '/' + prefix : '') + '/ssg/' + market + '/' + locale + '/' + page + '/' + file;
+}
+
+function resolveApi(request) {
+  var match = API_URI.exec(String(request.uri || ''));
+  if (!match || !MARKET_LOCALES.hasOwnProperty(match[1])) return null;
+  if (match[2] === 'player') return '/api/' + match[1] + '/player.json';
+  var journey = lower(param(request.querystring || {}, 'journey')) || 'deposit';
+  return JOURNEYS.indexOf(journey) === -1 ? null : '/api/' + match[1] + '/eligibility/' + journey + '.json';
 }
 
 function hostOf(request) {

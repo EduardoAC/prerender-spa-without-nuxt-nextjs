@@ -1,0 +1,7 @@
+{
+  "$comment": "Node 24 runs the TypeScript app directly (type stripping). distRoot: where the four static projects' dist/ folders are, relative to this file.",
+  "app": "node bin/app.ts",
+  "context": {
+    "distRoot": ".."
+  }
+}

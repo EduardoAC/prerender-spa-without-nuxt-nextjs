@@ -1,0 +1,46 @@
+{
+  "name": "@acme-demo/infra",
+  "version": "1.2.0",
+  "private": true,
+  "description": "AWS CDK stack that deploys the prerendered (SSG) and SPA checkout variants to S3 + CloudFront, with a CloudFront Function (viewer request) resolving market \u00d7 locale \u00d7 journey to the right file, immutable versioned assets, a short HTML TTL and a scoped invalidation.",
+  "keywords": [
+    "aws-cdk",
+    "cloudfront",
+    "cloudfront-functions",
+    "s3",
+    "static-site-generation",
+    "ssg",
+    "prerendering",
+    "edge",
+    "cdn",
+    "cache-policy",
+    "invalidation"
+  ],
+  "author": {
+    "name": "Eduardo Aparicio Cardenes",
+    "url": "https://eduardoac.dev"
+  },
+  "homepage": "https://eduardoac.dev/projects/prerender-spa-without-nuxt-nextjs",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "synth": "cdk synth --quiet",
+    "diff": "cdk diff",
+    "deploy": "cdk deploy",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "2.279.0",
+    "constructs": "10.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "aws-cdk": "2.1152.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

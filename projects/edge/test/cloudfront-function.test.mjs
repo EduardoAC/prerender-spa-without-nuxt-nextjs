@@ -82,9 +82,18 @@ test('only SSG prefixes are rewritten', () => {
   assert.equal(rewrite('http://pl.localhost:8080/vue-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit'), '/vue-ssr/index-v1.2.0.html')
 })
 
-test('assets and API calls are never rewritten', () => {
+test('assets are never rewritten', () => {
   assert.equal(rewrite('http://pl.localhost:8080/vue-ssg/assets/index-abc12345.js?locale=pl-PL&page=deposit'), '/vue-ssg/assets/index-abc12345.js')
-  assert.equal(rewrite('http://pl.localhost:8080/api/pl/player'), '/api/pl/player')
+  assert.equal(rewrite('http://pl.localhost:8080/i18n/pl-PL.json'), '/i18n/pl-PL.json')
+})
+
+test('the mock API maps onto static JSON files, for the S3 deploy', () => {
+  assert.equal(rewrite('https://d111.cloudfront.net/api/pl/player'), '/api/pl/player.json')
+  assert.equal(rewrite('https://d111.cloudfront.net/api/br/eligibility?journey=withdrawal'), '/api/br/eligibility/withdrawal.json')
+  assert.equal(rewrite('https://d111.cloudfront.net/api/br/eligibility'), '/api/br/eligibility/deposit.json')
+  // Unknown markets and journeys are left alone (and get a 404 from the origin).
+  assert.equal(rewrite('https://d111.cloudfront.net/api/xx/player'), '/api/xx/player')
+  assert.equal(rewrite('https://d111.cloudfront.net/api/pl/eligibility?journey=bonus'), '/api/pl/eligibility')
 })
 
 test('the host can ask for the SPA entry with entry=spa', () => {

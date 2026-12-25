@@ -46,6 +46,8 @@ CloudFront Functions can't read files, so the list of valid market × locale com
   - `GET /api/{market}/player`
   - `GET /api/{market}/eligibility?journey={journey}`
   - `GET /i18n/{locale}.json`
+
+  It answers the API itself, before the function runs. In AWS, the function maps these routes onto static JSON files instead (`/api/pl/eligibility?journey=deposit` → `/api/pl/eligibility/deposit.json`), because S3 can't key an object by its query string. See [`infra`](../infra).
 - **Network profiles** add one simulated round trip per request:
 
   | Profile | Browser → edge | SSR server → API |
