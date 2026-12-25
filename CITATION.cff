@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use or reference this work, please cite it as below."
+title: "Prerender your SPA without Nuxt or Next.js: static site generation (SSG) for existing Vue and React apps"
+type: software
+authors:
+  - given-names: Eduardo
+    family-names: Aparicio Cardenes
+    website: "https://eduardoac.dev"
+repository-code: "https://github.com/EduardoAC/prerender-spa-without-nuxt-nextjs"
+url: "https://eduardoac.dev/projects/prerender-spa-without-nuxt-nextjs"
+license: MIT
+date-released: "2026-12-25"
+keywords:
+  - static site generation
+  - SSG
+  - prerendering
+  - single-page application
+  - server-side rendering
+  - Vue
+  - React
+  - vite-ssg
+  - web performance
+  - Core Web Vitals
+  - CloudFront Functions

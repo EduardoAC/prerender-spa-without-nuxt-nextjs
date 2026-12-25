@@ -1,0 +1,12 @@
+{
+  "market": "br",
+  "journey": "withdrawal",
+  "methods": [
+    {
+      "id": "instant-transfer",
+      "enabled": true,
+      "min": 5,
+      "max": 5000
+    }
+  ]
+}

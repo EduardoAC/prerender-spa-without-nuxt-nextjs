@@ -1,0 +1,25 @@
+{
+  "name": "prerender-spa-without-nuxt-nextjs",
+  "private": true,
+  "description": "Prerender (SSG) an existing Vue or React single-page app without migrating to Nuxt or Next.js, compared side by side with SPA and SSR, with edge resolution on CloudFront Functions.",
+  "author": { "name": "Eduardo Aparicio Cardenes", "url": "https://eduardoac.dev" },
+  "homepage": "https://eduardoac.dev/projects/prerender-spa-without-nuxt-nextjs",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "projects/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm test --workspaces --if-present",
+    "test:browser": "npm run test:browser --workspaces --if-present",
+    "start": "node scripts/start-all.mjs",
+    "measure": "npm run measure -w projects/showcase",
+    "links": "node scripts/readme-links.mjs",
+    "check": "node scripts/check-sync.mjs && node scripts/check-standalone.mjs && node scripts/check-links.mjs && node scripts/check-leaks.mjs",
+    "verify": "npm run build && npm test && npm run check"
+  }
+}

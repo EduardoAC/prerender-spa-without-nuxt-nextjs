@@ -1,0 +1,61 @@
+# Shared contracts
+
+The canonical copy of everything the projects share. Each project keeps its **own copy** of what it needs (in `src/contract/`, `fixtures/` or `src/edge/`), so it stays self-contained. [`scripts/check-sync.mjs`](../scripts/check-sync.mjs) fails if any copy differs from this folder. Run `node scripts/check-sync.mjs --fix` after editing a file here.
+
+| File | What it is | Copied into |
+|---|---|---|
+| `fixtures/markets.json` | Markets, locales, currencies and payment methods per journey (default first). Routes, the edge allow-list and the fixtures all come from it. | every variant as `src/contract/markets.json` |
+| `fixtures/i18n/{locale}.json` | Copy for the checkout, one file per locale | `fixtures/` of the edge, variants and infra |
+| `fixtures/player/{market}.json` | The demo player: name, balance, currency, saved bank account (or `null`) | as above |
+| `fixtures/eligibility/{market}-{journey}.json` | Which methods the player may use, with limits | as above |
+| `page-model.ts` | Host + query → `{ market, locale, journey, version }`: normalise → split → validate → canonical path and file | every app |
+| `handshake.ts` | The host handshake over `postMessage` | every app |
+| `metrics.ts` | The Ready signal and the metrics collector | every app |
+| `edge/cloudfront-function.js` | The CloudFront Function (viewer request) that maps a request to its prerendered file | edge, SSG projects, infra |
+| `links.json` | Every link back to the author, with pending pages and their fallbacks | every project |
+
+## Markets, locales and journeys
+
+| Market | Locales | Currency | Deposit methods (default first) | Withdrawal methods |
+|---|---|---|---|---|
+| `br` | `pt-BR` | BRL | instant-transfer, card | instant-transfer |
+| `pl` | `pl-PL` | PLN | instant-transfer, card, e-wallet | bank-transfer |
+| `ro` | `ro-RO` | RON | card, e-wallet | bank-transfer |
+| `gr` | `el-GR`, `en-GR` | EUR | card, bank-transfer | bank-transfer |
+
+5 market × locale pairs × 2 journeys = **10 prerendered pages** per SSG project. Everything here is fictional: the brand is **Acme Pay**, and payment methods are generic.
+
+## URL shape and edge resolution
+
+```
+Production:  https://cashier.acme-pay.pl/index-v1.2.0.html?locale=pl-PL&page=deposit
+Local:       http://pl.localhost:8080/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit
+```
+
+1. **Market** from the host: `cashier.<brand>.{tld}` with `pl`, `ro`, `gr`, `com.br` → `br` in production; `{market}.localhost` locally; `?market=` only as a demo fallback for CloudFront default domains.
+2. **Locale** from `locale`, which must belong to the market. Input is normalised (`PL-pl` → `pl-PL`).
+3. **Page** from `page`: `deposit` or `withdrawal`.
+4. **Rewrite** to `/{prefix}/ssg/{market}/{locale}/{page}/index-v{version}.html`. Anything unknown is left alone, so it falls through to the SPA entry (HTTP 200, not 404). The query string is kept, because the app still reads it.
+
+The browser URL never changes, so every app derives its page model from the host and query string, never from the router path.
+
+## Mock API
+
+Served by the edge server locally, uploaded as JSON files by the infra stack.
+
+- `GET /api/{market}/player`
+- `GET /api/{market}/eligibility?journey={journey}`
+- `GET /i18n/{locale}.json`
+
+## Host handshake (`postMessage`)
+
+1. App → host: `{ type: 'acme:hello', variant, version }`.
+2. Host → app: `{ type: 'acme:settings', settings: { channel, theme, preselectedMethod?, hostStartTime } }`.
+3. The app waits up to 10 s. Standalone (`window.parent === window`), it uses defaults at once.
+4. Settings can also come in the URL (`channel`, `theme`, `method`). **The URL wins, and it is re-applied after the client upgrade**, which prevents the "ignored settings" handoff bug.
+
+## Ready and metrics
+
+- `{ type: 'acme:ready' }` is sent **once**, when the default method's form is mounted with live data and handlers attached.
+- At Ready + 500 ms (or on `visibilitychange`) the app posts `{ type: 'acme:metrics', variant, runId, page, metrics }` with TTFB, FCP, LCP, Ready, Ready since the host start time, request counts and bytes by type, HTML and JS size, and the SSR `Server-Timing` render duration where there is one.
+- The collector does nothing without `window`, so a build-time render never counts as a visit.

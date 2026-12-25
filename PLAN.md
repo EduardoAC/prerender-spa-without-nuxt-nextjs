@@ -1,0 +1,386 @@
+# Build plan
+
+Read `docs/PROJECT-BRIEF.md` first: it is the baseline these milestones implement. Work through the milestones in order. Each milestone ends green, with its README written. Follow the rules in `CLAUDE.md` throughout, especially: self-contained projects, one-line commits, every commit working, and Park UI only.
+
+---
+
+## 0. Shared contracts
+
+These are canonical in `contract/`, and copied into each project that needs them (see `CLAUDE.md`, Rule 1).
+
+### 0.1 Markets, locales and journeys (`contract/fixtures/markets.json`)
+
+| Market | Locales | Currency | Deposit methods (default first) | Withdrawal methods |
+|---|---|---|---|---|
+| `br` | `pt-BR` | BRL | instant-transfer, card | instant-transfer |
+| `pl` | `pl-PL` | PLN | instant-transfer, card, e-wallet | bank-transfer |
+| `ro` | `ro-RO` | RON | card, e-wallet | bank-transfer |
+| `gr` | `el-GR`, `en-GR` | EUR | card, bank-transfer | bank-transfer |
+
+- Journeys are `deposit` and `withdrawal`.
+- That gives 5 market × locale pairs × 2 journeys = **10 prerendered pages per SSG project**.
+- `contract/fixtures/` also holds:
+  - `i18n/{locale}.json`
+  - `player/{market}.json` (name, balance, currency, saved bank account or none)
+  - `eligibility/{market}-{journey}.json`
+
+### 0.2 URL and edge resolution
+
+This is the same shape as production.
+
+```
+Production:  https://cashier.acme-pay.pl/index-v1.2.0.html?locale=pl-PL&page=deposit
+Local:       http://pl.localhost:8080/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit
+```
+
+The CloudFront Function (viewer-request, `cloudfront-js-2.0`) resolves the request in four steps:
+
+1. **Market** comes from the host, using a regular expression.
+   - Production: `cashier.acme-pay.{tld}`, with a TLD → market map (`pl`, `ro`, `gr`, `com.br` → `br`).
+   - Local: `{market}.localhost`.
+   - Demo-only fallback: `?market=`, for CloudFront default domains.
+2. **Locale** comes from the `locale` query parameter, and must belong to the market.
+3. **Page** comes from the `page` query parameter, and must be `deposit` or `withdrawal`.
+4. **Rewrite** the URI to `/{prefix}/ssg/{market}/{locale}/{page}/index-v{version}.html`.
+   - Unknown or invalid combinations are left untouched and fall through to the SPA entry. **The SPA is the fallback.**
+   - The function also strips nothing from the query string, because the app still reads it.
+
+Things to keep in mind:
+
+- **The browser URL never changes.** Every app derives its page model (`{market, locale, journey, version}`) from the host and query string, never from the router path. This affects router setup in the SSG and SSR projects.
+- The allow-list of combinations is generated from `markets.json` at build time. It's embedded in the function code, or put in a KeyValueStore. Pick one and document it.
+- Document it in the README as a **CloudFront Function rewrite (viewer-request), not Lambda@Edge**. It's lightweight, runs at every edge location, and has no origin round trip.
+
+### 0.3 Mock API
+
+The edge server serves this locally. The static deploy uploads it as JSON files.
+
+- `GET /api/{market}/player`
+- `GET /api/{market}/eligibility?journey={journey}`
+- `GET /i18n/{locale}.json`
+
+Latency is added by the edge server according to the active network profile (see §1).
+
+### 0.4 Host handshake (`postMessage`)
+
+The showcase acts as the host app.
+
+1. The app sends `{ type: 'acme:hello', variant, version }` to `window.parent`.
+2. The host replies `{ type: 'acme:settings', settings: { channel: 'web'|'android'|'ios', theme: 'light'|'dark', preselectedMethod?, hostStartTime } }`.
+   - The showcase can delay the reply (the "host reply delay" control).
+3. The app waits for the settings, with a configurable timeout (default 10 s).
+   - When the app runs standalone (`window.parent === window`), it uses defaults immediately.
+4. Settings can also arrive in the URL (`channel`, `method`). The **URL wins after the client upgrade**, which prevents the "ignored settings" handoff bug (brief §6.5).
+
+### 0.5 Ready and metrics
+
+- The app sends `{ type: 'acme:ready' }` **once**. That happens when the default method's form is mounted with live data and event handlers attached.
+- After Ready, the app finalises LCP (at Ready + 500 ms, or on `visibilitychange`). Then it posts:
+
+```ts
+{ type: 'acme:metrics', variant: 'vue-ssg', runId, page: { market, locale, journey },
+  metrics: {
+    ttfb, fcp, lcp, ready,                // ms since navigationStart
+    readyFromHostStart,                   // ms since settings.hostStartTime
+    requests: { total, byType: { document, script, css, fetch, font, img, other } },
+    transferBytes: { total, byType }, decodedBytes: { total, byType },
+    htmlBytes, jsFiles, jsBytes,
+    serverTimingMs?                       // SSR only, from the Server-Timing header
+  } }
+```
+
+- Each project ships the same small collector in `src/contract/metrics.ts`. It's kept in sync with `contract/` by `check-sync`.
+- **Side-effect guard:** the collector never runs at build time or during server rendering.
+
+### 0.6 Same UI everywhere
+
+- The checkout has these parts:
+  - a header with the market and locale;
+  - a player card showing name and balance;
+  - a payment method picker (radio cards);
+  - the selected method's form (amount field and submit button);
+  - a withdrawal-only "saved bank account" section.
+- All variants use the same Park UI components, the same theme, the same copy and the same fixtures.
+- **Withdrawal default-state pitfall (brief §6.4):**
+  - With no session data, the bank-account section must show a neutral placeholder, never "no saved bank account".
+  - Each SSG project needs a test proving the prerendered HTML never contains the empty-state copy.
+
+### 0.7 Attribution links (`contract/links.json`)
+
+The canonical list of links that lead back to the creator (`CLAUDE.md`, Rule 6). It's created in M0 and copied into every project. Each entry has `url`, plus `pending` and `fallback` where needed. Every URL here was checked on 25 Dec 2026 unless it's marked pending.
+
+| Key | URL | Status |
+|---|---|---|
+| `author.site` | https://eduardoac.dev | live |
+| `author.about` | https://eduardoac.dev/about | live |
+| `author.speaker` | https://eduardoac.dev/speaker | live |
+| `author.blog` | https://eduardoac.dev/blog | live |
+| `author.projects` | https://eduardoac.dev/projects | live |
+| `author.github` | the maintainer's GitHub profile | ask in M0 |
+| `talk.guild` | https://guild.host/presentations/wrapping-your-spa-with-lj89a7 | live |
+| `talk.page` | https://eduardoac.dev/speaker/prerender-spa-without-nuxt-nextjs | **pending**, fallback `author.speaker` |
+| `project.page` | https://eduardoac.dev/projects/prerender-spa-without-nuxt-nextjs | **pending (confirmed by the author, page to be published)**, fallback `author.projects`. **Primary destination.** |
+| `talks.criticalPath` | https://eduardoac.dev/speaker/optimising-payment-frontend-critical-path-from-16s-to-under-3s | live |
+| `talks.hybridSsg` | https://eduardoac.dev/speaker/improving-vue-spa-performance-with-hybrid-static-site-generation | live |
+| `talks.iframeEvolution` | https://eduardoac.dev/speaker/scaling-a-payment-frontend-20-months-of-engineering-evolution | live |
+| `talks.awsMigration` | https://eduardoac.dev/speaker/aws-multi-tenant-frontend-migration-from-console-to-terraform | live |
+| `talks.outsideIn` | https://eduardoac.dev/speaker/outside-in-testing-strategy-for-customer-journeys-and-system-boundaries | live |
+| `articles.s3CloudFront` | https://eduardoac.dev/blog/frontend-infrastructure-at-scale-aws-s3-cloudfront-migration | live |
+| `articles.initialisationTrap` | https://eduardoac.dev/blog/the-initialisation-trap-in-typescript | live |
+| `articles.continuousDeployment` | https://eduardoac.dev/blog/from-release-candidates-to-continuous-deployment-player-cashier-journey | live (neutral link text only) |
+| `articles.outsideIn1` | https://eduardoac.dev/blog/outside-in-testing-strategy-building-confidence-for-continuous-deployment | live |
+| `articles.outsideIn2` | https://eduardoac.dev/blog/testing-payment-flows-with-outside-in-testing-part-2 | live |
+
+**Which links each project's "Further reading" uses:**
+
+| Project | Links |
+|---|---|
+| root README | **project.page (first)**, talk.page, talk.guild, talks.criticalPath, talks.hybridSsg, talks.iframeEvolution, articles.s3CloudFront, articles.initialisationTrap, articles.continuousDeployment, articles.outsideIn1 |
+| `vue-spa`, `react-spa` | project.page, talks.criticalPath, talk.page |
+| `vue-ssg`, `react-ssg` | project.page, talk.page, talks.hybridSsg, articles.initialisationTrap (the handoff types, brief §6.5) |
+| `vue-ssr`, `react-ssr` | project.page, talk.page, talks.criticalPath |
+| `edge` | project.page, articles.s3CloudFront, talks.awsMigration |
+| `infra` | project.page, articles.s3CloudFront, talks.awsMigration, articles.continuousDeployment |
+| `showcase` | **project.page (primary call to action)**, talk.page, talk.guild, talks.criticalPath |
+| browser-test sections in any README | articles.outsideIn1, articles.outsideIn2, talks.outsideIn |
+
+---
+
+## Milestones
+
+Commit examples are guidance. Keep messages to one line, and make sure every commit is green. Run all milestones **in one continuous run**, without pausing for approval (`CLAUDE.md`, Rule 2).
+
+### M0 — Repo foundations
+
+- Git is **already initialised** (branch `main`, no commits yet). Don't run `git init` again; check with `git status`. `.gitignore` already exists and ignores `.context/`: keep that line, and extend it for Node. Then add:
+  - `.editorconfig`
+  - `.nvmrc` (Node 24)
+  - `README.md` (a skeleton)
+  - `CLAUDE.md`, `PLAN.md`, `docs/PROJECT-BRIEF.md` (they already exist; commit them as they are)
+  - `LICENSE` (MIT)
+- **Root `package.json`:** `"private": true`, `"workspaces": ["projects/*"]`, `"engines": { "node": ">=24" }`, and dependency-free orchestration scripts:
+  - `build`: `npm run build --workspaces --if-present`
+  - `test`: `npm test --workspaces --if-present`
+  - `test:browser`: `npm run test:browser --workspaces --if-present`
+  - `start`: `node scripts/start-all.mjs`. It builds the static variants, starts the edge server (8080), the Nuxt server (3001) and the Next server (3002), and serves the showcase at `/`.
+  - `measure`: `npm run measure -w projects/showcase`
+  - `check`: `node scripts/check-sync.mjs && node scripts/check-standalone.mjs && node scripts/check-links.mjs && node scripts/check-leaks.mjs`
+  - `verify`: `npm run build && npm test && npm run check`
+- `scripts/start-all.mjs` must tolerate projects that don't exist yet, so every commit stays runnable.
+- `scripts/check-standalone.mjs` runs each project outside the repo, as described in `CLAUDE.md` Rule 1.
+- `scripts/check-leaks.mjs` scans tracked files for the names in `.context/talk-baseline.md`. It reads that list from `.context/leak-terms.txt`, a local-only file that already exists, with one case-insensitive regex per line. It ignores matches inside the exact URL of `articles.continuousDeployment` from `links.json`, and inside the fictional hostname `cashier.acme-pay.*`. When the file is missing (for example in CI or a fresh clone), it falls back to generic patterns and **never prints the terms**.
+- `contract/`:
+  - the fixtures;
+  - `page-model.ts` (normalise → split → validate → canonical path and file);
+  - `metrics.ts`;
+  - `handshake.ts`;
+  - `README.md` describing §0.
+- `contract/links.json` from §0.7, `CITATION.cff`, and `scripts/check-links.mjs`. Ask the maintainer for the GitHub profile URL. It's used only in `CITATION.cff` and JSON-LD `sameAs`. No social-network links (`CLAUDE.md`, Rule 6).
+- `scripts/check-sync.mjs`. It reads a manifest (`scripts/sync-manifest.json`) listing each copied file or folder and its canonical source, and fails on any difference.
+- Commit: `Add plan, shared contracts and copy sync check`.
+
+### M1 — `projects/edge`
+
+- **`src/cloudfront-function.js`**, written to the CloudFront Functions JS 2.0 constraints (no imports, `function handler(event)`).
+  - Unit tests load it with `node:vm`.
+  - Cases must include the exact example `https://cashier.domain.pl/index-v1.2.0.html?locale=pl-PL&page=deposit` → `/ssg/pl/pl-PL/deposit/index-v1.2.0.html`.
+  - Also cover: wrong locale for the market, unknown page, missing version, uppercase input, and the `?market=` fallback.
+- **`src/server.mjs`**, a dependency-free Node `http` server on port 8080. It:
+  - reads `edge.config.json` (prefix → static `dist` path, or a proxy target for SSR);
+  - applies **the same function file** to SSG prefixes;
+  - serves the mock API;
+  - adds latency per network profile: `none`, `europe` (~20 ms per round trip), `brazil` (~100 ms per round trip). Select it with the `x-acme-profile` cookie set by the showcase;
+  - supports a `cold` mode (`Cache-Control: no-store` plus cache-busting);
+  - logs each request with its variant.
+- With zero targets configured, it still runs and serves the mock API, so it stays self-contained.
+- Commits:
+  - `Add CloudFront Function resolving market, locale and page at the edge`
+  - `Add local edge server with network profiles and mock API`
+
+### M2 — `projects/vue-spa`
+
+- Vue 3, Vite and Pinia, with Ark UI Vue and Park UI recipes (see `CLAUDE.md`, Rule 3).
+- The start-up chain must be implemented **explicitly and in this order**, as described in brief §6.1:
+  1. An empty `#app` and a skeleton.
+  2. Context from the URL.
+  3. The host handshake.
+  4. `Promise.all` for player, eligibility and i18n.
+  5. Init the stores.
+  6. Payments resolution.
+  7. A hidden render.
+  8. Each enabled method as a `defineAsyncComponent` chunk.
+  9. Reveal, then Ready when the default method mounts.
+- Build output: `dist/index-v{version}.html` plus a stable alias `index.html`. Version from `package.json`.
+- Tests:
+  - unit tests (Vitest) for the page model and stores;
+  - browser mode against `dist`, served by a tiny preview server, checking that Ready fires once and the metrics message arrives.
+- Commit: `Add Vue SPA checkout with runtime market resolution`.
+
+### M3 — `projects/vue-ssg` (the wrapper)
+
+- `src/spa/` is a **byte-identical copy** of `vue-spa/src`, enforced by `check-sync`. Everything else in this project is the wrapper.
+- **vite-ssg** runs with its own Vite config (`vite.ssg.config.ts`) and renders `includedRoutes` from `markets.json`. Use a catch-all route, because the browser URL is the versioned file (see §0.2).
+- **Stand-ins at build time:**
+  - stub host adapter;
+  - static flags;
+  - stand-in user with full eligibility;
+  - eager imports of every method component;
+  - Vite plugin stubs for browser-only SDKs (a fake card SDK is enough).
+  - Also: honest optionality for `channel`, and side-effect guards (`import.meta.env.SSR`).
+- **State:** serialise the Pinia state into `initialState`.
+- **In the client:**
+  1. Restore Pinia.
+  2. `await triggerClientUpgrade(pageModel)`. The upgrade order is: monitoring first, runtime context from the URL, the real adapter, the handshake, i18n, player and eligibility, then re-apply the URL settings.
+  3. Mount with **no hydration**: the live render replaces the prerendered DOM.
+  4. Send Ready once.
+  - Check how vite-ssg 29.x mounts on the client, and configure it so this is true. Document the finding.
+- **Post-build:** move `dist/ssg/{m}/{l}/{p}/index.html` to `index-v{version}.html` and keep `index.html` as the alias. Write `dist/build-report.json` with the page count, build ms and dist bytes.
+- Tests:
+  - the prerendered HTML contains the form before JS runs;
+  - the withdrawal HTML has no empty-state copy;
+  - after the upgrade, URL settings win, Ready fires exactly once, and metrics arrive;
+  - an unknown combination falls back to the SPA through the edge function.
+- Commits:
+  - `Add vite-ssg wrapper around the unchanged Vue SPA`
+  - `Add client upgrade and Ready handoff for prerendered pages`
+
+### M4 — `projects/vue-ssr` (Nuxt 4)
+
+- Use the same components, copied in `src/` and kept in sync where they are identical.
+- `app.baseURL = '/vue-ssr/'`. The page reads the host and query on the server, and fetches player, eligibility and i18n server-side, with a separate, smaller server-to-API latency.
+- Hydration as normal. The handshake still runs on the client before Ready.
+- Add a `Server-Timing: render;dur=…` header. Add `build-report.json`.
+- Commit: `Add Nuxt SSR checkout with server-side data fetching`.
+
+### M5 — `projects/react-spa`
+
+- React 19 and Vite, with Park UI React components from the CLI.
+- The same start-up chain as M2, using `React.lazy` per method and the same contracts and tests.
+- Commit: `Add React SPA checkout with runtime market resolution`.
+
+### M6 — `projects/react-ssg` (the wrapper)
+
+- `src/spa/` is a byte-identical copy of `react-spa/src`.
+- Prerender with **a custom `scripts/prerender.mjs` of no more than 150 lines** (Vite SSR build plus `renderToString` per combination). That keeps the mechanism readable in one sitting.
+  - The stand-ins, upgrade order and tests mirror M3.
+  - The client uses `createRoot` and **replaces** the DOM. This keeps parity with the Vue wrapper.
+  - A `?hydrate=1` mode using `hydrateRoot` is a stretch goal only.
+- Commits:
+  - `Add prerender wrapper around the unchanged React SPA`
+  - `Add client upgrade and Ready handoff for prerendered React pages`
+
+### M7 — `projects/react-ssr` (Next.js)
+
+- App Router, `basePath: '/react-ssr'`.
+- A server component reads `headers()` and `searchParams`, fetches the data, and renders the client checkout with the initial data.
+- Add `Server-Timing`, `build-report.json`, and the same tests.
+- Commit: `Add Next.js SSR checkout with server-side data fetching`.
+
+### M8 — `projects/showcase`
+
+- React and Park UI. It's served through the edge server at `/`.
+- **The host role:** it answers the handshake, sets `hostStartTime`, and offers a host reply delay control.
+- **Controls:**
+  - framework: Vue, React or both;
+  - variants: multi-select up to 6;
+  - market;
+  - locale, filtered to the market;
+  - journey;
+  - network profile;
+  - cold or warm;
+  - number of runs: 1, 5 or 10.
+- **Views:**
+  - a side-by-side grid of iframes, each with a live "visible" and "usable" badge;
+  - a single-variant view.
+- **Results table per variant:**
+  - median and P90 of TTFB, FCP, LCP and Ready;
+  - request count and transfer KB by type (HTML, JS, CSS, JSON, other);
+  - SSR server time;
+  - build facts from `build-report.json`: pages generated, build time, dist size.
+  - Export as JSON or CSV.
+- **"What it costs" panel** per strategy, driven by the measured data where possible:
+  - SPA: zero infrastructure, device CPU plus serial waits;
+  - SSG: build time, page count and the handoff complexity;
+  - SSR: a server per request, server time and hydration.
+  - It also covers when SSG fits: predictable content per market × locale × journey.
+- **CPU throttling** can't be set from a page. The README tells people to use Chrome DevTools at 4× slowdown, and points to M9 for reproducible numbers.
+- The attribution footer, the "About this demo" panel, and the author meta tags and JSON-LD (`CLAUDE.md`, Rule 6).
+- Commit: `Add showcase host comparing all variants side by side`.
+
+### M9 — Reproducible measurement
+
+- Add `projects/showcase/scripts/measure.mjs`. It uses Playwright with CDP network and CPU throttling, runs every variant × page N times, and writes `results/{date}.json` plus a Markdown table that's easy to share.
+- Commit: `Add Playwright measurement runner with network and CPU throttling`.
+
+### M10 — `projects/infra` (AWS CDK)
+
+- An S3 bucket and a CloudFront distribution. The CloudFront Function is built from a **copy** of `edge/src/cloudfront-function.js`, kept in sync.
+- Cache policies: HTML on a short TTL, versioned assets as immutable.
+- `BucketDeployment` for the four static projects under their prefixes, the mock API as JSON, and a scoped invalidation.
+- The SSR projects are out of scope for this stack. Say so in the README.
+- Tests: `cdk synth` plus snapshot or assertion tests. **No AWS credentials are needed for tests.**
+- Commit: `Add CDK stack deploying static variants behind the edge function`.
+
+### M11 — CI, docs and discoverability
+
+- GitHub Actions:
+  - one job per project, each with its own install (proving self-containment);
+  - `check-sync`;
+  - the browser tests;
+  - `cdk synth`.
+- Root `README.md`:
+  - H1: *Prerender your SPA without Nuxt or Next.js: static site generation (SSG) for existing Vue and React apps*;
+  - a first paragraph answering that in two sentences;
+  - the six-variant table;
+  - an architecture diagram (Mermaid);
+  - a quick start: `npm install && npm start`, then open `http://localhost:8080`. Also show how to run one project on its own, and how to copy one out of the repo;
+  - "what to look at";
+  - a "Background" section at the end with the talk link: the only place the talk is named.
+- An FAQ that answers search-style questions, such as:
+  - "Can I use SSG without Nuxt?"
+  - "Can I prerender a React SPA without Next.js?"
+  - "SSG vs SSR cost"
+  - "Why did LCP improve but time to interactive didn't?"
+- `package.json` `description` and `keywords` in every project, plus these repo topics: `static-site-generation`, `ssg`, `prerendering`, `spa`, `ssr`, `vue`, `vue3`, `vite-ssg`, `react`, `vite`, `nuxt`, `nextjs`, `web-performance`, `core-web-vitals`, `lcp`, `cloudfront-functions`, `aws-cloudfront`, `edge-computing`, `park-ui`, `ark-ui`.
+- A short "Explore it yourself" section near the top, with run commands.
+- The author line, the talk callout, "About the author" and "Further reading on eduardoac.dev" (`CLAUDE.md`, Rule 6). `check-links` runs in CI.
+- Commit: `Add CI, documentation and FAQ`.
+
+---
+
+## Decisions made up front
+
+These are pre-answered so the build can run in one go. The maintainer can override any of them at kickoff. If something else comes up, choose the safest reasonable option and record it in `.context/PROGRESS.md`.
+
+1. **Host → market in production:** TLD-based, `cashier.acme-pay.{tld}` with `pl`, `ro`, `gr` and `com.br` → `br`. Locally it's `{market}.localhost`, with a demo-only `?market=` fallback. **An unknown or invalid combination falls back to the SPA entry (HTTP 200), not a 404.**
+2. **How the host chooses SSG vs SPA:** a per-market flag in the host.
+   - The showcase plays the host. It has a per-market "entry" toggle (`spa` or `ssg`, defaulting to `ssg` where a prerender exists), as well as choosing variants explicitly.
+   - Both entries are always deployed, and the SPA is the fallback.
+   - The edge function rewrites only requests under an SSG project's prefix.
+3. **Experiments:** left out of the first version. The README explains the pitfall (build renders control; brief §6.4), and an experiment arm is a stretch goal.
+4. **Presentation mode in the showcase:** yes. Large type, two variants side by side, and only LCP vs Ready.
+5. **The continuous-deployment article link:** keep it, with neutral link text (`PLAN.md` §0.7).
+6. **The only question to ask at kickoff:** the maintainer's GitHub username, for `CITATION.cff`, JSON-LD `sameAs` and the repo URL. Try `gh api user --jq .login` first, if the GitHub CLI is signed in.
+
+## Definition of done (run before calling the work finished)
+
+1. Fresh clone check: in a temp directory, `git clone` the local repo, then run `npm ci && npm run verify`. Everything must pass.
+2. Run `npm start`, open `http://localhost:8080`, and confirm all six variants for every market, locale, journey and network profile. Check that metrics arrive in the showcase.
+3. `npm run measure`, with results written to `projects/showcase/results/`.
+4. `check-standalone` passes for every project.
+5. `check-links` passes. Pending pages fall back correctly.
+6. The leak scan is clean.
+7. `npx cdk synth` passes in `projects/infra` without AWS credentials.
+8. Write a final report into `.context/PROGRESS.md` and the chat:
+   - what was built;
+   - the commands to try;
+   - test results;
+   - version pins and deviations;
+   - the screenshots or recordings produced for the talk (`.context/talk-baseline.md`, "How the demo should map onto the deck");
+   - what's left as stretch goals.
+
+## Stretch goals (only after M11)
+
+- Hydrate vs replace toggle in both SSG projects.
+- A per-market tree-shaken SPA as a seventh variant.
+- Lighthouse CI budgets.

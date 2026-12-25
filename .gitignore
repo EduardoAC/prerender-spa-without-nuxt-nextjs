@@ -1,0 +1,27 @@
+# Local-only context: talk material, prompts, progress log. Never commit.
+.context/
+
+# Personal Claude Code permissions for this machine
+.claude/settings.local.json
+
+# Node
+node_modules/
+dist/
+.DS_Store
+styled-system/
+.nuxt/
+.output/
+.next/
+cdk.out/
+playwright-report/
+test-results/
+*.log
+coverage/
+*.tsbuildinfo
+.panda/
+.vite/
+.vitest-attachments/
+__screenshots__/
+next-env.d.ts
+.env
+.env.*

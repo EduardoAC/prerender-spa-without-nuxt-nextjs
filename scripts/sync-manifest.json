@@ -1,0 +1,115 @@
+{
+  "$comment": "Every intentional copy in the repo and its canonical source. scripts/check-sync.mjs fails when a copy differs. Copies inside a project that does not exist yet are skipped.",
+  "entries": [
+    {
+      "source": "contract/page-model.ts",
+      "copies": [
+        "projects/vue-spa/src/contract/page-model.ts",
+        "projects/react-spa/src/contract/page-model.ts",
+        "projects/vue-ssr/src/contract/page-model.ts",
+        "projects/react-ssr/src/contract/page-model.ts",
+        "projects/showcase/src/contract/page-model.ts"
+      ]
+    },
+    {
+      "source": "contract/handshake.ts",
+      "copies": [
+        "projects/vue-spa/src/contract/handshake.ts",
+        "projects/react-spa/src/contract/handshake.ts",
+        "projects/vue-ssr/src/contract/handshake.ts",
+        "projects/react-ssr/src/contract/handshake.ts",
+        "projects/showcase/src/contract/handshake.ts"
+      ]
+    },
+    {
+      "source": "contract/metrics.ts",
+      "copies": [
+        "projects/vue-spa/src/contract/metrics.ts",
+        "projects/react-spa/src/contract/metrics.ts",
+        "projects/vue-ssr/src/contract/metrics.ts",
+        "projects/react-ssr/src/contract/metrics.ts",
+        "projects/showcase/src/contract/metrics.ts"
+      ]
+    },
+    {
+      "source": "contract/fixtures/markets.json",
+      "copies": [
+        "projects/vue-spa/src/contract/markets.json",
+        "projects/react-spa/src/contract/markets.json",
+        "projects/vue-ssr/src/contract/markets.json",
+        "projects/react-ssr/src/contract/markets.json",
+        "projects/showcase/src/contract/markets.json"
+      ]
+    },
+    {
+      "source": "contract/links.json",
+      "copies": [
+        "projects/edge/src/contract/links.json",
+        "projects/vue-spa/src/contract/links.json",
+        "projects/react-spa/src/contract/links.json",
+        "projects/vue-ssr/src/contract/links.json",
+        "projects/react-ssr/src/contract/links.json",
+        "projects/showcase/src/contract/links.json",
+        "projects/infra/src/contract/links.json"
+      ]
+    },
+    {
+      "source": "contract/fixtures",
+      "copies": [
+        "projects/edge/fixtures",
+        "projects/vue-spa/fixtures",
+        "projects/vue-ssg/fixtures",
+        "projects/vue-ssr/fixtures",
+        "projects/react-spa/fixtures",
+        "projects/react-ssg/fixtures",
+        "projects/react-ssr/fixtures",
+        "projects/infra/fixtures"
+      ]
+    },
+    {
+      "source": "contract/edge/cloudfront-function.js",
+      "copies": [
+        "projects/edge/src/edge/cloudfront-function.js",
+        "projects/vue-ssg/src/edge/cloudfront-function.js",
+        "projects/react-ssg/src/edge/cloudfront-function.js",
+        "projects/infra/src/edge/cloudfront-function.js"
+      ]
+    },
+    {
+      "source": "projects/vue-spa/src",
+      "copies": [
+        "projects/vue-ssg/src/spa"
+      ]
+    },
+    {
+      "source": "projects/react-spa/src",
+      "copies": [
+        "projects/react-ssg/src/spa"
+      ]
+    },
+    {
+      "source": "projects/vue-spa/src/components",
+      "copies": [
+        "projects/vue-ssr/src/components"
+      ]
+    },
+    {
+      "source": "projects/vue-spa/src/theme",
+      "copies": [
+        "projects/vue-ssr/src/theme"
+      ]
+    },
+    {
+      "source": "projects/react-spa/src/components",
+      "copies": [
+        "projects/react-ssr/src/components"
+      ]
+    },
+    {
+      "source": "projects/react-spa/src/theme",
+      "copies": [
+        "projects/react-ssr/src/theme"
+      ]
+    }
+  ]
+}
