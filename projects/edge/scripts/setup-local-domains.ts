@@ -63,17 +63,19 @@ async function main(): Promise<void> {
   const certs = process.env.EDGE_CERTS ?? join(root, '.certs')
   const certFile = join(certs, 'cert.pem')
   const keyFile = join(certs, 'key.pem')
-  const hasMkcert = spawnSync('mkcert', ['-help'], { stdio: 'ignore' }).status === 0
+  // On PATH, or where Homebrew puts it: a shell without Homebrew's PATH still finds it.
+  const mkcert = ['mkcert', '/opt/homebrew/bin/mkcert', '/usr/local/bin/mkcert'].find((bin) => spawnSync(bin, ['-help'], { stdio: 'ignore' }).status === 0)
+  const hasMkcert = mkcert !== undefined
   // Repeat the command as it was run: through pnpm, or with node directly.
   const again = process.env.npm_lifecycle_event ? 'pnpm run setup:domains --certs' : `node ${relative(process.cwd(), fileURLToPath(import.meta.url))} --certs`
 
   if (process.argv.includes('--certs')) {
-    if (!hasMkcert) {
+    if (!mkcert) {
       console.error('mkcert is not installed. On macOS: brew install mkcert (other systems: https://github.com/FiloSottile/mkcert#installation).')
       process.exit(1)
     }
     mkdirSync(certs, { recursive: true })
-    const made = spawnSync('mkcert', ['-cert-file', certFile, '-key-file', keyFile, ...names], { stdio: 'inherit' })
+    const made = spawnSync(mkcert, ['-cert-file', certFile, '-key-file', keyFile, ...names], { stdio: 'inherit' })
     if (made.status !== 0) process.exit(made.status ?? 1)
   }
 
@@ -102,7 +104,7 @@ async function main(): Promise<void> {
     ready = false
     console.log(`\n✗ No certificate in ${certs}.`)
     if (!hasMkcert) console.log('  Install mkcert first. On macOS: brew install mkcert')
-    console.log('  Then, once per machine, trust its local CA:   mkcert -install')
+    console.log('  Once per machine, trust its local CA:         mkcert -install')
     console.log(`  And make the certificate:                     ${again}`)
   } else {
     const uncovered = uncoveredNames(readFileSync(certFile, 'utf8'), names)
