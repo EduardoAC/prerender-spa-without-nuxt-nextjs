@@ -8,7 +8,7 @@ import { Skeleton, Text } from '../ui'
   <Container maxW="xl" py="6" px="4">
     <Stack gap="6" aria-busy="true" data-testid="skeleton">
       <Stack gap="2">
-        <HStack justify="space-between">
+        <HStack justify="space-between" gap="2">
           <Text textStyle="sm" fontWeight="semibold" color="fg.muted">Acme Pay</Text>
           <Skeleton height="5" width="24" />
         </HStack>

@@ -1,0 +1,99 @@
+{
+  "$comment": "Single source of truth for every link back to the creator (CLAUDE.md Rule 6). Copied into each project and kept in sync by scripts/check-sync.mjs. URLs marked pending are skipped by check-links, and readers are sent to their fallback until the page exists.",
+  "utm": { "source": "github", "campaign": "prerender-spa-without-nuxt-nextjs" },
+  "author": {
+    "name": "Eduardo Aparicio Cardenes",
+    "site": { "url": "https://eduardoac.dev", "title": "eduardoac.dev" },
+    "about": { "url": "https://eduardoac.dev/about", "title": "About Eduardo Aparicio Cardenes" },
+    "speaker": { "url": "https://eduardoac.dev/speaker", "title": "Talks by Eduardo Aparicio Cardenes" },
+    "blog": { "url": "https://eduardoac.dev/blog", "title": "Articles by Eduardo Aparicio Cardenes" },
+    "projects": { "url": "https://eduardoac.dev/projects", "title": "Projects by Eduardo Aparicio Cardenes" },
+    "github": { "url": "https://github.com/EduardoAC", "title": "GitHub profile" }
+  },
+  "project": {
+    "page": {
+      "url": "https://eduardoac.dev/projects/prerender-spa-without-nuxt-nextjs",
+      "title": "Read the full write-up on eduardoac.dev",
+      "pending": true,
+      "fallback": "author.projects"
+    },
+    "repo": {
+      "url": "https://github.com/EduardoAC/prerender-spa-without-nuxt-nextjs",
+      "title": "Source code on GitHub",
+      "pending": true,
+      "fallback": "author.github"
+    }
+  },
+  "talk": {
+    "title": "Wrapping Your SPA with SSG: Happier Customers, Lower Costs",
+    "event": "AI + JS Monthly London",
+    "date": "2027-01-26",
+    "page": {
+      "url": "https://eduardoac.dev/speaker/prerender-spa-without-nuxt-nextjs",
+      "title": "Wrapping your SPA with SSG (talk page)",
+      "pending": true,
+      "fallback": "author.speaker"
+    },
+    "guild": {
+      "url": "https://guild.host/presentations/wrapping-your-spa-with-lj89a7",
+      "title": "Wrapping your SPA with SSG on guild.host"
+    }
+  },
+  "talks": {
+    "criticalPath": {
+      "url": "https://eduardoac.dev/speaker/optimising-payment-frontend-critical-path-from-16s-to-under-3s",
+      "title": "Optimising a payment frontend's critical path"
+    },
+    "hybridSsg": {
+      "url": "https://eduardoac.dev/speaker/improving-vue-spa-performance-with-hybrid-static-site-generation",
+      "title": "Improving Vue SPA performance with hybrid static site generation"
+    },
+    "iframeEvolution": {
+      "url": "https://eduardoac.dev/speaker/scaling-a-payment-frontend-20-months-of-engineering-evolution",
+      "title": "Scaling an embedded payment frontend: engineering evolution"
+    },
+    "awsMigration": {
+      "url": "https://eduardoac.dev/speaker/aws-multi-tenant-frontend-migration-from-console-to-terraform",
+      "title": "Multi-tenant frontend infrastructure on AWS, from console to Terraform"
+    },
+    "outsideIn": {
+      "url": "https://eduardoac.dev/speaker/outside-in-testing-strategy-for-customer-journeys-and-system-boundaries",
+      "title": "Outside-in testing for customer journeys and system boundaries"
+    }
+  },
+  "articles": {
+    "s3CloudFront": {
+      "url": "https://eduardoac.dev/blog/frontend-infrastructure-at-scale-aws-s3-cloudfront-migration",
+      "title": "How we migrated S3 and CloudFront without customer disruption"
+    },
+    "initialisationTrap": {
+      "url": "https://eduardoac.dev/blog/the-initialisation-trap-in-typescript",
+      "title": "The initialisation trap in TypeScript"
+    },
+    "continuousDeployment": {
+      "url": "https://eduardoac.dev/blog/from-release-candidates-to-continuous-deployment-player-cashier-journey",
+      "title": "From release candidates to continuous deployment"
+    },
+    "outsideIn1": {
+      "url": "https://eduardoac.dev/blog/outside-in-testing-strategy-building-confidence-for-continuous-deployment",
+      "title": "Outside-in testing: building confidence for continuous deployment"
+    },
+    "outsideIn2": {
+      "url": "https://eduardoac.dev/blog/testing-payment-flows-with-outside-in-testing-part-2",
+      "title": "Testing payment flows with outside-in testing (part 2)"
+    }
+  },
+  "furtherReading": {
+    "root": ["project.page", "talk.page", "talk.guild", "talks.criticalPath", "talks.hybridSsg", "talks.iframeEvolution", "articles.s3CloudFront", "articles.initialisationTrap", "articles.continuousDeployment", "articles.outsideIn1"],
+    "vue-spa": ["project.page", "talks.criticalPath", "talk.page"],
+    "react-spa": ["project.page", "talks.criticalPath", "talk.page"],
+    "vue-ssg": ["project.page", "talk.page", "talks.hybridSsg", "articles.initialisationTrap"],
+    "react-ssg": ["project.page", "talk.page", "talks.hybridSsg", "articles.initialisationTrap"],
+    "vue-ssr": ["project.page", "talk.page", "talks.criticalPath"],
+    "react-ssr": ["project.page", "talk.page", "talks.criticalPath"],
+    "edge": ["project.page", "articles.s3CloudFront", "talks.awsMigration"],
+    "infra": ["project.page", "articles.s3CloudFront", "talks.awsMigration", "articles.continuousDeployment"],
+    "showcase": ["project.page", "talk.page", "talk.guild", "talks.criticalPath"],
+    "browserTests": ["articles.outsideIn1", "articles.outsideIn2", "talks.outsideIn"]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "market": "ro",
+  "journey": "deposit",
+  "methods": [
+    {
+      "id": "card",
+      "enabled": true,
+      "min": 10,
+      "max": 2000
+    },
+    {
+      "id": "e-wallet",
+      "enabled": true,
+      "min": 10,
+      "max": 1000
+    }
+  ]
+}

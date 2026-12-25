@@ -26,13 +26,14 @@ export interface HostSettings {
 
 /**
  * Settings as the app holds them before the handshake has finished. At build
- * time there is no host, so the channel is honestly optional.
+ * time there is no host, so the channel and the host start time are honestly
+ * optional.
  */
 export interface PartialHostSettings {
   channel?: Channel
   theme: Theme
   preselectedMethod?: string
-  hostStartTime: number
+  hostStartTime?: number
 }
 
 export interface HelloMessage {
@@ -103,6 +104,9 @@ export function applyUrlSettings<T extends PartialHostSettings>(settings: T, url
 export function assertCompleteSettings(settings: PartialHostSettings): HostSettings {
   if (!settings.channel) {
     throw new Error('Host settings are incomplete: `channel` is still missing after the handshake.')
+  }
+  if (typeof settings.hostStartTime !== 'number') {
+    throw new Error('Host settings are incomplete: `hostStartTime` is still missing after the handshake.')
   }
   return settings as HostSettings
 }

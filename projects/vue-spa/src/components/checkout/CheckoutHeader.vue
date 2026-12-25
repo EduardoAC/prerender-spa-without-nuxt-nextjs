@@ -8,7 +8,7 @@ defineProps<{ model: CheckoutModel }>()
 
 <template>
   <Stack gap="2">
-    <HStack justify="space-between">
+    <HStack justify="space-between" gap="2">
       <Text textStyle="sm" fontWeight="semibold" color="fg.muted">{{ model.t('brand') }}</Text>
       <HStack gap="2">
         <Badge variant="outline">{{ model.t(`market.${model.market}`) }}</Badge>
