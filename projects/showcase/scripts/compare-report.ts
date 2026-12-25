@@ -3,7 +3,7 @@
 import type { VariantSummary } from '../src/lib/stats.ts'
 
 export interface ResultsFile {
-  settings: { date: string; runs: number; cpu: number; network: string; profile: string; cache: string; startup?: string; pages: unknown[]; variants?: string[] }
+  settings: { date: string; runs: number; cpu: number; network: string; profile: string; cache: string; startup?: string; flagsWaitMs?: number | null; pages: unknown[]; variants?: string[] }
   summaries: VariantSummary[]
 }
 
@@ -62,7 +62,10 @@ export function cell(metric: Compared, before: VariantSummary | undefined, after
 }
 
 /** Runs from before the scenarios existed used the default chain. */
-const scenario = (file: ResultsFile) => file.settings.startup ?? 'default'
+const scenario = (file: ResultsFile) => {
+  const wait = file.settings.flagsWaitMs
+  return `${file.settings.startup ?? 'default'}${typeof wait === 'number' ? ` (flags ${wait} ms)` : ''}`
+}
 
 export function compareResults(before: ResultsFile, after: ResultsFile): string {
   const byVariant = (file: ResultsFile) => new Map(file.summaries.map((s) => [s.variant, s]))
@@ -77,7 +80,7 @@ export function compareResults(before: ResultsFile, after: ResultsFile): string 
       ? `**The runs differ in more than your change:** ${differ.join('; ')}. Compare like with like: only the change you made should differ.`
       : `Same settings in both runs: ${before.settings.runs} run(s) per variant × page, ${before.settings.pages.length} page(s), CPU ${before.settings.cpu}×, network ${before.settings.network}, profile ${before.settings.profile}, ${before.settings.cache} cache.`,
     '',
-    ...(scenario(before) === scenario(after) ? [] : [`The start-up scenario changed: ${scenario(before)} → ${scenario(after)} (\`--startup\`).`, '']),
+    ...(scenario(before) === scenario(after) ? [] : [`The start-up scenario changed: ${scenario(before)} → ${scenario(after)} (\`--startup\`, \`--flags-wait\`).`, '']),
     `Medians, before → after (change). **≈** marks a timing change no bigger than the runs' own spread (P90 − median): within noise.`,
     '',
     `| Variant | Runs | ${COMPARED.map((m) => m.label).join(' | ')} |`,

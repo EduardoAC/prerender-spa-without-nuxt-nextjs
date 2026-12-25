@@ -47,6 +47,12 @@ describe('comparing two measure runs', () => {
     expect(report).not.toContain('differ in more than your change')
   })
 
+  test('a slow flags service is named with the scenario', () => {
+    const before = { ...load('2026-12-25T1406'), settings: { ...load('2026-12-25T1406').settings, startup: 'serial' } }
+    const after = { ...load('2026-12-25T1406'), settings: { ...load('2026-12-25T1406').settings, startup: 'serial', flagsWaitMs: 3000 } }
+    expect(compareResults(before, after)).toContain('The start-up scenario changed: serial → serial (flags 3000 ms)')
+  })
+
   test('a change inside the runs’ own spread is marked ≈, a bigger one is not', () => {
     const lcp = COMPARED[0]!
     expect(cell(lcp, summary('vue-ssg', 1000, 1040), summary('vue-ssg', 1020, 1050))).toBe('1000 → 1020 ms (+20, +2%) ≈')

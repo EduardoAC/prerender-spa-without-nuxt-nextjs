@@ -21,12 +21,16 @@ describe('the network a run gets', () => {
   test('the edge session carries the custom latency and the downlink only when they apply', () => {
     expect(edgeSession('high-latency', 'cold', profiles['high-latency'], 'none')).toEqual({ profile: 'high-latency', cache: 'cold' })
     expect(edgeSession(CUSTOM, 'warm', { edge: 0, origin: 300, server: 5 }, '1600')).toEqual({ profile: CUSTOM, cache: 'warm', latency: { edge: 0, origin: 300, server: 5 }, downloadKbps: 1600 })
+    // A slow flags service is sent only when it isn't the usual one.
+    expect(edgeSession('high-latency', 'cold', profiles['high-latency'], 'none', '3000')).toEqual({ profile: 'high-latency', cache: 'cold', flagsWaitMs: 3000 })
+    expect(edgeSession('high-latency', 'cold', profiles['high-latency'], 'none', 'usual')).toEqual({ profile: 'high-latency', cache: 'cold' })
   })
 
   test('labels and descriptions say what each request pays', () => {
     expect(networkLabel('high-latency', profiles['high-latency'], 'none')).toBe('high-latency')
     expect(networkLabel(CUSTOM, { edge: 0, origin: 150, server: 0 }, '1600')).toBe('custom 0/150/0 ms, 1.6 Mbps')
     expect(networkLabel('none', profiles.none, '400')).toBe('none, 400 kbps')
+    expect(networkLabel('high-latency', profiles['high-latency'], 'none', '3000')).toBe('high-latency, flags 3000 ms')
     expect(describeNetwork({ edge: 20, origin: 100, server: 5 }, 'none').map((item) => item.value)).toEqual(['20 ms', '100 ms', '5 ms', 'unlimited'])
   })
 

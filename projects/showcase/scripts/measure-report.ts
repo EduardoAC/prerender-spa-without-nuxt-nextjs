@@ -33,6 +33,8 @@ export const USAGE = `pnpm run measure [options]       (the demo must be running
                       | a list like pl/pl-PL/deposit,br/pt-BR/withdrawal
   --startup <name>    the checkout's start-up chain: default | serial (remote flags, then config, awaited)
                       | fixed (the same calls, shortened); the SSR variants ignore it (default default)
+  --flags-wait <ms>   make the flags service slow: its own wait, 0 to 10000 ms, instead of the usual 120;
+                      only the serial and fixed chains call it
   --variants <list>   comma-separated (default: all six)
   --edge <url>        default http://localhost:8080
   --out <dir>         default results/ in this project`
@@ -44,6 +46,8 @@ export interface MeasureOptions {
   profile: string
   cache: 'cold' | 'warm'
   startup: StartupScenario
+  /** The flags service's wait; null: as usual. */
+  flagsWaitMs: number | null
   pages: string
   variants: string[]
   edge: string
@@ -75,6 +79,7 @@ export function parseOptions(argv: string[]): MeasureOptions {
       profile: { type: 'string', default: 'high-latency' },
       cache: { type: 'string', default: 'cold' },
       startup: { type: 'string', default: 'default' },
+      'flags-wait': { type: 'string' },
       pages: { type: 'string', default: 'markets' },
       variants: { type: 'string', default: VARIANT_IDS.join(',') },
       edge: { type: 'string', default: 'http://localhost:8080' },
@@ -89,6 +94,7 @@ export function parseOptions(argv: string[]): MeasureOptions {
     profile: values.profile,
     cache: values.cache as MeasureOptions['cache'],
     startup: values.startup as StartupScenario,
+    flagsWaitMs: values['flags-wait'] === undefined ? null : Number(values['flags-wait']),
     pages: values.pages,
     variants: values.variants.split(',').map((v) => v.trim()).filter(Boolean),
     edge: values.edge,
@@ -101,6 +107,8 @@ export function parseOptions(argv: string[]): MeasureOptions {
   if (!PROFILE_NAMES.includes(options.profile)) throw new Error(`--profile must be one of ${PROFILE_NAMES.join(', ')}`)
   if (options.cache !== 'cold' && options.cache !== 'warm') throw new Error('--cache must be cold or warm')
   if (!STARTUP_SCENARIOS.includes(options.startup)) throw new Error(`--startup must be one of ${STARTUP_SCENARIOS.join(', ')}`)
+  if (options.flagsWaitMs !== null && !(Number.isInteger(options.flagsWaitMs) && options.flagsWaitMs >= 0 && options.flagsWaitMs <= 10_000)) throw new Error('--flags-wait must be whole milliseconds from 0 to 10000')
+  if (options.flagsWaitMs !== null && options.startup === 'default') throw new Error('--flags-wait needs --startup serial or fixed: the default chain never calls the flags service')
   const unknown = options.variants.filter((v) => !VARIANT_IDS.includes(v))
   if (unknown.length) throw new Error(`Unknown variants: ${unknown.join(', ')}`)
   return options
@@ -123,7 +131,7 @@ const kb = (value: number | null | undefined): string => (value === null || valu
 
 /** A Markdown report that's easy to paste into an issue, a slide or a chat. */
 export interface Report {
-  settings: { date: string; runs: number; cpu: number; network: string; profile: string; cache: string; startup?: string; pages: PageRef[] }
+  settings: { date: string; runs: number; cpu: number; network: string; profile: string; cache: string; startup?: string; flagsWaitMs?: number | null; pages: PageRef[] }
   environment: { chromium: string; node: string; platform: string }
   summaries: VariantSummary[]
   pageSummaries: Array<{ page: PageRef; byVariant: Record<string, VariantSummary> }>
@@ -134,7 +142,7 @@ export function toMarkdown({ settings, environment, summaries, pageSummaries, la
   const lines = [
     `# Checkout start-up: SPA vs SSG vs SSR (${settings.date})`,
     '',
-    `${settings.runs} run(s) per variant × page, ${settings.pages.length} page(s). CPU ${settings.cpu}× slowdown, network \`${settings.network}\` (CDP), edge profile \`${settings.profile}\`, cache **${settings.cache}**${settings.startup && settings.startup !== 'default' ? `, start-up scenario \`${settings.startup}\`` : ''}. Chromium ${environment.chromium}, Node ${environment.node}, ${environment.platform}.`,
+    `${settings.runs} run(s) per variant × page, ${settings.pages.length} page(s). CPU ${settings.cpu}× slowdown, network \`${settings.network}\` (CDP), edge profile \`${settings.profile}\`, cache **${settings.cache}**${settings.startup && settings.startup !== 'default' ? `, start-up scenario \`${settings.startup}\`` : ''}${typeof settings.flagsWaitMs === 'number' ? `, flags service wait ${settings.flagsWaitMs} ms` : ''}. Chromium ${environment.chromium}, Node ${environment.node}, ${environment.platform}.`,
     '',
     'Times are in ms since navigation start, median / P90. "LCP → Ready" is the gap between visible and usable.',
     '',

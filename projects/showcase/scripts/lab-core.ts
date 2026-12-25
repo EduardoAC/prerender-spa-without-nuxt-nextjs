@@ -18,7 +18,7 @@ export interface LabRequest {
   /** CPU slowdown, through the Chrome DevTools Protocol. */
   cpu: number
   /** Passed to the edge as is; the edge validates and clamps it. */
-  session: { profile: string; cache: 'warm' | 'cold'; latency?: { edge: number; origin: number; server: number }; downloadKbps?: number }
+  session: { profile: string; cache: 'warm' | 'cold'; latency?: { edge: number; origin: number; server: number }; downloadKbps?: number; flagsWaitMs?: number }
 }
 
 /**
@@ -50,6 +50,8 @@ export function parseLabRequest(body: unknown, markets: MarketsFile): LabRequest
       cache: session.cache === 'warm' ? 'warm' : 'cold',
       ...(latency && typeof latency === 'object' ? { latency } : {}),
       ...(typeof session.downloadKbps === 'number' ? { downloadKbps: session.downloadKbps } : {}),
+      // The edge clamps it, as it clamps the rest.
+      ...(typeof session.flagsWaitMs === 'number' ? { flagsWaitMs: session.flagsWaitMs } : {}),
     },
   }
 }

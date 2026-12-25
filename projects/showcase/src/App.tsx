@@ -14,7 +14,7 @@ import { strategyCosts } from '@/lib/costs'
 import { LabPanel } from '@/components/showcase/LabPanel'
 import { NetworkControls } from '@/components/showcase/NetworkControls'
 import { type BuildReport, edgeOrigin, getBuildReport, getProfiles, type Profile, setEdgeSession } from '@/lib/edge'
-import { edgeSession, latencyFor, networkLabel, parseLatency } from '@/lib/network'
+import { edgeSession, FLAGS_WAITS, latencyFor, networkLabel, parseLatency } from '@/lib/network'
 import { createHost } from '@/lib/host'
 import { link } from '@/lib/links'
 import { runPlan, scenarioFor, withTimeout } from '@/lib/runner'
@@ -55,6 +55,7 @@ export function App() {
   const [runs, setRuns] = useState('1')
   const [hostDelay, setHostDelay] = useState('0')
   const [startup, setStartup] = useState<StartupScenario>('default')
+  const [flags, setFlags] = useState('usual')
   const [view, setView] = useState<'grid' | 'single' | 'present'>('grid')
   const [focus, setFocus] = useState('vue-ssg')
   const [pair, setPair] = useState<[string, string]>(['vue-spa', 'vue-ssg'])
@@ -117,8 +118,10 @@ export function App() {
     const onVisibility = () => document.hidden && setHiddenDuringRun(true)
     document.addEventListener('visibilitychange', onVisibility)
     try {
-      await setEdgeSession(edge, edgeSession(profile, cache, latency, bandwidth))
-      const network = networkLabel(profile, latency, bandwidth)
+      // A slow flags service only matters to the chains that call it.
+      const flagsWait = startup === 'default' ? 'usual' : flags
+      await setEdgeSession(edge, edgeSession(profile, cache, latency, bandwidth, flagsWait))
+      const network = networkLabel(profile, latency, bandwidth, flagsWait)
       await runPlan({ variants: active, runs: Number(runs), profile: network, cache, hostDelayMs: Number(hostDelay), entry, startup }, load, (result) => setResults((current) => [...current, result]))
     } catch (failure) {
       setProblem(failure instanceof Error ? failure.message : String(failure))
@@ -126,7 +129,7 @@ export function App() {
       document.removeEventListener('visibilitychange', onVisibility)
       setRunning(false)
     }
-  }, [active, runs, profile, cache, hostDelay, startup, load, latency, bandwidth])
+  }, [active, runs, profile, cache, hostDelay, startup, flags, load, latency, bandwidth])
 
   const summaries = useMemo(() => [...new Set(results.map(resultKey))].map((key) => summarise(key, results)), [results])
   const summaryById = useMemo(() => Object.fromEntries(summaries.map((s) => [s.variant, s])), [summaries])
@@ -245,6 +248,9 @@ export function App() {
                   { value: 'fixed', label: 'Fixed: local flags, config in parallel' },
                 ]}
               />
+              {startup !== 'default' && (
+                <Choice label="Flags service" value={flags} onChange={setFlags} items={FLAGS_WAITS.map(({ value, label }) => ({ value, label }))} />
+              )}
               <Choice label="Host reply" value={hostDelay} onChange={setHostDelay} items={['0', '300', '1000', '3000'].map((value) => ({ value, label: `${value} ms` }))} />
               <Choice label="Runs" value={runs} onChange={setRuns} items={['1', '5', '10'].map((value) => ({ value, label: value }))} />
               <HStack gap="2">
@@ -299,7 +305,7 @@ export function App() {
           </Tabs.Content>
         </Tabs.Root>
 
-        <LabPanel variants={active} page={{ market, locale, journey }} startup={startup} session={latency ? edgeSession(profile, 'cold', latency, bandwidth) : null} blocked={running} onRunning={setLabRunning} />
+        <LabPanel variants={active} page={{ market, locale, journey }} startup={startup} session={latency ? edgeSession(profile, 'cold', latency, bandwidth, startup === 'default' ? 'usual' : flags) : null} blocked={running} onRunning={setLabRunning} />
 
         <ResultsTables summaries={summaries} reports={reports} onExport={onExport} />
         <CostsPanel costs={costs} />

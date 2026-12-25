@@ -218,7 +218,7 @@ test('destinationOf sends static targets and cached SSR paths to the edge, the r
 
 test('the showcase session sets the profile and cold mode for every host', async () => {
   const set = await get('/__edge/session', { method: 'POST', body: JSON.stringify({ profile: 'low-latency', cache: 'cold' }) })
-  assert.deepEqual(JSON.parse(set.text), { profile: 'low-latency', cache: 'cold', latency: { edge: 20, origin: 100, server: 5 }, downloadKbps: null, compress: true })
+  assert.deepEqual(JSON.parse(set.text), { profile: 'low-latency', cache: 'cold', latency: { edge: 20, origin: 100, server: 5 }, downloadKbps: null, compress: true, flagsWaitMs: null })
   const res = await get('/vue-ssg/assets/app-abcdef12.js', { host: 'ro.localhost:8080' })
   assert.equal(res.headers['cache-control'], 'no-store')
   // The session's profile applies without a cookie: ~10 ms to the edge for a static file.
@@ -279,9 +279,9 @@ test('the downlink paces a checkout’s bytes, shares the link, and leaves the s
 })
 
 test('applySession clamps what it accepts and ignores what it does not know', () => {
-  const session: Session = { profile: 'none', cache: 'warm', latency: { edge: 20, origin: 100, server: 5 }, downloadKbps: null, compress: true }
+  const session: Session = { profile: 'none', cache: 'warm', latency: { edge: 20, origin: 100, server: 5 }, downloadKbps: null, compress: true, flagsWaitMs: null }
   applySession(session, { profile: 'far', cache: 'lukewarm', latency: { edge: -5, origin: 99_999, server: 'x' }, downloadKbps: 1 })
-  assert.deepEqual(session, { profile: 'none', cache: 'warm', latency: { edge: 0, origin: LIMITS.latencyMs, server: 5 }, downloadKbps: LIMITS.minKbps, compress: true })
+  assert.deepEqual(session, { profile: 'none', cache: 'warm', latency: { edge: 0, origin: LIMITS.latencyMs, server: 5 }, downloadKbps: LIMITS.minKbps, compress: true, flagsWaitMs: null })
   applySession(session, { profile: 'custom', downloadKbps: 1600.4 })
   assert.equal(session.profile, 'custom')
   assert.equal(session.downloadKbps, 1600)
@@ -290,6 +290,28 @@ test('applySession clamps what it accepts and ignores what it does not know', ()
   // Each POST describes the whole network: compression is on again unless it says false.
   applySession(session, { compress: 'no' })
   assert.equal(session.compress, true)
+})
+
+test('the session can make the flags service slow, until the next POST', async () => {
+  const session: Session = { profile: 'none', cache: 'warm', latency: { edge: 20, origin: 100, server: 5 }, downloadKbps: null, compress: true, flagsWaitMs: null }
+  applySession(session, { flagsWaitMs: 99_999 })
+  assert.equal(session.flagsWaitMs, LIMITS.flagsWaitMs)
+  applySession(session, {})
+  assert.equal(session.flagsWaitMs, null)
+  assert.equal(serverWaitOf('/api/flags', 3000), 3000)
+  assert.equal(serverWaitOf('/api/pl/config', 3000), SERVER_WAIT_MS.config)
+
+  await get('/__edge/session', { method: 'POST', body: JSON.stringify({ profile: 'none', flagsWaitMs: 400 }) })
+  try {
+    const slow = await get('/api/flags', { host: 'pl.localhost:8080' })
+    assert.equal(slow.status, 200)
+    assert.ok(slow.ms >= 390, `expected the slow flags service, got ${slow.ms}`)
+    // Only the flags service: the config answers as usual.
+    assert.ok((await get('/api/pl/config', { host: 'pl.localhost:8080' })).ms < 300)
+  } finally {
+    await get('/__edge/session', { method: 'POST', body: JSON.stringify({ profile: 'none' }) })
+  }
+  assert.ok((await get('/api/flags', { host: 'pl.localhost:8080' })).ms < 300)
 })
 
 test('negotiates brotli first, then gzip, and never an encoding refused with q=0', () => {

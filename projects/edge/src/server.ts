@@ -90,10 +90,12 @@ export interface Session {
   downloadKbps: number | null
   /** Compress responses as the CDN does (CloudFront `compress: true`). On unless a session turns it off. */
   compress: boolean
+  /** The flags server's own wait, for the start-up scenarios: a slow flags service. Null: the usual SERVER_WAIT_MS.flags. */
+  flagsWaitMs: number | null
 }
 
 /** The limits a session accepts: anything else is clamped into them. */
-export const LIMITS = { latencyMs: 5000, minKbps: 50, maxKbps: 1_000_000 }
+export const LIMITS = { latencyMs: 5000, minKbps: 50, maxKbps: 1_000_000, flagsWaitMs: 10_000 }
 
 const here = dirname(fileURLToPath(import.meta.url))
 const projectRoot = join(here, '..')
@@ -175,7 +177,7 @@ const clamp = (value: unknown, min: number, max: number): number | null => (type
  * are compressed unless it sets `compress: false`, so a script
  * that only sets a profile never inherits a limit someone left in the showcase.
  */
-export function applySession(session: Session, next: { profile?: unknown; cache?: unknown; latency?: unknown; downloadKbps?: unknown; compress?: unknown }): void {
+export function applySession(session: Session, next: { profile?: unknown; cache?: unknown; latency?: unknown; downloadKbps?: unknown; compress?: unknown; flagsWaitMs?: unknown }): void {
   if (next.profile === 'custom' || isProfile(next.profile as string | undefined)) session.profile = next.profile as Session['profile']
   if (next.cache === 'cold' || next.cache === 'warm') session.cache = next.cache
   if (next.latency && typeof next.latency === 'object') {
@@ -188,6 +190,8 @@ export function applySession(session: Session, next: { profile?: unknown; cache?
   session.downloadKbps = clamp(next.downloadKbps, LIMITS.minKbps, LIMITS.maxKbps)
   // Like the downlink, compression is part of the network a POST describes: on unless it says false.
   session.compress = next.compress !== false
+  // A slow flags service, too, lasts until the next POST.
+  session.flagsWaitMs = clamp(next.flagsWaitMs, 0, LIMITS.flagsWaitMs)
 }
 
 /**
@@ -281,7 +285,7 @@ export function createEdgeServer(
   const edgeFunction = options.edgeFunction ?? loadEdgeFunction()
   const log = options.log ?? ((line) => console.log(line))
   /** Server-wide defaults. The showcase sets them, because cookies on localhost don't reach {market}.localhost iframes. */
-  const session: Session = { profile: 'none', cache: 'warm', latency: { edge: PROFILES['high-latency'].edge, origin: PROFILES['high-latency'].origin, server: PROFILES['high-latency'].server }, downloadKbps: null, compress: true, ...(options.session ?? {}) }
+  const session: Session = { profile: 'none', cache: 'warm', latency: { edge: PROFILES['high-latency'].edge, origin: PROFILES['high-latency'].origin, server: PROFILES['high-latency'].server }, downloadKbps: null, compress: true, flagsWaitMs: null, ...(options.session ?? {}) }
   const downlink = createDownlink(() => session.downloadKbps)
   // The showcase itself is the demo's page, not a checkout: its files aren't limited.
   const unlimited = { pipe: (source: Readable, res: ServerResponse) => void source.pipe(res) }
@@ -300,7 +304,7 @@ export function createEdgeServer(
     const profile = latencyOf(profileName, session)
     const compress = cookies['x-prerender-pay-compress'] ? cookies['x-prerender-pay-compress'] !== 'off' : session.compress
     const encoding = compress ? negotiateEncoding(req.headers['accept-encoding']) : null
-    const network = `${profileName === 'custom' ? `custom ${profile.edge}/${profile.origin}/${profile.server} ms` : profileName}${session.downloadKbps ? `, ${session.downloadKbps} kbps` : ''}${compress ? '' : ', uncompressed'}`
+    const network = `${profileName === 'custom' ? `custom ${profile.edge}/${profile.origin}/${profile.server} ms` : profileName}${session.downloadKbps ? `, ${session.downloadKbps} kbps` : ''}${compress ? '' : ', uncompressed'}${session.flagsWaitMs === null ? '' : `, flags ${session.flagsWaitMs} ms`}`
     const cold = (cookies['x-prerender-pay-cache'] ?? session.cache) === 'cold'
     const fromServer = req.headers['x-prerender-pay-origin'] === 'server'
     let variant = 'edge'
@@ -316,7 +320,7 @@ export function createEdgeServer(
       // One round trip: to the origin from the browser, or within the region from an SSR server.
       await sleep(profile[fromServer ? 'server' : 'origin'])
       // The flags and config services take their own time to answer, on top of the round trip.
-      await sleep(serverWaitOf(url.pathname))
+      await sleep(serverWaitOf(url.pathname, session.flagsWaitMs ?? SERVER_WAIT_MS.flags))
       return serveApi(res, url, config.fixtures, fromServer ? unlimited : downlink)
     }
 
@@ -381,8 +385,8 @@ type Link = { pipe(source: Readable, res: ServerResponse): void }
 const CONFIG_PATH = /^\/api\/([a-z]+)\/config$/
 
 /** The server's own wait before it answers: the flags and config services only. */
-export function serverWaitOf(pathname: string): number {
-  if (pathname === '/api/flags') return SERVER_WAIT_MS.flags
+export function serverWaitOf(pathname: string, flagsWaitMs: number = SERVER_WAIT_MS.flags): number {
+  if (pathname === '/api/flags') return flagsWaitMs
   if (CONFIG_PATH.test(pathname)) return SERVER_WAIT_MS.config
   return 0
 }
