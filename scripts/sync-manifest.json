@@ -99,8 +99,7 @@
         "projects/react-spa/src/translations",
         "projects/vue-ssr/i18n/locales",
         "projects/react-ssr/src/translations",
-        "projects/edge/fixtures/i18n",
-        "projects/infra/fixtures/i18n"
+        "projects/showcase/src/contract/translations"
       ]
     },
     {

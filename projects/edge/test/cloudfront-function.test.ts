@@ -84,7 +84,8 @@ test('only SSG prefixes are rewritten', () => {
 
 test('assets are never rewritten', () => {
   assert.equal(rewrite('http://pl.localhost:8080/vue-ssg/assets/index-abc12345.js?locale=pl-PL&page=deposit'), '/vue-ssg/assets/index-abc12345.js')
-  assert.equal(rewrite('http://pl.localhost:8080/i18n/pl-PL.json'), '/i18n/pl-PL.json')
+  // A translations chunk is a hashed asset like any other.
+  assert.equal(rewrite('http://pl.localhost:8080/vue-ssg/ssg/assets/pl-PL-abc12345.js?locale=pl-PL&page=deposit'), '/vue-ssg/ssg/assets/pl-PL-abc12345.js')
 })
 
 test('the mock API maps onto static JSON files, for the S3 deploy', () => {

@@ -2,13 +2,15 @@
 // Text parity across the six variants, through the real edge. Every variant
 // × page (all 10 market × locale × journey pages) loads top-level in
 // Playwright Chromium. After Ready and the metrics message, it reads the
-// checkout's text, `<html lang>` and the requests for /i18n/. It fails unless:
+// checkout's text, `<html lang>` and the translations requests. It fails unless:
 //
 //  - all six variants show the same text for the same page;
 //  - `<html lang>` is the page's locale;
 //  - no raw translation key and no unfilled {placeholder} is on the page;
-//  - the SSR variants never request /i18n/ in the browser (the messages come
-//    with the HTML), and the SPA and SSG variants request it exactly once;
+//  - each variant loads translations the way its framework does, for the
+//    page's locale only: the SPAs and SSG wrappers one lazy chunk
+//    (assets/{locale}-{hash}.js), Nuxt one request to @nuxtjs/i18n's messages
+//    route, and Next.js none (the messages come in the RSC payload);
 //  - each variant served its own entry (the SSG ones their prerendered page);
 //  - nothing is logged as an error or warning.
 //
@@ -23,13 +25,16 @@ const here = fileURLToPath(new URL('.', import.meta.url))
 const markets: MarketsFile = JSON.parse(readFileSync(join(here, '../src/contract/markets.json'), 'utf8'))
 const edge = new URL(process.argv[2] ?? 'http://localhost:8080')
 const VERSION = '1.2.0'
-const SSR = new Set(['vue-ssr', 'react-ssr'])
 const entryOf = (variant: string) => variant.split('-')[1]
 
 type Tree = { [key: string]: string | Tree }
 const keysOf = (tree: Tree, prefix = ''): string[] =>
   Object.entries(tree).flatMap(([key, value]) => (typeof value === 'string' ? [`${prefix}${key}`] : keysOf(value, `${prefix}${key}.`)))
-const messages = async (locale: string): Promise<Tree> => (await fetch(new URL(`/i18n/${locale}.json`, edge))).json() as Promise<Tree>
+// The same files the variants are built from (synced from the repo's contract/translations).
+const messages = async (locale: string): Promise<Tree> => JSON.parse(readFileSync(join(here, `../src/contract/translations/${locale}.json`), 'utf8')) as Tree
+/** Each translations request a variant makes: its locale chunk, or Nuxt's messages route. */
+const TRANSLATIONS_REQUEST = /\/assets\/([a-z]{2,3}-[A-Z]{2})-[\w-]+\.js$|\/_i18n\/[0-9a-f]+\/([a-z]{2,3}-[A-Z]{2})\/messages\.json$/
+const expectedTranslations = (variant: string) => (variant === 'react-ssr' ? 0 : 1)
 
 const health = await fetch(new URL('/__edge/health', edge)).catch(() => null)
 if (!health?.ok) {
@@ -42,7 +47,7 @@ interface Reading {
   entry: string | undefined
   lang: string
   text: string
-  i18nRequests: number
+  translations: string[]
   logs: string[]
 }
 
@@ -70,9 +75,14 @@ for (const page of pages) {
         entry: ((window as unknown as { __acmeMessages?: { type: string; entry?: string }[] }).__acmeMessages ?? []).find((m) => m.type === 'acme:metrics')?.entry,
         lang: document.documentElement.lang,
         text: (document.querySelector('[data-testid="checkout"]')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
-        i18nRequests: performance.getEntriesByType('resource').filter((entry) => entry.name.includes('/i18n/')).length,
+        resources: performance.getEntriesByType('resource').map((entry) => new URL(entry.name).pathname),
       }))
-      readings.set(variant, { ...reading, logs })
+      const { resources, ...rest } = reading
+      const translations = resources.flatMap((path) => {
+        const match = TRANSLATIONS_REQUEST.exec(path)
+        return match ? [match[1] ?? match[2]!] : []
+      })
+      readings.set(variant, { ...rest, translations, logs })
     } catch (error) {
       failures.push(`${variant} ${page.market}/${page.locale}/${page.journey}: ${(error as Error).message.split('\n')[0]}`)
     } finally {
@@ -89,8 +99,10 @@ for (const page of pages) {
     const raw = keys.filter((key) => reading.text.includes(key))
     if (raw.length) failures.push(`${variant} ${where}: raw keys on the page: ${raw.join(', ')}`)
     if (/\{\w+\}/.test(reading.text)) failures.push(`${variant} ${where}: an unfilled placeholder`)
-    const expectedRequests = SSR.has(variant) ? 0 : 1
-    if (reading.i18nRequests !== expectedRequests) failures.push(`${variant} ${where}: ${reading.i18nRequests} request(s) for /i18n/, expected ${expectedRequests}`)
+    const expected = expectedTranslations(variant)
+    if (reading.translations.length !== expected) failures.push(`${variant} ${where}: ${reading.translations.length} translations request(s), expected ${expected}`)
+    const others = reading.translations.filter((locale) => locale !== page.locale)
+    if (others.length) failures.push(`${variant} ${where}: loaded translations for ${others.join(', ')}`)
     for (const log of reading.logs) failures.push(`${variant} ${where}: ${log}`)
     if (reference && reading.text !== reference.text) {
       const at = [...reading.text].findIndex((char, i) => char !== reference.text[i])

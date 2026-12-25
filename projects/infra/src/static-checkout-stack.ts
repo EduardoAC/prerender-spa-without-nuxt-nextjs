@@ -9,7 +9,8 @@
 //   - hashed assets (*/assets/*): immutable, one year, no function
 //   - HTML and build reports: a short TTL, so a release shows up fast; the
 //     versioned entry (index-v1.2.0.html) never changes, the alias does
-//   - /api/*: not cached (session data); /i18n/*: a few minutes
+//   - /api/*: not cached (session data). Translations are hashed assets of
+//     each variant's build, so they're cached like the rest of assets/.
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -90,14 +91,6 @@ export class StaticCheckoutStack extends cdk.Stack {
       enableAcceptEncodingGzip: true,
       enableAcceptEncodingBrotli: true,
     })
-    const i18n = new cloudfront.CachePolicy(this, 'TranslationsPolicy', {
-      comment: 'Translations: a few minutes',
-      defaultTtl: cdk.Duration.minutes(5),
-      maxTtl: cdk.Duration.hours(1),
-      minTtl: cdk.Duration.seconds(0),
-      enableAcceptEncodingGzip: true,
-      enableAcceptEncodingBrotli: true,
-    })
 
     const origin = origins.S3BucketOrigin.withOriginAccessControl(this.bucket)
     this.distribution = new cloudfront.Distribution(this, 'Cdn', {
@@ -123,12 +116,6 @@ export class StaticCheckoutStack extends cdk.Stack {
           viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
           cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
           functionAssociations: viewerRequest,
-        },
-        '/i18n/*': {
-          origin,
-          viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-          cachePolicy: i18n,
-          compress: true,
         },
       },
     })
@@ -172,7 +159,6 @@ export class StaticCheckoutStack extends cdk.Stack {
       api[`api/${market}/player.json`] = readFileSync(join(FIXTURES, 'player', `${market}.json`), 'utf8')
       for (const journey of markets.journeys) api[`api/${market}/eligibility/${journey}.json`] = readFileSync(join(FIXTURES, 'eligibility', `${market}-${journey}.json`), 'utf8')
     }
-    for (const locale of Object.values(markets.markets).flatMap((config) => config.locales)) api[`i18n/${locale}.json`] = readFileSync(join(FIXTURES, 'i18n', `${locale}.json`), 'utf8')
     new deploy.BucketDeployment(this, 'mock-api', {
       destinationBucket: this.bucket,
       sources: Object.entries(api).map(([key, body]) => deploy.Source.data(key, body)),

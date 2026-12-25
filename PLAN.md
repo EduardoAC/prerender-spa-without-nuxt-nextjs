@@ -20,9 +20,9 @@ These are canonical in `contract/`, and copied into each project that needs them
 - Journeys are `deposit` and `withdrawal`.
 - That gives 5 market × locale pairs × 2 journeys = **10 prerendered pages per SSG project**.
 - `contract/fixtures/` also holds:
-  - `i18n/{locale}.json`
   - `player/{market}.json` (name, balance, currency, saved bank account or none)
   - `eligibility/{market}-{journey}.json`
+- `contract/translations/{locale}.json` holds the checkout's copy. It's part of each app's source, not an API: the SPAs (and so the SSG wrappers) and Next.js keep it in `src/translations/`, and Nuxt in `i18n/locales/`, where `@nuxtjs/i18n` looks for it.
 
 ### 0.2 URL and edge resolution
 
@@ -57,7 +57,6 @@ The edge server serves this locally. The static deploy uploads it as JSON files.
 
 - `GET /api/{market}/player`
 - `GET /api/{market}/eligibility?journey={journey}`
-- `GET /i18n/{locale}.json`
 
 Latency is added by the edge server according to the active network profile (see §1).
 
@@ -204,7 +203,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   1. An empty `#app` and a skeleton.
   2. Context from the URL.
   3. The host handshake.
-  4. `Promise.all` for player, eligibility and i18n.
+  4. `Promise.all` for player, eligibility and the locale's translations (a lazy chunk of the build).
   5. Init the stores.
   6. Payments resolution.
   7. A hidden render.
@@ -230,7 +229,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
 - **State:** serialise the Pinia state into `initialState`.
 - **In the client:**
   1. Restore Pinia.
-  2. `await triggerClientUpgrade(pageModel)`. The upgrade order is: monitoring first, runtime context from the URL, the real adapter, the handshake, i18n, player and eligibility, then re-apply the URL settings.
+  2. `await triggerClientUpgrade(pageModel)`. The upgrade order is: monitoring first, runtime context from the URL, the real adapter, the handshake, translations, player and eligibility, then re-apply the URL settings.
   3. Mount with **no hydration**: the live render replaces the prerendered DOM.
   4. Send Ready once.
   - Check how vite-ssg 28.x mounts on the client, and configure it so this is true. Document the finding.
@@ -247,7 +246,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
 ### M4 — `projects/vue-ssr` (Nuxt 4)
 
 - Use the same components, copied in `src/` and kept in sync where they are identical.
-- `app.baseURL = '/vue-ssr/'`. The page reads the host and query on the server, and fetches player, eligibility and i18n server-side, with a separate, smaller server-to-API latency.
+- `app.baseURL = '/vue-ssr/'`. The page reads the host and query on the server, and fetches player and eligibility server-side, with a separate, smaller server-to-API latency. Translations come from `@nuxtjs/i18n`.
 - Hydration as normal. The handshake still runs on the client before Ready.
 - Add a `Server-Timing: render;dur=…` header. Add `build-report.json`.
 - Commit: `Add Nuxt SSR checkout with server-side data fetching`.

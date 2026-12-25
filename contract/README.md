@@ -1,12 +1,12 @@
 # Shared contracts
 
-The canonical copy of everything the projects share. Each project keeps its **own copy** of what it needs (in `src/contract/`, `fixtures/` or `src/edge/`), so it stays self-contained. [`scripts/check-sync.ts`](../scripts/check-sync.ts) fails if any copy differs from this folder. Run `node scripts/check-sync.ts --fix` after editing a file here.
+The canonical copy of everything the projects share. Each project keeps its **own copy** of what it needs (in `src/contract/`, `fixtures/`, `src/translations/` or `src/edge/`), so it stays self-contained. [`scripts/check-sync.ts`](../scripts/check-sync.ts) fails if any copy differs from this folder. Run `node scripts/check-sync.ts --fix` after editing a file here.
 
 | File | What it is | Copied into |
 |---|---|---|
 | `fixtures/markets.json` | Markets, locales, currencies and payment methods per journey (default first). Routes, the edge allow-list and the fixtures all come from it. | every variant as `src/contract/markets.json` |
-| `fixtures/i18n/{locale}.json` | Copy for the checkout, one file per locale, read by vue-i18n and i18next ([rules](#translation-files)) | `fixtures/` of the edge, variants and infra |
-| `fixtures/player/{market}.json` | The demo player: name, balance, currency, saved bank account (or `null`) | as above |
+| `translations/{locale}.json` | Copy for the checkout, one file per locale, read by vue-i18n and i18next ([rules](#translation-files)) | `src/translations/` of the SPAs (so the SSG wrappers) and Next.js, `i18n/locales/` of Nuxt, and the showcase's parity check |
+| `fixtures/player/{market}.json` | The demo player: name, balance, currency, saved bank account (or `null`) | `fixtures/` of the edge, variants and infra |
 | `fixtures/eligibility/{market}-{journey}.json` | Which methods the player may use, with limits | as above |
 | `page-model.ts` | Host + query → `{ market, locale, journey, version }`: normalise → split → validate → canonical path and file | every app |
 | `handshake.ts` | The host handshake over `postMessage` | every app |
@@ -27,7 +27,7 @@ The canonical copy of everything the projects share. Each project keeps its **ow
 
 ## Translation files
 
-`fixtures/i18n/{locale}.json` holds one file for each locale in `markets.json`. The same file feeds vue-i18n in the Vue variants and i18next in the React ones, so it uses only what both read the same way:
+`translations/{locale}.json` holds one file for each locale in `markets.json`. They're source, not data: every app bundles them, so a page's text always comes from the same build as its code. The same file feeds vue-i18n in the Vue variants and i18next in the React ones, so it uses only what both read the same way:
 - nested keys, each segment without `.` or `:`;
 - string values, never empty;
 - `{name}` placeholders, with the same set for a key in every locale;
@@ -55,7 +55,8 @@ Served by the edge server locally, uploaded as JSON files by the infra stack.
 
 - `GET /api/{market}/player`
 - `GET /api/{market}/eligibility?journey={journey}`
-- `GET /i18n/{locale}.json`
+
+Translations aren't part of the API: see [Translation files](#translation-files).
 
 ## Host handshake (`postMessage`)
 

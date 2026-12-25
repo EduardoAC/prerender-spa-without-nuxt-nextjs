@@ -20,10 +20,9 @@ viewer ─▶ CloudFront ─▶ CloudFront Function (viewer request) ─▶ cach
 
   | Path | Policy | Why |
   |---|---|---|
-  | `*/assets/*` | Managed `CachingOptimized`, objects `max-age=31536000, immutable`, no function | Vite hashes every file name, so a file never changes |
+  | `*/assets/*` | Managed `CachingOptimized`, objects `max-age=31536000, immutable`, no function | Vite hashes every file name, so a file never changes. That includes each locale's translations chunk. |
   | Default (HTML, build reports) | Short TTL (60 s default, 5 min max), objects `max-age=60, must-revalidate` | A release shows up fast. The versioned entry (`index-v1.2.0.html`) never changes; its alias (`index.html`) does. |
   | `/api/*` | Managed `CachingDisabled` | Session data |
-  | `/i18n/*` | 5 minutes | Translations change rarely |
 
   The function rewrites the URI **before** the cache lookup, so the rewritten path is the cache key on its own: no host, query string or cookies in it, and a high hit rate.
 - **Deployments.** Each static variant gets two `BucketDeployment`s from one asset (its `dist/`):

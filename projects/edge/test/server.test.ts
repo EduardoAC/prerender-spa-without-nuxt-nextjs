@@ -109,9 +109,8 @@ test('serves the mock API from fixtures', async () => {
   assert.equal(player.currency, 'PLN')
   const eligibility = JSON.parse((await get('/api/pl/eligibility?journey=withdrawal')).text)
   assert.deepEqual(eligibility.methods.map((m: { id: string }) => m.id), ['bank-transfer'])
-  const i18n = await get('/i18n/el-GR.json')
-  assert.equal(JSON.parse(i18n.text).brand, 'Acme Pay')
-  assert.equal(i18n.headers['cache-control'], 'public, max-age=300')
+  // Translations aren't an API: each app bundles its own.
+  assert.equal((await get('/i18n/el-GR.json')).status, 404)
   assert.equal((await get('/api/pl/player')).headers['cache-control'], 'no-store')
   assert.equal((await get('/api/xx/player')).status, 404)
 })

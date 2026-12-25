@@ -144,7 +144,7 @@ export function createEdgeServer(
     await sleep(fromServer ? profile.server : profile.client)
 
     if (url.pathname.startsWith('/__edge/')) return handleControl(req, res, url, session)
-    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/i18n/')) {
+    if (url.pathname.startsWith('/api/')) {
       variant = 'api'
       return serveApi(res, url, config.fixtures, cold)
     }
@@ -189,16 +189,15 @@ function handleControl(req: IncomingMessage, res: ServerResponse, url: URL, sess
 function serveApi(res: ServerResponse, url: URL, fixtures: string, cold: boolean): void {
   const player = /^\/api\/([a-z]+)\/player$/.exec(url.pathname)
   const eligibility = /^\/api\/([a-z]+)\/eligibility$/.exec(url.pathname)
-  const i18n = /^\/i18n\/([a-zA-Z-]+)\.json$/.exec(url.pathname)
   let file: string | null = null
   if (player) file = join(fixtures, 'player', `${player[1]}.json`)
   else if (eligibility) file = join(fixtures, 'eligibility', `${eligibility[1]}-${url.searchParams.get('journey') ?? 'deposit'}.json`)
-  else if (i18n) file = join(fixtures, 'i18n', `${i18n[1]}.json`)
   if (!file || !existsSync(file)) return sendJson(res, 404, { error: 'not found' })
   res.writeHead(200, {
     'content-type': MIME['.json'],
-    // Session data is never cached. Translations are, unless the run is cold.
-    'cache-control': cold || !i18n ? 'no-store' : 'public, max-age=300',
+    // Session data is never cached. (Translations aren't an API: each app
+    // ships them as part of its build, served with the other hashed assets.)
+    'cache-control': 'no-store',
     'access-control-allow-origin': '*',
     'timing-allow-origin': '*',
   })
