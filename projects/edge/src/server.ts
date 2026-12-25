@@ -20,10 +20,13 @@
 // - Can limit the browser's downlink (the session's `downloadKbps`): one link
 //   shared by every response, so bytes queue behind each other as they do on a
 //   real connection. The showcase's own files aren't limited.
+// - Compresses responses as CloudFront does with `compress: true`: brotli (or
+//   gzip) for compressible types with a Content-Length of 1,000 bytes to 10 MB,
+//   unless the origin already encoded them. The session can turn it off, to see what the bytes cost.
 // - Supports a cold mode: `Cache-Control: no-store` everywhere.
 // - Logs each request with its variant.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
-import { type Readable, Transform } from 'node:stream'
+import { Readable, Transform } from 'node:stream'
 import { createServer, request as httpRequest } from 'node:http'
 import type { IncomingMessage, OutgoingHttpHeaders, RequestListener, Server, ServerResponse } from 'node:http'
 import { createServer as createHttpsServer } from 'node:https'
@@ -31,6 +34,7 @@ import type { TLSSocket } from 'node:tls'
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
+import { brotliCompressSync, constants as zlibConstants, createBrotliCompress, createGzip, gzipSync } from 'node:zlib'
 import { SERVER_WAIT_MS } from './contract/startup.ts'
 
 /** One CloudFront viewer-request event, as much of it as the function reads. */
@@ -84,6 +88,8 @@ export interface Session {
   latency: Record<Destination, number>
   /** The browser's downlink in kilobits per second, shared by every response; null when not limited. */
   downloadKbps: number | null
+  /** Compress responses as the CDN does (CloudFront `compress: true`). On unless a session turns it off. */
+  compress: boolean
 }
 
 /** The limits a session accepts: anything else is clamped into them. */
@@ -165,10 +171,11 @@ const clamp = (value: unknown, min: number, max: number): number | null => (type
 
 /**
  * Applies one POST /__edge/session body. Each POST describes the whole network:
- * the downlink is unlimited unless the body sets `downloadKbps`, so a script
+ * the downlink is unlimited unless the body sets `downloadKbps`, and responses
+ * are compressed unless it sets `compress: false`, so a script
  * that only sets a profile never inherits a limit someone left in the showcase.
  */
-export function applySession(session: Session, next: { profile?: unknown; cache?: unknown; latency?: unknown; downloadKbps?: unknown }): void {
+export function applySession(session: Session, next: { profile?: unknown; cache?: unknown; latency?: unknown; downloadKbps?: unknown; compress?: unknown }): void {
   if (next.profile === 'custom' || isProfile(next.profile as string | undefined)) session.profile = next.profile as Session['profile']
   if (next.cache === 'cold' || next.cache === 'warm') session.cache = next.cache
   if (next.latency && typeof next.latency === 'object') {
@@ -179,6 +186,8 @@ export function applySession(session: Session, next: { profile?: unknown; cache?
     }
   }
   session.downloadKbps = clamp(next.downloadKbps, LIMITS.minKbps, LIMITS.maxKbps)
+  // Like the downlink, compression is part of the network a POST describes: on unless it says false.
+  session.compress = next.compress !== false
 }
 
 /**
@@ -220,6 +229,51 @@ export function createDownlink(kbps: () => number | null) {
   }
 }
 
+/**
+ * What CloudFront compresses with `compress: true` ("Serving compressed files"
+ * in its developer guide): text, JavaScript, JSON, XML and SVG whose
+ * Content-Length is 1,000 to 10,000,000 bytes, when the viewer accepts it and
+ * the origin didn't set a Content-Encoding. It prefers brotli. A response with
+ * no Content-Length (a streamed SSR document) isn't compressed.
+ */
+export const COMPRESSIBLE = /^(text\/|application\/(javascript|json|xml|manifest\+json)|image\/svg\+xml)/
+export const MIN_COMPRESS_BYTES = 1000
+export const MAX_COMPRESS_BYTES = 10_000_000
+const inCompressRange = (bytes: number): boolean => bytes >= MIN_COMPRESS_BYTES && bytes <= MAX_COMPRESS_BYTES
+export type Encoding = 'br' | 'gzip'
+
+/** The encoding to answer with, from the request's Accept-Encoding: brotli first, then gzip, never one with q=0. */
+export function negotiateEncoding(acceptEncoding: string | string[] | undefined): Encoding | null {
+  const accepted = new Set(
+    String(acceptEncoding ?? '')
+      .split(',')
+      .map((part) => part.trim().toLowerCase().split(';'))
+      .filter(([, ...params]) => !params.some((param) => /^q=0(\.0+)?$/.test(param.trim())))
+      .map(([name]) => name),
+  )
+  if (accepted.has('br')) return 'br'
+  if (accepted.has('gzip')) return 'gzip'
+  return null
+}
+
+// Brotli at quality 5: as fast as gzip, a little smaller. On-the-fly CDN
+// compression doesn't use brotli's slowest, smallest setting.
+const BROTLI = { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 5 } }
+const compressBuffer = (body: Buffer, encoding: Encoding): Buffer => (encoding === 'br' ? brotliCompressSync(body, BROTLI) : gzipSync(body))
+const compressStream = (encoding: Encoding): Transform => (encoding === 'br' ? createBrotliCompress(BROTLI) : createGzip())
+
+/** Static files are compressed once per encoding and kept, as a CDN keeps the compressed object. */
+const compressedFiles = new Map<string, Buffer>()
+function compressedFile(file: string, mtimeMs: number, encoding: Encoding): Buffer {
+  const key = `${file}\0${mtimeMs}\0${encoding}`
+  let body = compressedFiles.get(key)
+  if (!body) {
+    body = compressBuffer(readFileSync(file), encoding)
+    compressedFiles.set(key, body)
+  }
+  return body
+}
+
 export function createEdgeServer(
   options: { config?: EdgeConfig; edgeFunction?: EdgeFunction; log?: (line: string) => void; session?: Partial<Session> } = {},
 ): { server: Server; handler: RequestListener; session: Session } {
@@ -227,7 +281,7 @@ export function createEdgeServer(
   const edgeFunction = options.edgeFunction ?? loadEdgeFunction()
   const log = options.log ?? ((line) => console.log(line))
   /** Server-wide defaults. The showcase sets them, because cookies on localhost don't reach {market}.localhost iframes. */
-  const session: Session = { profile: 'none', cache: 'warm', latency: { edge: PROFILES['high-latency'].edge, origin: PROFILES['high-latency'].origin, server: PROFILES['high-latency'].server }, downloadKbps: null, ...(options.session ?? {}) }
+  const session: Session = { profile: 'none', cache: 'warm', latency: { edge: PROFILES['high-latency'].edge, origin: PROFILES['high-latency'].origin, server: PROFILES['high-latency'].server }, downloadKbps: null, compress: true, ...(options.session ?? {}) }
   const downlink = createDownlink(() => session.downloadKbps)
   // The showcase itself is the demo's page, not a checkout: its files aren't limited.
   const unlimited = { pipe: (source: Readable, res: ServerResponse) => void source.pipe(res) }
@@ -244,7 +298,9 @@ export function createEdgeServer(
     const fromCookie = cookies['x-prerender-pay-profile']
     const profileName: Session['profile'] = isProfile(fromCookie) ? fromCookie : session.profile
     const profile = latencyOf(profileName, session)
-    const network = `${profileName === 'custom' ? `custom ${profile.edge}/${profile.origin}/${profile.server} ms` : profileName}${session.downloadKbps ? `, ${session.downloadKbps} kbps` : ''}`
+    const compress = cookies['x-prerender-pay-compress'] ? cookies['x-prerender-pay-compress'] !== 'off' : session.compress
+    const encoding = compress ? negotiateEncoding(req.headers['accept-encoding']) : null
+    const network = `${profileName === 'custom' ? `custom ${profile.edge}/${profile.origin}/${profile.server} ms` : profileName}${session.downloadKbps ? `, ${session.downloadKbps} kbps` : ''}${compress ? '' : ', uncompressed'}`
     const cold = (cookies['x-prerender-pay-cache'] ?? session.cache) === 'cold'
     const fromServer = req.headers['x-prerender-pay-origin'] === 'server'
     let variant = 'edge'
@@ -277,8 +333,8 @@ export function createEdgeServer(
     // One round trip: static files from the CDN edge; for SSR, its assets from the edge and everything else from the origin.
     await sleep(profile[destinationOf(target, request.uri)])
     const link = target.prefix === '' ? unlimited : downlink
-    if (target.type === 'proxy') return proxy(req, res, target, url, link)
-    return serveStatic(req, res, target, request.uri, cold, link, () => (rewritten = `${rewritten ?? url.pathname} ⇢ SPA fallback`))
+    if (target.type === 'proxy') return proxy(req, res, target, url, link, encoding)
+    return serveStatic(req, res, target, request.uri, cold, link, encoding, () => (rewritten = `${rewritten ?? url.pathname} ⇢ SPA fallback`))
   }
   // One handler, so HTTP and HTTPS behave the same.
   return { server: createServer(handler), handler, session }
@@ -352,7 +408,7 @@ function serveApi(res: ServerResponse, url: URL, fixtures: string, link: Link): 
   link.pipe(createReadStream(file), res)
 }
 
-function serveStatic(req: IncomingMessage, res: ServerResponse, target: Target, uri: string, cold: boolean, link: Link, onFallback: () => void): void {
+function serveStatic(req: IncomingMessage, res: ServerResponse, target: Target, uri: string, cold: boolean, link: Link, accepted: Encoding | null, onFallback: () => void): void {
   if (!target.root || !existsSync(target.root)) {
     return send(res, 404, 'text/plain; charset=utf-8', `${target.prefix || 'root'} is not built yet (${target.root}). Run its build first.\n`)
   }
@@ -372,29 +428,51 @@ function serveStatic(req: IncomingMessage, res: ServerResponse, target: Target, 
   }
   const stats = statSync(file)
   const ext = extname(file)
-  const etag = `"${stats.size.toString(16)}-${Math.floor(stats.mtimeMs).toString(16)}"`
+  const type = MIME[ext] ?? 'application/octet-stream'
+  const compressible = COMPRESSIBLE.test(type) && inCompressRange(stats.size)
+  const encoding = compressible ? accepted : null
+  // One ETag per representation: the compressed bytes aren't the file's bytes.
+  const etag = `"${stats.size.toString(16)}-${Math.floor(stats.mtimeMs).toString(16)}${encoding ? `-${encoding}` : ''}"`
   const hashed = /[-.][A-Za-z0-9_-]{8,}\.(js|css|woff2?)$/.test(file)
   const headers: OutgoingHttpHeaders = {
-    'content-type': MIME[ext] ?? 'application/octet-stream',
+    'content-type': type,
     'cache-control': cold ? 'no-store' : hashed ? 'public, max-age=31536000, immutable' : 'no-cache',
     'timing-allow-origin': '*',
   }
+  if (compressible) headers.vary = 'accept-encoding'
+  if (encoding) headers['content-encoding'] = encoding
   if (!cold) headers.etag = etag
   if (!cold && req.headers['if-none-match'] === etag) {
     res.writeHead(304, headers)
     res.end()
     return
   }
-  headers['content-length'] = stats.size
+  const body = encoding ? compressedFile(file, stats.mtimeMs, encoding) : null
+  headers['content-length'] = body ? body.length : stats.size
   res.writeHead(200, headers)
   if (req.method === 'HEAD') {
     res.end()
     return
   }
-  link.pipe(createReadStream(file), res)
+  link.pipe(body ? Readable.from([body]) : createReadStream(file), res)
 }
 
-function proxy(req: IncomingMessage, res: ServerResponse, target: Target, url: URL, link: Link): void {
+/** Whether to compress a proxied response, as CloudFront would: compressible, not encoded already, with a Content-Length in range. */
+export function shouldCompressUpstream(headers: IncomingMessage['headers'], method: string | undefined, status: number): boolean {
+  if (method === 'HEAD' || status === 204 || status === 304) return false
+  if (headers['content-encoding']) return false
+  if (!COMPRESSIBLE.test(String(headers['content-type'] ?? ''))) return false
+  const length = Number(headers['content-length'])
+  return Number.isInteger(length) && inCompressRange(length)
+}
+
+const withoutAcceptEncoding = (headers: IncomingMessage['headers'], drop: boolean): IncomingMessage['headers'] => {
+  if (!drop) return headers
+  const { 'accept-encoding': _dropped, ...rest } = headers
+  return rest
+}
+
+function proxy(req: IncomingMessage, res: ServerResponse, target: Target, url: URL, link: Link, encoding: Encoding | null): void {
   const upstream = new URL(target.target ?? '')
   const forward = httpRequest(
     {
@@ -402,10 +480,19 @@ function proxy(req: IncomingMessage, res: ServerResponse, target: Target, url: U
       port: upstream.port,
       method: req.method,
       path: url.pathname + url.search,
-      headers: { ...req.headers, 'x-forwarded-host': req.headers.host ?? '', 'x-forwarded-proto': (req.socket as TLSSocket).encrypted ? 'https' : 'http' },
+      // With compression off, the origin isn't asked to compress either, so "off" means uncompressed everywhere.
+      headers: { ...withoutAcceptEncoding(req.headers, encoding === null), 'x-forwarded-host': req.headers.host ?? '', 'x-forwarded-proto': (req.socket as TLSSocket).encrypted ? 'https' : 'http' },
     },
     (upstreamRes) => {
-      res.writeHead(upstreamRes.statusCode ?? 502, { ...upstreamRes.headers, 'timing-allow-origin': '*' })
+      const status = upstreamRes.statusCode ?? 502
+      // A server that compresses keeps its own encoding; an uncompressed reply with a length is compressed here, as the CDN would.
+      if (encoding && shouldCompressUpstream(upstreamRes.headers, req.method, status)) {
+        const { 'content-length': _length, ...headers } = upstreamRes.headers
+        res.writeHead(status, { ...headers, 'content-encoding': encoding, vary: 'accept-encoding', 'timing-allow-origin': '*' })
+        link.pipe(upstreamRes.pipe(compressStream(encoding)), res)
+        return
+      }
+      res.writeHead(status, { ...upstreamRes.headers, 'timing-allow-origin': '*' })
       link.pipe(upstreamRes, res)
     },
   )
