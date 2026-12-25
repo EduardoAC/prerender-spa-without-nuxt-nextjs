@@ -168,14 +168,15 @@ Every Node script in the repo is TypeScript that Node 24 runs directly (type str
 | [`PLAN.md`](PLAN.md) | The contracts between projects, the milestones and their acceptance criteria |
 | [`docs/REPO-SETTINGS.md`](docs/REPO-SETTINGS.md) | GitHub repository settings (description, website, topics) |
 | Each project's README | How that variant works, how to run it on its own, and how it compares |
+| [Add SSG to your own Vue SPA](projects/vue-ssg#add-ssg-to-your-own-vue-spa-step-by-step), [… React SPA](projects/react-ssg#add-ssg-to-your-own-react-spa-step-by-step) | Step by step, from the first measurement to the second: what fits, the build, the stand-ins, the client upgrade, the edge, the handoff tests |
 
 ## FAQ
 
 **Can I use SSG without Nuxt?**
-Yes. [`vue-ssg`](projects/vue-ssg) wraps an unchanged Vue 3 + Vite SPA with [vite-ssg](https://github.com/antfu-collective/vite-ssg). It uses a second Vite config, routes generated from the markets config, stand-ins for what only the runtime knows, and a client upgrade before the live mount. The SPA's source isn't touched.
+Yes. [`vue-ssg`](projects/vue-ssg) wraps an unchanged Vue 3 + Vite SPA with [vite-ssg](https://github.com/antfu-collective/vite-ssg). It uses a second Vite config, routes generated from the markets config, stand-ins for what only the runtime knows, and a client upgrade before the live mount. The SPA's source isn't touched. To do the same to yours, follow [the step-by-step guide](projects/vue-ssg#add-ssg-to-your-own-vue-spa-step-by-step).
 
 **Can I prerender a React SPA without Next.js?**
-Yes, and you don't need a framework for it. [`react-ssg`](projects/react-ssg) does it with [a 69-line script](projects/react-ssg/scripts/prerender.ts): a Vite client build, a Vite SSR build, and `renderToString` per page into the client's `index.html`. In the browser, `createRoot` replaces the prerendered DOM after the client upgrade, so there are no hydration mismatches.
+Yes, and you don't need a framework for it. [`react-ssg`](projects/react-ssg) does it with [a 69-line script](projects/react-ssg/scripts/prerender.ts): a Vite client build, a Vite SSR build, and `renderToString` per page into the client's `index.html`. In the browser, `createRoot` replaces the prerendered DOM after the client upgrade, so there are no hydration mismatches. [The step-by-step guide](projects/react-ssg#add-ssg-to-your-own-react-spa-step-by-step) walks through doing it to yours.
 
 **SSG vs SSR: what does each cost?**
 - **SSG:** you pay at build time (N pages, build minutes, invalidation) and in engineering (stand-ins, stubs, eager imports, a handoff with its own bugs). It runs on the CDN you already have.

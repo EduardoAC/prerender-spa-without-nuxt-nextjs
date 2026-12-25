@@ -91,6 +91,28 @@ The upgrade reuses the SPA's own steps (`handshakeStep`, `liveDataStep`, `initSt
 - **Build time and pages.** Every market × locale × journey is a file, and adding a market adds pages to every build.
 - **Two worlds to keep consistent.** The stand-ins, stubs and upgrade order are code you own and test.
 
+## Add SSG to your own Vue SPA, step by step
+
+The order matters: measure first, change the build second, the browser third, and measure again. Each step names the file here that does it, so you can copy the pattern rather than the code.
+
+1. **Check that it fits.** List what the first screen needs and sort it into two piles: what you can know at build time for a page (market, locale, journey, translations, the methods a market offers) and what only the session knows (the customer, their saved details, live eligibility). If most of the first screen is in the first pile, SSG will move LCP. If it isn't, it won't, and SSR or a smaller SPA is the better spend.
+2. **Measure the SPA as it is.** Mark the start-up chain with `performance.mark('prerender-pay:{stage}')` (see [`src/spa/startup/chain.ts`](src/spa/startup/chain.ts)) and report LCP and Ready the same way in every entry ([`src/spa/contract/metrics.ts`](src/spa/contract/metrics.ts)). You'll compare against this baseline, so record it under the conditions your customers have: a far origin, a slow CPU.
+3. **Add a second entry, and leave the SPA alone.** A separate config ([`vite.ssg.config.ts`](vite.ssg.config.ts)) and entry ([`src/ssg/main.ts`](src/ssg/main.ts)) wrap the SPA's `src/` without editing it. `includedRoutes` lists one route per page you want as a file. Here they come from `markets.json`, so a new market is a new set of pages.
+4. **Make the imports renderable on Node.** Import eagerly whatever must be in the HTML ([`eager-methods.ts`](src/ssg/eager-methods.ts)), because a build-time render doesn't wait for lazy chunks. Swap any SDK that touches `window` at import time for a no-op in the server build only ([`client-only-stubs.ts`](scripts/client-only-stubs.ts)).
+5. **Fill the stores honestly.** Give the build what it can know and nothing more ([`stand-ins.ts`](src/ssg/stand-ins.ts)). Leave session data `undefined`, and design the states the page shows without it. A withdrawal page must never say "no saved bank account" to every customer. Guard side effects (monitoring, metrics, analytics) with `!import.meta.env.SSR`, so the build never counts as a visit.
+6. **Bake in the translations.** A new vue-i18n instance per page, from the SPA's own locale file, before it renders. Set `<html lang>` per page (`onPageRendered`).
+7. **Write the client upgrade.** In the browser, before anything mounts ([`upgrade.ts`](src/ssg/upgrade.ts)): monitoring first, restore the state, re-derive the context from the URL, the handshake, the live calls, the URL settings re-applied over the host's, then mount. Fire Ready once, from the live mount. Reuse the SPA's own steps; change their order, not their code.
+8. **Serve the files without changing the URL.** At the edge, rewrite a known host + path + locale to its prerendered file, and send everything else to the SPA ([`src/edge/cloudfront-function.js`](src/edge/cloudfront-function.js)). The SPA stays deployed next to the pages, as the fallback.
+9. **Test the handoff bugs.** The four in the table above are the ones a client upgrade invites. Write a test for each before you ship.
+10. **Measure again, with the same settings, and compare.** Expect LCP to move to about the first response, and Ready to stay where it was. If Ready got worse, look at the start-up chain: the wrapper's extra JavaScript and the upgrade are the usual suspects.
+
+**To measure your own app with this repo's tooling**, the contract is small: the `prerender-pay:{stage}` marks, and the collector in [`src/spa/contract/metrics.ts`](src/spa/contract/metrics.ts), whose `markReady()` you call when the form is usable. It posts the numbers to the host, or leaves them in `window.__prerenderPayMessages` when there's none. Then:
+- put your build behind the [edge](../edge): a static target in `edge.config.json`, and its prefix in the edge function's `SPA_PREFIXES`, or in `SSG_PREFIXES` if the build has prerendered pages;
+- answer the URL shape `measure` loads, `{market}.localhost:8080/{prefix}/v1.2.0/{journey}?locale=…`;
+- add the prefix to `VARIANT_IDS` in [`measure-report.ts`](../showcase/scripts/measure-report.ts).
+
+`pnpm run measure --variants your-app` and `pnpm run compare` then work on it as on the six here.
+
 ## Run it
 
 ```bash
