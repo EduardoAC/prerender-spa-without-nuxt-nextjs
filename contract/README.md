@@ -8,9 +8,11 @@ The canonical copy of everything the projects share. Each project keeps its **ow
 | `translations/{locale}.json` | Copy for the checkout, one file per locale, read by vue-i18n and i18next ([rules](#translation-files)) | `src/translations/` of the SPAs (so the SSG wrappers) and Next.js, `i18n/locales/` of Nuxt, and the showcase's parity check |
 | `fixtures/player/{market}.json` | The demo player: name, balance, currency, saved bank account (or `null`) | `fixtures/` of the edge, variants and infra |
 | `fixtures/eligibility/{market}-{journey}.json` | Which methods the player may use, with limits | as above |
+| `fixtures/flags.json`, `fixtures/config/{market}.json` | The remote feature flags and config that the opt-in `?startup=serial` and `?startup=fixed` scenarios fetch (see `startup.ts`) | `fixtures/` of the edge and of every project with a mock API |
 | `page-model.ts` | Host + query → `{ market, locale, journey, version }`: normalise → split → validate → canonical path and file | every app |
 | `handshake.ts` | The host handshake over `postMessage` | every app |
 | `metrics.ts` | The Ready signal and the metrics collector | every app |
+| `startup.ts` | The opt-in start-up scenarios (`?startup=serial` or `fixed`): the calls they add and the server waits the edge applies | the SPAs (so the SSG wrappers), the edge and the showcase |
 | `edge/cloudfront-function.js` | The CloudFront Function (viewer request) that maps a request to its prerendered file | edge, SSG projects, infra |
 | `links.json` | Every link back to the author, with pending pages and their fallbacks | every project |
 

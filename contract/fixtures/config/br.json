@@ -1,0 +1,1 @@
+{ "market": "br", "requestTimeoutMs": 10000, "retries": 2, "supportPath": "/help" }

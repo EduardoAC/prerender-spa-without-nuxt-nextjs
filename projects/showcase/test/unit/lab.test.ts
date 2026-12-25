@@ -8,12 +8,14 @@ const page = { market: 'pl', locale: 'pl-PL', journey: 'deposit' }
 describe('the lab only does what the showcase needs', () => {
   test('a valid request keeps the page, the CPU rate and the edge session', () => {
     const request = parseLabRequest({ variant: 'vue-ssg', page, cpu: 4, session: { profile: 'custom', cache: 'cold', latency: { edge: 0, origin: 300, server: 5 }, downloadKbps: 1600 } }, markets)
-    expect(request).toEqual({ variant: 'vue-ssg', page, cpu: 4, session: { profile: 'custom', cache: 'cold', latency: { edge: 0, origin: 300, server: 5 }, downloadKbps: 1600 } })
+    expect(request).toEqual({ variant: 'vue-ssg', page, startup: 'default', cpu: 4, session: { profile: 'custom', cache: 'cold', latency: { edge: 0, origin: 300, server: 5 }, downloadKbps: 1600 } })
     expect(parseLabRequest({ variant: 'react-ssr', page }, markets)).toMatchObject({ cpu: 1, session: { profile: 'none', cache: 'cold' } })
   })
 
   test('nothing outside the known variants, pages and CPU rates', () => {
     expect(() => parseLabRequest({ variant: 'https://example.com', page }, markets)).toThrow(/variant must be one of/)
+    expect(() => parseLabRequest({ variant: 'vue-spa', page, startup: '&x=1' }, markets)).toThrow(/startup must be one of/)
+    expect(parseLabRequest({ variant: 'vue-spa', page, startup: 'serial' }, markets).startup).toBe('serial')
     expect(() => parseLabRequest({ variant: 'vue-spa', page: { ...page, market: 'xx' } }, markets)).toThrow(/unknown market/)
     expect(() => parseLabRequest({ variant: 'vue-spa', page: { ...page, locale: 'ro-RO' } }, markets)).toThrow(/unknown locale/)
     expect(() => parseLabRequest({ variant: 'vue-spa', page: { ...page, journey: 'refund' } }, markets)).toThrow(/unknown journey/)

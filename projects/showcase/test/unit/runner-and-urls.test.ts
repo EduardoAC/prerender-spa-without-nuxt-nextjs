@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { strategyCosts } from '../../src/lib/costs'
-import { runPlan, withTimeout } from '../../src/lib/runner'
+import { runPlan, scenarioFor, withTimeout } from '../../src/lib/runner'
 import { summarise } from '../../src/lib/stats'
 import { checkoutUrl, localesFor, VARIANTS } from '../../src/lib/variants'
 
@@ -24,6 +24,11 @@ describe('checkout URLs, shaped like production', () => {
     const edge = new URL('http://localhost:8080')
     const page = { market: 'ro', locale: 'ro-RO', journey: 'withdrawal' as const }
     expect(new URL(checkoutUrl(edge, 'react-ssg', page, 'r', 'spa')).searchParams.get('entry')).toBe('spa')
+    // The opt-in start-up scenario is a query parameter; the default chain adds none.
+    expect(new URL(checkoutUrl(edge, 'vue-spa', page, 'r', 'ssg', 'serial')).searchParams.get('startup')).toBe('serial')
+    expect(new URL(checkoutUrl(edge, 'vue-spa', page, 'r')).searchParams.has('startup')).toBe(false)
+    expect(scenarioFor('vue-ssr', 'serial')).toBe('default')
+    expect(scenarioFor('react-ssg', 'fixed')).toBe('fixed')
     expect(new URL(checkoutUrl(edge, 'react-spa', page, 'r', 'spa')).searchParams.has('entry')).toBe(false)
     expect(new URL(checkoutUrl(edge, 'react-ssg', page, 'r')).searchParams.has('entry')).toBe(false)
   })

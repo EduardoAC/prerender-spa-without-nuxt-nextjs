@@ -20,6 +20,18 @@ It's the same chain as the [Vue SPA](../vue-spa#what-it-demonstrates), step for 
 
 Each stage leaves a `performance.mark('prerender-pay:…')`.
 
+### Opt-in start-up scenarios: the chain before and after shortening it
+
+The same opt-in scenarios as the [Vue SPA](../vue-spa#opt-in-start-up-scenarios-the-chain-before-and-after-shortening-it). The default chain is already short: local flags, no remote config, one parallel group. To see what a longer chain costs, and what shortening it moves, add `?startup=` to the page URL (or pick **Start-up chain** in the [showcase](../showcase)). Same build, same features, same data ([`contract/startup.ts`](src/contract/startup.ts), [`remoteSetupStep`](src/startup/chain.ts)):
+
+| `?startup=` | After the handshake | What it shows |
+|---|---|---|
+| *(none)* | the parallel group | The chain as shipped |
+| `serial` | **await** remote flags (`/api/flags`), then **await** remote config (`/api/{market}/config`), then the parallel group | Each awaited call pays a round trip to the origin plus its server's wait (120 ms for flags, 20 ms for config, assumed and applied by the edge), one after the other |
+| `fixed` | local flags at once, the remote flags refreshed in the background, and the config request **inside** the parallel group | The same calls, shortened: two fixes, each moving Ready only |
+
+In `fixed`, the late flags answer is never applied to a form the customer may be filling in, and the session calls still wait for the handshake, because the session comes from the host's settings. The stage marks `flags:start`, `flags:end`, `config:start`, `config:end` and `flags:refreshed` show each step. Browser tests check the request order of both scenarios.
+
 **Why not `React.lazy`?** A `React.lazy` form suspends, and React 19 throttles the reveal of a suspended boundary by about 300 ms. In the showcase that showed up as a React-only delay before Ready of about 300 ms. The method chunks here render nothing until they arrive, then the form, which is what the Vue SPA's `defineAsyncComponent` does. The comparison measures the rendering strategy, not this one framework detail.
 
 ### State in three honest phases, without a library

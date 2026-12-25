@@ -9,7 +9,9 @@
 // - Runs the real CloudFront Function file (src/cloudfront-function.js) on
 //   every request, exactly as the viewer-request trigger does in AWS.
 // - Serves static targets (a prefix → a dist folder) and proxies SSR targets.
-// - Serves the mock API from fixtures/.
+// - Serves the mock API from fixtures/, with the remote flags and config the
+//   opt-in start-up scenarios fetch (`?startup=serial|fixed`), each after its
+//   server's own wait (src/contract/startup.ts).
 // - Adds latency per network profile (none, low-latency, high-latency) and per
 //   destination: the CDN edge (static files, SSR assets), the origin (the API
 //   and SSR documents), or the SSR server's own calls to the API. Selected by
@@ -29,6 +31,7 @@ import type { TLSSocket } from 'node:tls'
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
+import { SERVER_WAIT_MS } from './contract/startup.ts'
 
 /** One CloudFront viewer-request event, as much of it as the function reads. */
 export interface EdgeEvent {
@@ -256,6 +259,8 @@ export function createEdgeServer(
       variant = 'api'
       // One round trip: to the origin from the browser, or within the region from an SSR server.
       await sleep(profile[fromServer ? 'server' : 'origin'])
+      // The flags and config services take their own time to answer, on top of the round trip.
+      await sleep(serverWaitOf(url.pathname))
       return serveApi(res, url, config.fixtures, fromServer ? unlimited : downlink)
     }
 
@@ -317,12 +322,24 @@ function handleControl(req: IncomingMessage, res: ServerResponse, url: URL, sess
 
 type Link = { pipe(source: Readable, res: ServerResponse): void }
 
+const CONFIG_PATH = /^\/api\/([a-z]+)\/config$/
+
+/** The server's own wait before it answers: the flags and config services only. */
+export function serverWaitOf(pathname: string): number {
+  if (pathname === '/api/flags') return SERVER_WAIT_MS.flags
+  if (CONFIG_PATH.test(pathname)) return SERVER_WAIT_MS.config
+  return 0
+}
+
 function serveApi(res: ServerResponse, url: URL, fixtures: string, link: Link): void {
   const player = /^\/api\/([a-z]+)\/player$/.exec(url.pathname)
   const eligibility = /^\/api\/([a-z]+)\/eligibility$/.exec(url.pathname)
+  const config = CONFIG_PATH.exec(url.pathname)
   let file: string | null = null
   if (player) file = join(fixtures, 'player', `${player[1]}.json`)
   else if (eligibility) file = join(fixtures, 'eligibility', `${eligibility[1]}-${url.searchParams.get('journey') ?? 'deposit'}.json`)
+  else if (config) file = join(fixtures, 'config', `${config[1]}.json`)
+  else if (url.pathname === '/api/flags') file = join(fixtures, 'flags.json')
   if (!file || !existsSync(file)) return sendJson(res, 404, { error: 'not found' })
   res.writeHead(200, {
     'content-type': MIME['.json'],

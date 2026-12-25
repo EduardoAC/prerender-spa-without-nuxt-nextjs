@@ -32,6 +32,15 @@
       ]
     },
     {
+      "source": "contract/startup.ts",
+      "copies": [
+        "projects/vue-spa/src/contract/startup.ts",
+        "projects/react-spa/src/contract/startup.ts",
+        "projects/edge/src/contract/startup.ts",
+        "projects/showcase/src/contract/startup.ts"
+      ]
+    },
+    {
       "source": "contract/fixtures/markets.json",
       "copies": [
         "projects/vue-spa/src/contract/markets.json",
@@ -90,6 +99,28 @@
         "projects/react-ssg/fixtures/eligibility",
         "projects/react-ssr/fixtures/eligibility",
         "projects/infra/fixtures/eligibility"
+      ]
+    },
+    {
+      "source": "contract/fixtures/flags.json",
+      "copies": [
+        "projects/edge/fixtures/flags.json",
+        "projects/vue-spa/fixtures/flags.json",
+        "projects/vue-ssg/fixtures/flags.json",
+        "projects/react-spa/fixtures/flags.json",
+        "projects/react-ssg/fixtures/flags.json",
+        "projects/react-ssr/fixtures/flags.json"
+      ]
+    },
+    {
+      "source": "contract/fixtures/config",
+      "copies": [
+        "projects/edge/fixtures/config",
+        "projects/vue-spa/fixtures/config",
+        "projects/vue-ssg/fixtures/config",
+        "projects/react-spa/fixtures/config",
+        "projects/react-ssg/fixtures/config",
+        "projects/react-ssr/fixtures/config"
       ]
     },
     {

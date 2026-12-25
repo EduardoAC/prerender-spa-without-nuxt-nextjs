@@ -5,10 +5,14 @@ import type { EdgeSession } from '@/lib/edge'
 import { CPU_RATES, filmstrip, LAB_ORIGIN, type LabHealth, type LabRun, labHealth, labRun, slotState } from '@/lib/lab'
 import { variantById } from '@/lib/variants'
 import { Choice } from './Choice'
+import type { StartupScenario } from '@/contract/startup'
+import { scenarioFor } from '@/lib/runner'
 
 export interface LabPanelProps {
   variants: string[]
   page: { market: string; locale: string; journey: string }
+  /** The opt-in start-up scenario, as in the controls above. */
+  startup: StartupScenario
   /** The latency, bandwidth and cache the controls above describe; null while they're invalid. */
   session: EdgeSession | null
   /** The in-browser run and the lab share the edge session, so they don't run at once. */
@@ -22,7 +26,7 @@ const Frame = styled('img')
 const ms = (value: number | null | undefined) => (value === null || value === undefined ? '—' : `${Math.round(value)} ms`)
 
 /** Runs the selected variants in the lab's Chromium, with the CPU slowed down, and shows a filmstrip of each. */
-export function LabPanel({ variants, page, session, blocked, onRunning }: LabPanelProps) {
+export function LabPanel({ variants, page, startup, session, blocked, onRunning }: LabPanelProps) {
   const [health, setHealth] = useState<LabHealth | null | 'checking'>('checking')
   const [cpu, setCpu] = useState<(typeof CPU_RATES)[number]>('4')
   const [step, setStep] = useState<(typeof STEPS)[number]>('250')
@@ -44,7 +48,7 @@ export function LabPanel({ variants, page, session, blocked, onRunning }: LabPan
     try {
       for (const variant of variants) {
         setCurrent(variant)
-        const result = await labRun({ variant, page, cpu: Number(cpu), session })
+        const result = await labRun({ variant, page, startup: scenarioFor(variant, startup), cpu: Number(cpu), session })
         setRuns((done) => [...done, result])
       }
     } catch (failure) {

@@ -53,7 +53,7 @@ await fetch(new URL('/__edge/session', edge), { method: 'POST', headers: { 'cont
 const url = (variant: string, page: PageRef, run: string): string => {
   const target = new URL(`/${variant}/v${VERSION}/${page.journey}`, edge)
   target.hostname = `${page.market}.${edge.hostname}`
-  target.search = new URLSearchParams({ locale: page.locale, run }).toString()
+  target.search = new URLSearchParams({ locale: page.locale, run, ...(options.startup === 'default' ? {} : { startup: options.startup }) }).toString()
   return target.toString()
 }
 
@@ -119,7 +119,7 @@ const pageSummaries = pages.map((page) => {
   return { page, byVariant: Object.fromEntries(variants.map((variant) => [variant, summarise(variant, own)])) }
 })
 const date = new Date().toISOString().slice(0, 16).replace(':', '')
-const settings = { date, runs: options.runs, cpu: options.cpu, network: options.network, profile: options.profile, cache: options.cache, pages, variants, durationMs: Date.now() - started }
+const settings = { date, runs: options.runs, cpu: options.cpu, network: options.network, profile: options.profile, cache: options.cache, startup: options.startup, pages, variants, durationMs: Date.now() - started }
 const environment = { chromium: chromiumVersion, node: process.versions.node, platform: `${process.platform}-${process.arch}` }
 const out = options.out ?? join(here, '..', 'results')
 mkdirSync(out, { recursive: true })

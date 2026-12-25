@@ -21,6 +21,7 @@ This is a React + Park UI host app. It embeds the same checkout built six ways (
   - Each frame shows its **first byte** once measured, so you can see a server-rendered document pay the origin's round trip.
   - **Your device** shows the CPU cores and memory the browser reports. A page can't slow your CPU or limit its memory, so in-browser runs use your device as it is. Cold mode makes the edge answer with `Cache-Control: no-store`. Files the browser cached during earlier warm runs can still come from its memory cache; for strictly cold numbers, use `pnpm run measure`, which starts a fresh browser context for every run.
 - **The host's per-market flag.** In production the host chooses the entry per market. The "SSG entry" control is that flag: "SPA fallback" adds `?entry=spa`, the edge serves the SSG project's SPA entry, and its runs get their own row ("· SPA entry"). The SPA is always deployed next to the prerendered pages, as the fallback.
+- **The start-up chain.** "Start-up chain" adds `?startup=serial` or `?startup=fixed` to the SPA and SSG frames: the chain with remote flags and config awaited one after the other, or the same calls shortened ([contract](src/contract/startup.ts), [Vue SPA](../vue-spa#opt-in-start-up-scenarios-the-chain-before-and-after-shortening-it)). Each scenario gets its own row ("· serial chain"). The SSR variants ignore it. The lab uses the same choice.
 - **Presentation mode** (the third tab) shows two variants side by side in large type, with only LCP and Ready. It's made for a projector: the SPA against its SSG wrapper on the high-latency profile.
 - **Build facts** come from each variant's `/{variant}/build-report.json`.
 - **Export** the raw runs as CSV (one row per run) or JSON (runs, summaries and build reports).
@@ -75,6 +76,7 @@ pnpm run measure --help
 | `--cpu` | 4 | CPU slowdown (1 = none) |
 | `--network` | `slow-4g-bandwidth` | Browser-side throttling: `slow-4g-bandwidth` (1.6 Mbps down, no added latency), `none`, `fast-4g`, or `slow-4g` (Lighthouse's mobile figures: 150 ms RTT, 1.6 Mbps down). The last two add the same latency to every request, so pair them with `--profile none`. |
 | `--profile` | `high-latency` | The edge's latency per destination: ~20 ms to the CDN edge, ~100 ms to the origin (`low-latency`: 10 and 20 ms; `none`). It's what lets a prerendered page and a server-rendered one pay different round trips. |
+| `--startup` | `default` | The checkouts' start-up chain: `serial` (remote flags, then config, awaited) or `fixed` (the same calls, shortened). The SSR variants ignore it. `pnpm run compare` names it as the change between two runs. |
 | `--cache` | `cold` | `cold`: a fresh context per run. `warm`: one context per page, primed by a load that isn't recorded. |
 | `--pages` | `markets` | `markets` (one deposit page each), `all`, or a list like `pl/pl-PL/deposit,br/pt-BR/withdrawal` |
 | `--variants` | all six | A comma-separated list |

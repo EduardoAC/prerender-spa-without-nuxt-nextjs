@@ -9,6 +9,7 @@ import { type FrameState, VariantFrame } from '@/components/showcase/VariantFram
 import { Alert, Button, Card, Heading, Tabs, Text } from '@/components/ui'
 import type { Journey } from '@/contract/page-model'
 import type { MetricsMessage } from '@/contract/metrics'
+import type { StartupScenario } from '@/contract/startup'
 import { strategyCosts } from '@/lib/costs'
 import { LabPanel } from '@/components/showcase/LabPanel'
 import { NetworkControls } from '@/components/showcase/NetworkControls'
@@ -16,7 +17,7 @@ import { type BuildReport, edgeOrigin, getBuildReport, getProfiles, type Profile
 import { edgeSession, latencyFor, networkLabel, parseLatency } from '@/lib/network'
 import { createHost } from '@/lib/host'
 import { link } from '@/lib/links'
-import { runPlan, withTimeout } from '@/lib/runner'
+import { runPlan, scenarioFor, withTimeout } from '@/lib/runner'
 import { resultKey, type RunResult, summarise, toCsv } from '@/lib/stats'
 import { checkoutUrl, type Framework, localesFor, MARKETS, type Strategy, VARIANTS, variantById } from '@/lib/variants'
 
@@ -53,6 +54,7 @@ export function App() {
   const [cache, setCache] = useState<'warm' | 'cold'>('warm')
   const [runs, setRuns] = useState('1')
   const [hostDelay, setHostDelay] = useState('0')
+  const [startup, setStartup] = useState<StartupScenario>('default')
   const [view, setView] = useState<'grid' | 'single' | 'present'>('grid')
   const [focus, setFocus] = useState('vue-ssg')
   const [pair, setPair] = useState<[string, string]>(['vue-spa', 'vue-ssg'])
@@ -99,13 +101,13 @@ export function App() {
       // Chrome doesn't render off-screen cross-origin frames (and a hidden tab
       // doesn't paint at all), so the frame being measured is brought into view.
       frame.scrollIntoView({ block: 'center' })
-      frame.src = checkoutUrl(edge, variant, { market, locale, journey }, runId, entry)
+      frame.src = checkoutUrl(edge, variant, { market, locale, journey }, runId, entry, scenarioFor(variant, startup))
       return withTimeout(metrics, TIMEOUT_MS).then((message) => {
         if (!message) setFrames((current) => ({ ...current, [variant]: { ...current[variant], status: 'timeout' } }))
         return message
       })
     },
-    [host, market, locale, journey, entry, setFrame],
+    [host, market, locale, journey, entry, startup, setFrame],
   )
 
   const run = useCallback(async () => {
@@ -117,14 +119,14 @@ export function App() {
     try {
       await setEdgeSession(edge, edgeSession(profile, cache, latency, bandwidth))
       const network = networkLabel(profile, latency, bandwidth)
-      await runPlan({ variants: active, runs: Number(runs), profile: network, cache, hostDelayMs: Number(hostDelay), entry }, load, (result) => setResults((current) => [...current, result]))
+      await runPlan({ variants: active, runs: Number(runs), profile: network, cache, hostDelayMs: Number(hostDelay), entry, startup }, load, (result) => setResults((current) => [...current, result]))
     } catch (failure) {
       setProblem(failure instanceof Error ? failure.message : String(failure))
     } finally {
       document.removeEventListener('visibilitychange', onVisibility)
       setRunning(false)
     }
-  }, [active, runs, profile, cache, hostDelay, load, latency, bandwidth])
+  }, [active, runs, profile, cache, hostDelay, startup, load, latency, bandwidth])
 
   const summaries = useMemo(() => [...new Set(results.map(resultKey))].map((key) => summarise(key, results)), [results])
   const summaryById = useMemo(() => Object.fromEntries(summaries.map((s) => [s.variant, s])), [summaries])
@@ -233,6 +235,16 @@ export function App() {
                 disabled={running}
               />
               <Choice label="Cache" value={cache} onChange={(value) => setCache(value as 'warm' | 'cold')} items={[{ value: 'warm', label: 'Warm' }, { value: 'cold', label: 'Cold (no-store)' }]} />
+              <Choice
+                label="Start-up chain"
+                value={startup}
+                onChange={(value) => setStartup(value as StartupScenario)}
+                items={[
+                  { value: 'default', label: 'As shipped' },
+                  { value: 'serial', label: 'Serial: remote flags, then config' },
+                  { value: 'fixed', label: 'Fixed: local flags, config in parallel' },
+                ]}
+              />
               <Choice label="Host reply" value={hostDelay} onChange={setHostDelay} items={['0', '300', '1000', '3000'].map((value) => ({ value, label: `${value} ms` }))} />
               <Choice label="Runs" value={runs} onChange={setRuns} items={['1', '5', '10'].map((value) => ({ value, label: value }))} />
               <HStack gap="2">
@@ -287,7 +299,7 @@ export function App() {
           </Tabs.Content>
         </Tabs.Root>
 
-        <LabPanel variants={active} page={{ market, locale, journey }} session={latency ? edgeSession(profile, 'cold', latency, bandwidth) : null} blocked={running} onRunning={setLabRunning} />
+        <LabPanel variants={active} page={{ market, locale, journey }} startup={startup} session={latency ? edgeSession(profile, 'cold', latency, bandwidth) : null} blocked={running} onRunning={setLabRunning} />
 
         <ResultsTables summaries={summaries} reports={reports} onExport={onExport} />
         <CostsPanel costs={costs} />

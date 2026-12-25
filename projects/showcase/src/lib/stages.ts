@@ -10,12 +10,17 @@ export const STAGES: Array<{ stage: string; label: string }> = [
   { stage: 'upgrade:start', label: 'Client upgrade starts (SSG)' },
   { stage: 'handshake:start', label: 'Host handshake sent' },
   { stage: 'handshake:end', label: 'Host settings received' },
+  { stage: 'flags:start', label: 'Remote flags requested (serial chain)' },
+  { stage: 'flags:end', label: 'Remote flags received (serial chain)' },
+  { stage: 'config:start', label: 'Remote config requested (serial chain)' },
+  { stage: 'config:end', label: 'Remote config received (serial chain)' },
   { stage: 'live-data:start', label: 'Live calls start (session, eligibility, translations)' },
   { stage: 'live-data:end', label: 'Live calls done' },
   { stage: 'i18n', label: 'Translations installed (Vue SPA)' },
   { stage: 'payments:resolved', label: 'Payment methods resolved' },
   { stage: 'upgrade:end', label: 'Client upgrade done (SSG)' },
   { stage: 'hydrated', label: 'Hydrated (SSR)' },
+  { stage: 'flags:refreshed', label: 'Remote flags arrived in the background (fixed chain)' },
   { stage: 'ready', label: 'Ready: the form is usable' },
 ]
 

@@ -65,7 +65,7 @@ So the prerendered form stays on screen during the whole upgrade, and the first 
 3. **Runtime context, re-derived from the URL**, not the restored build state.
 4. **The real logger and host adapter.** Metrics start here.
 5. **Settings handshake** with the host.
-6. **Translations, player and eligibility**, one parallel group. The translations are the SPA's lazy chunk for the locale.
+6. **Translations, player and eligibility**, one parallel group. The translations are the SPA's lazy chunk for the locale. With `?startup=serial` or `fixed`, the SPA's opt-in remote flags and config run first, exactly as in the SPA, so a scenario moves Ready in both entries and leaves the prerendered paint alone.
 7. **Re-apply URL settings** (preselected method, theme, channel) over the host's settings and the restored defaults.
 8. **Payments resolution**, then a new **vue-i18n** instance from the translations the upgrade loaded, then **mount**. Ready fires **once**, when the live default method mounts.
 

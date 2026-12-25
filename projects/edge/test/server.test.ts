@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { applySession, createEdgeServer, destinationOf, LIMITS, type Session } from '../src/server.ts'
+import { SERVER_WAIT_MS } from '../src/contract/startup.ts'
+import { applySession, createEdgeServer, destinationOf, LIMITS, serverWaitOf, type Session } from '../src/server.ts'
 import type { EdgeConfig } from '../src/server.ts'
 
 const fixtures = fileURLToPath(new URL('../fixtures', import.meta.url))
@@ -135,6 +136,18 @@ test('serves the mock API from fixtures', async () => {
   assert.equal((await get('/i18n/el-GR.json')).status, 404)
   assert.equal((await get('/api/pl/player')).headers['cache-control'], 'no-store')
   assert.equal((await get('/api/xx/player')).status, 404)
+})
+
+test('the start-up scenarios\' flags and config: one origin round trip plus each server\'s own wait', async () => {
+  const flags = await get('/api/flags')
+  assert.equal(JSON.parse(flags.text)['method.card'], true)
+  assert.equal(flags.headers['cache-control'], 'no-store')
+  assert.ok(flags.ms >= SERVER_WAIT_MS.flags - 5, `flags: expected the ${SERVER_WAIT_MS.flags} ms server wait, got ${flags.ms}`)
+  const config = await get('/api/pl/config', { headers: { cookie: 'x-prerender-pay-profile=high-latency' } })
+  assert.equal(JSON.parse(config.text).market, 'pl')
+  assert.ok(config.ms >= 100 + SERVER_WAIT_MS.config - 5, `config at high latency: expected ~${100 + SERVER_WAIT_MS.config} ms, got ${config.ms}`)
+  assert.equal((await get('/api/xx/config')).status, 404)
+  assert.equal(serverWaitOf('/api/pl/player'), 0)
 })
 
 test('the network profile adds one round trip per request, by destination: CDN edge, origin or in-region', async () => {

@@ -46,6 +46,7 @@ CloudFront Functions can't read files, so the list of valid market × locale com
 - It serves the **mock API** from `fixtures/`:
   - `GET /api/{market}/player`
   - `GET /api/{market}/eligibility?journey={journey}`
+  - `GET /api/flags` and `GET /api/{market}/config`, for the checkouts' opt-in start-up scenarios (`?startup=serial|fixed`). After the round trip, each adds its server's own wait: 120 ms for flags and 20 ms for config ([`src/contract/startup.ts`](src/contract/startup.ts)). The deployed stack doesn't serve these two.
 
   It answers the API itself, before the function runs. In AWS, the function maps these routes onto static JSON files instead (`/api/pl/eligibility?journey=deposit` → `/api/pl/eligibility/deposit.json`), because S3 can't key an object by its query string. See [`infra`](../infra).
 - **Network profiles** add one simulated round trip per request, by where the request goes. A far market has a CDN edge nearby but the origin (the API and the SSR servers, in one region) far away:

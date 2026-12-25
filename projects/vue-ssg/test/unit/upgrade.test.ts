@@ -26,9 +26,13 @@ function harness(hostSettings: Record<string, unknown>) {
   const events: string[] = []
   vi.stubGlobal('fetch', async (path: string) => {
     events.push(`fetch ${path}`)
-    const file = path.includes('/player')
-      ? `fixtures/player/${path.split('/')[2]}.json`
-      : `fixtures/eligibility/${path.split('/')[2]}-${new URL(path, 'http://x').searchParams.get('journey')}.json`
+    const file = path === '/api/flags'
+      ? 'fixtures/flags.json'
+      : path.endsWith('/config')
+        ? `fixtures/config/${path.split('/')[2]}.json`
+        : path.includes('/player')
+          ? `fixtures/player/${path.split('/')[2]}.json`
+          : `fixtures/eligibility/${path.split('/')[2]}-${new URL(path, 'http://x').searchParams.get('journey')}.json`
     return { ok: true, json: async () => readJson(file) }
   })
   const adapter: HostAdapter = {
@@ -72,6 +76,13 @@ describe('client upgrade', () => {
     expect(useFoundationsStore().source).toBe('live')
     expect(useSessionStore().source).toBe('live')
     expect(useSessionStore().player?.name).toBe('Jan Nowak')
+  })
+
+  test('?startup=serial: the same remote flags and config as the SPA, after the handshake and before the live calls', async () => {
+    const { events, adapter, root } = harness({ channel: 'web', theme: 'light' })
+    await triggerClientUpgrade({ pinia: restoredPinia(), location: at('deposit', '?locale=pl-PL&startup=serial'), adapter, root, build })
+    expect(events.slice(0, 3)).toEqual(['handshake', 'fetch /api/flags', 'fetch /api/pl/config'])
+    expect(events.slice(3).sort()).toEqual(['fetch /api/pl/eligibility?journey=deposit', 'fetch /api/pl/player'])
   })
 
   test('ignored settings: URL settings win over the host and over the restored build defaults', async () => {
