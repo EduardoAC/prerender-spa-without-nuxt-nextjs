@@ -1,0 +1,18 @@
+{
+  "market": "br",
+  "journey": "deposit",
+  "methods": [
+    {
+      "id": "instant-transfer",
+      "enabled": true,
+      "min": 5,
+      "max": 5000
+    },
+    {
+      "id": "card",
+      "enabled": true,
+      "min": 10,
+      "max": 2000
+    }
+  ]
+}

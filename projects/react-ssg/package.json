@@ -1,0 +1,63 @@
+{
+  "name": "@acme-demo/react-ssg",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Add static site generation (SSG) to an existing React SPA without Next.js: a small prerender script (Vite SSR build + renderToString) for every market \u00d7 locale \u00d7 journey, then a client upgrade and createRoot that replaces the DOM.",
+  "keywords": [
+    "react",
+    "react19",
+    "ssg",
+    "static-site-generation",
+    "prerendering",
+    "without-nextjs",
+    "existing-spa",
+    "vite",
+    "renderToString",
+    "web-performance",
+    "core-web-vitals",
+    "lcp",
+    "cloudfront-functions",
+    "park-ui",
+    "ark-ui"
+  ],
+  "author": {
+    "name": "Eduardo Aparicio Cardenes",
+    "url": "https://eduardoac.dev"
+  },
+  "homepage": "https://eduardoac.dev/projects/prerender-spa-without-nuxt-nextjs",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "prepare": "panda codegen",
+    "dev": "panda codegen && vite -c vite.ssg.config.ts",
+    "dev:spa": "panda codegen && vite",
+    "build": "panda codegen && tsc --noEmit && vite build && node scripts/prerender.mjs",
+    "build:spa": "panda codegen && vite build",
+    "build:ssg": "panda codegen && node scripts/prerender.mjs",
+    "preview": "node scripts/preview.mjs",
+    "test": "vitest run --project unit --project dist",
+    "test:browser": "vitest run --project browser"
+  },
+  "dependencies": {
+    "@ark-ui/react": "5.40.3",
+    "lucide-react": "1.96.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@pandacss/dev": "1.12.3",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "@vitest/browser-playwright": "5.1.2",
+    "playwright": "1.66.1",
+    "postcss": "8.5.35",
+    "typescript": "6.0.3",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

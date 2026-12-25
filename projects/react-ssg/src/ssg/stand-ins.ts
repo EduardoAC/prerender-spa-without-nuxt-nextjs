@@ -1,0 +1,48 @@
+// Build-time stand-ins. Imported only by the server entry, so none of this
+// ships to the browser.
+//
+// At build time there is no host, no user and no network. Each state phase
+// gets an honest stand-in, marked `source: 'stand-in'`:
+//  - foundations: the runtime context from the route, translations for the locale
+//  - configuration: theme only. The host channel can't be known at build time,
+//    so it stays undefined (honest optionality) until the handshake.
+//  - session: no player (the UI shows a neutral placeholder, never an empty
+//    state) and full eligibility, so every method of the market renders.
+import type { PageModel } from '@/contract/page-model'
+import { pageModelFromCanonicalPath } from '@/contract/page-model'
+import { resolvePayments } from '@/payments/resolve'
+import type { Eligibility, Messages } from '@/services/api'
+import { STATIC_FLAGS } from '@/services/flags'
+import { MARKETS, type RuntimeContext } from '@/startup/runtime-context'
+import type { AppStore } from '@/stores/store'
+
+const translations = import.meta.glob<Messages>('../../fixtures/i18n/*.json', { eager: true, import: 'default' })
+const limits = import.meta.glob<Eligibility>('../../fixtures/eligibility/*.json', { eager: true, import: 'default' })
+
+export function buildTimeContext(page: PageModel): RuntimeContext {
+  return { variant: __ACME_VARIANT__, entry: 'ssg', version: __APP_VERSION__, page, exact: true, theme: 'light', url: {} }
+}
+
+/** Every method the market offers for the journey, enabled, with its published limits. */
+export function standInEligibility(page: Pick<PageModel, 'market' | 'journey'>): Eligibility {
+  const published = limits[`../../fixtures/eligibility/${page.market}-${page.journey}.json`]
+  if (!published) throw new Error(`No published limits for ${page.market}/${page.journey}`)
+  return { ...published, methods: published.methods.map((method) => ({ ...method, enabled: true })) }
+}
+
+export function applyStandIns(store: AppStore, routePath: string): RuntimeContext {
+  const page = pageModelFromCanonicalPath(routePath, MARKETS)
+  if (!page) throw new Error(`Not a prerender route: ${routePath}`)
+  const context = buildTimeContext(page)
+  const messages = translations[`../../fixtures/i18n/${page.locale}.json`]
+  if (!messages) throw new Error(`No translations for ${page.locale}`)
+  const eligibility = standInEligibility(page)
+
+  store.setContext(context)
+  store.setMessages(messages, 'stand-in')
+  store.setSettings({ theme: 'light' }, 'build', 'stand-in')
+  store.setSession(null, eligibility, 'stand-in')
+  const resolution = resolvePayments({ market: MARKETS.markets[page.market]!, journey: page.journey, eligibility, flags: STATIC_FLAGS })
+  store.setResolved(resolution.methods, resolution.defaultMethod)
+  return context
+}

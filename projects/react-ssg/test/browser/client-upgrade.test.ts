@@ -1,0 +1,71 @@
+import { afterEach, describe, expect, inject, test } from 'vitest'
+import { commands } from 'vitest/browser'
+import { embed, type HostRun, requestLog } from './host'
+
+declare module 'vitest/browser' {
+  interface BrowserCommands {
+    frameEval(urlPart: string, expression: string): Promise<any>
+  }
+}
+
+const port = inject('previewPort')
+const version = inject('version')
+let runs = 0
+/** Each embed gets a unique `run`, so commands can find its frame. */
+function page(market: string, query: string) {
+  const run = `ssg-${Date.now()}-${runs++}`
+  return { run, url: `http://${market}.localhost:${port}/react-ssg/index-v${version}.html?${query}&run=${run}` }
+}
+
+let host: HostRun | undefined
+afterEach(() => host?.close())
+
+describe('react-ssg in the browser (built output, through the edge function)', () => {
+  test('the prerendered form is on screen while the upgrade waits, then the live render replaces it', async () => {
+    const { run, url } = page('pl', 'locale=pl-PL&page=deposit')
+    host = embed(url, { channel: 'web', theme: 'light' }, 1500)
+    await expect.poll(() => commands.frameEval(run, `!!document.querySelector('#root[data-server-rendered] [data-testid="form-instant-transfer"]')`), { timeout: 5000 }).toBe(true)
+    await commands.frameEval(run, `window.__prerendered = document.querySelector('[data-testid="checkout"]')`)
+    const message = await host.metrics
+    expect(message.entry).toBe('ssg')
+    // No hydration: Vue's mount cleared the container and rendered it again.
+    expect(await commands.frameEval(run, `window.__prerendered.isConnected`)).toBe(false)
+    expect(await commands.frameEval(run, `!!document.querySelector('[data-testid="checkout"]')`)).toBe(true)
+    expect(await commands.frameEval(run, `document.querySelector('[data-testid="player-card"]').dataset.state`)).toBe('live')
+    // Visible long before usable: LCP is the prerendered form, Ready waits for the host.
+    expect(message.metrics.lcp).toBeLessThan(message.metrics.ready - 1000)
+  })
+
+  test('Ready fires exactly once, after the upgrade, and metrics arrive', async () => {
+    const { url } = page('br', 'locale=pt-BR&page=deposit')
+    host = embed(url)
+    const message = await host.metrics
+    await new Promise((r) => setTimeout(r, 300))
+    expect(host.messages.filter((m) => m.type === 'acme:ready')).toHaveLength(1)
+    expect(message).toMatchObject({ variant: 'react-ssg', entry: 'ssg', page: { market: 'br', locale: 'pt-BR', journey: 'deposit' } })
+    expect(message.metrics.readyFromHostStart).toBeGreaterThan(0)
+  })
+
+  test('URL settings win after the upgrade', async () => {
+    const { run, url } = page('gr', 'locale=en-GR&page=deposit&method=card&theme=dark')
+    host = embed(url, { channel: 'web', theme: 'light', preselectedMethod: 'e-wallet' })
+    await host.metrics
+    expect(await commands.frameEval(run, `document.querySelector('[data-testid="method-card"]').dataset.state`)).toBe('checked')
+    expect(await commands.frameEval(run, `!!document.querySelector('[data-testid="form-card"]')`)).toBe(true)
+    expect(await commands.frameEval(run, `document.documentElement.classList.contains('dark')`)).toBe(true)
+  })
+
+  test('every method is in the prerender entry: no method chunk is requested', async () => {
+    const before = (await requestLog(`http://localhost:${port}`)).length
+    host = embed(page('ro', 'locale=ro-RO&page=deposit').url)
+    await host.metrics
+    const log = (await requestLog(`http://localhost:${port}`)).slice(before).map((e) => e.path)
+    expect(log.some((path) => /\/react-ssg\/ssg\/assets\/index-.*\.js/.test(path))).toBe(true)
+    expect(log.filter((path) => /Form-.*\.js/.test(path))).toEqual([])
+  })
+
+  test('an unknown combination falls back to the SPA entry', async () => {
+    host = embed(page('pl', 'locale=pt-BR&page=deposit').url)
+    expect((await host.metrics).entry).toBe('spa')
+  })
+})
