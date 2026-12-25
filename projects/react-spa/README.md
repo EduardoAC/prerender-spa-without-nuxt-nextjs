@@ -1,6 +1,6 @@
 # React SPA checkout with runtime market resolution: the baseline before adding SSG
 
-This is a React 19 + Vite single-page app (SPA) that decides everything at runtime: the market from the hostname, the locale and journey from the query string, and the payment methods from an eligibility API. It runs an explicit, measurable start-up chain with `React.lazy` per payment method.
+This is a React 19 + Vite single-page app (SPA) that decides everything at runtime: the market from the hostname, the locale and journey from the query string, and the payment methods from an eligibility API. It runs an explicit, measurable start-up chain, with one lazy chunk per payment method.
 
 **When to use this:** it's the "before" picture for React. Use it to see what a client-rendered SPA serialises at start-up, and as the unchanged app that the [prerender wrapper](../react-ssg) turns into static HTML without Next.js.
 
@@ -15,10 +15,12 @@ It's the same chain as the [Vue SPA](../vue-spa#what-it-demonstrates), step for 
 | 3 | **Settings handshake** with the host over `postMessage`. It's sequential. | [`handshakeStep`](src/startup/chain.ts) |
 | 4 | **One parallel group:** player, eligibility, translations. | [`liveDataStep`](src/startup/chain.ts) |
 | 5 | **Init the state**, then **payments resolution**, then the checkout renders **hidden** under the skeleton. | [`initStoresStep`](src/startup/chain.ts), [`src/App.tsx`](src/App.tsx) |
-| 6 | **Each method is a `React.lazy` chunk**, requested only now, inside a `Suspense` boundary. | [`src/methods/lazy.ts`](src/methods/lazy.ts) |
+| 6 | **Each method is its own chunk**, requested only now. It's loaded without suspending: see below. | [`src/methods/lazy.ts`](src/methods/lazy.ts) |
 | 7 | **Ready** when the default method mounts: the skeleton goes and the form is revealed in the same commit. | [`src/App.tsx`](src/App.tsx) |
 
 Each stage leaves a `performance.mark('acme:…')`.
+
+**Why not `React.lazy`?** A `React.lazy` form suspends, and React 19 throttles the reveal of a suspended boundary by about 300 ms. In the showcase that showed up as a React-only delay before Ready of about 300 ms. The method chunks here render nothing until they arrive, then the form, which is what the Vue SPA's `defineAsyncComponent` does. The comparison measures the rendering strategy, not this one framework detail.
 
 ### State in three honest phases, without a library
 
