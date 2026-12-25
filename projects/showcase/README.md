@@ -32,6 +32,34 @@ A page can't throttle the CPU. To see a lower-end device:
 
 A hidden tab doesn't paint. FCP and LCP are then missing, and React's streamed SSR content may never be revealed. The showcase warns when the tab was hidden during a run. Some embedded browsers (for example, IDE preview panes) don't report paint timings inside iframes at all; use Chrome.
 
+## Reproducible numbers: `npm run measure`
+
+The showcase measures in your browser, as it is. For numbers you can reproduce and share, [`scripts/measure.mjs`](scripts/measure.mjs) loads every variant × page N times in Playwright Chromium:
+- it throttles the network and CPU through the Chrome DevTools Protocol (`Network.emulateNetworkConditions`, `Emulation.setCPUThrottlingRate`);
+- each cold run gets a fresh browser context, so the browser cache is really empty.
+
+It writes `results/{date}.json` (the settings, the environment, the summaries and every run) and `results/{date}.md` (a table to share). The summaries come from the same module as the showcase's table ([`src/lib/stats.ts`](src/lib/stats.ts)).
+
+```bash
+npm start                                        # at the repo root, in one terminal
+npm run measure                                  # in another: 3 cold runs, 4× CPU, slow 4G, one deposit page per market
+npm run measure -- --runs 10 --pages all         # every market × locale × journey
+npm run measure -- --cache warm --network none --cpu 1 --variants vue-spa,vue-ssg
+npm run measure -- --help
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--runs` | 3 | Measured loads per variant × page |
+| `--cpu` | 4 | CPU slowdown (1 = none) |
+| `--network` | `slow-4g` | `none`, `fast-4g`, or `slow-4g` (Lighthouse's mobile figures: 150 ms RTT, 1.6 Mbps down) |
+| `--profile` | `none` | The edge's own latency profile (`europe`, `brazil`). It adds to `--network`, so use one or the other. |
+| `--cache` | `cold` | `cold`: a fresh context per run. `warm`: one context per page, primed by a load that isn't recorded. |
+| `--pages` | `markets` | `markets` (one deposit page each), `all`, or a list like `pl/pl-PL/deposit,br/pt-BR/withdrawal` |
+| `--variants` | all six | A comma-separated list |
+
+The checkouts load top-level, with no host, so they use their default settings immediately. The handshake wait the showcase can add is left out on purpose.
+
 ## Run it
 
 From the repo root, `npm install && npm start` builds everything and serves the showcase at **http://localhost:8080**, through the edge server.

@@ -36,7 +36,8 @@
     "build": "panda codegen && tsc --noEmit && vite build",
     "preview": "vite preview --port 4180",
     "test": "vitest run --project unit --project dist",
-    "test:browser": "vitest run --project browser"
+    "test:browser": "vitest run --project browser",
+    "measure": "node scripts/measure.mjs"
   },
   "dependencies": {
     "@ark-ui/react": "5.40.3",
