@@ -10,8 +10,10 @@
 //   every request, exactly as the viewer-request trigger does in AWS.
 // - Serves static targets (a prefix → a dist folder) and proxies SSR targets.
 // - Serves the mock API from fixtures/.
-// - Adds latency per network profile (none, europe, brazil), selected by the
-//   `x-prerender-pay-profile` cookie or by the session the showcase sets.
+// - Adds latency per network profile (none, low-latency, high-latency) and per
+//   destination: the CDN edge (static files, SSR assets), the origin (the API
+//   and SSR documents), or the SSR server's own calls to the API. Selected by
+//   the `x-prerender-pay-profile` cookie or by the session the showcase sets.
 // - Supports a cold mode: `Cache-Control: no-store` everywhere.
 // - Logs each request with its variant.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
@@ -46,6 +48,12 @@ export interface Target {
   root?: string
   /** Proxy targets: the origin URL. */
   target?: string
+  /**
+   * Proxy targets: path prefixes (after the target prefix) a CDN would cache,
+   * such as Nuxt's `_nuxt/` or Next.js's `_next/static/`. They get the edge's
+   * latency; everything else a proxy target answers goes to the origin.
+   */
+  edgeCached?: string[]
 }
 export interface EdgeConfig {
   port?: number
@@ -59,7 +67,7 @@ export interface EdgeConfig {
   fixtures: string
 }
 
-export type ProfileName = 'none' | 'europe' | 'brazil'
+export type ProfileName = 'none' | 'low-latency' | 'high-latency'
 export interface Session {
   profile: ProfileName
   cache: 'warm' | 'cold'
@@ -68,11 +76,22 @@ export interface Session {
 const here = dirname(fileURLToPath(import.meta.url))
 const projectRoot = join(here, '..')
 
-/** Network profiles: one simulated round trip per request. */
-export const PROFILES: Record<ProfileName, { client: number; server: number; label: string }> = {
-  none: { client: 0, server: 0, label: 'No added latency' },
-  europe: { client: 20, server: 2, label: 'Low latency (~20 ms per round trip)' },
-  brazil: { client: 100, server: 5, label: 'High latency (~100 ms per round trip)' },
+/** Where a request goes, which sets its round trip. */
+export type Destination = 'edge' | 'origin' | 'server'
+
+/**
+ * Network profiles: one simulated round trip per request, by destination.
+ * - edge: browser → CDN edge, for static files (HTML, JS, CSS) and SSR assets;
+ * - origin: browser → the one region with the API and the SSR servers, for API
+ *   calls and SSR documents;
+ * - server: SSR server → API, in the same region.
+ * A far market has a CDN edge nearby but the origin far away, so a static page
+ * pays the edge's round trip and an SSR page the origin's.
+ */
+export const PROFILES: Record<ProfileName, Record<Destination, number> & { label: string }> = {
+  none: { edge: 0, origin: 0, server: 0, label: 'No added latency' },
+  'low-latency': { edge: 10, origin: 20, server: 2, label: 'Low latency (~20 ms to the origin, ~10 ms to the CDN edge)' },
+  'high-latency': { edge: 20, origin: 100, server: 5, label: 'High latency (~100 ms to the origin, ~20 ms to the CDN edge)' },
 }
 
 const MIME: Record<string, string | undefined> = {
@@ -152,12 +171,12 @@ export function createEdgeServer(
       log(`[edge] ${status} ${req.method} ${url.host}${url.pathname}${url.search}${rewritten ? ` → ${rewritten}` : ''}  (${variant}, ${profileName}${cold ? ', cold' : ''}, ${Date.now() - started} ms)`)
     res.on('finish', () => finish(res.statusCode))
 
-    // One simulated round trip before anything is answered.
-    await sleep(fromServer ? profile.server : profile.client)
-
+    // The control API is the demo's, not the page's: no added latency.
     if (url.pathname.startsWith('/__edge/')) return handleControl(req, res, url, session)
     if (url.pathname.startsWith('/api/')) {
       variant = 'api'
+      // One round trip: to the origin from the browser, or within the region from an SSR server.
+      await sleep(profile[fromServer ? 'server' : 'origin'])
       return serveApi(res, url, config.fixtures, cold)
     }
 
@@ -171,11 +190,20 @@ export function createEdgeServer(
     const target = targetFor(request.uri)
     if (!target) return send(res, 404, 'text/plain; charset=utf-8', `No target for ${request.uri}\n`)
     variant = target.prefix || 'root'
+    // One round trip: static files from the CDN edge; for SSR, its assets from the edge and everything else from the origin.
+    await sleep(profile[destinationOf(target, request.uri)])
     if (target.type === 'proxy') return proxy(req, res, target, url)
     return serveStatic(req, res, target, request.uri, cold, () => (rewritten = `${rewritten ?? url.pathname} ⇢ SPA fallback`))
   }
   // One handler, so HTTP and HTTPS behave the same.
   return { server: createServer(handler), handler, session }
+}
+
+/** Where a request for `uri` on `target` goes: the CDN edge, or the origin. */
+export function destinationOf(target: Target, uri: string): Destination {
+  if (target.type !== 'proxy') return 'edge'
+  const rest = uri.slice(target.prefix.length + 2)
+  return (target.edgeCached ?? []).some((path) => rest.startsWith(path)) ? 'edge' : 'origin'
 }
 
 /** The certificate for HTTPS: `.certs/cert.pem` and `.certs/key.pem` (or EDGE_CERTS), made by mkcert. */

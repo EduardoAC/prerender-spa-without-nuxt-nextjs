@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { createEdgeServer } from '../src/server.ts'
+import { createEdgeServer, destinationOf } from '../src/server.ts'
 import type { EdgeConfig } from '../src/server.ts'
 
 const fixtures = fileURLToPath(new URL('../fixtures', import.meta.url))
@@ -39,7 +39,7 @@ before(async () => {
     rootCheckout: 'vue-ssg',
     targets: [
       { prefix: 'vue-ssg', type: 'static', root: join(dist, 'ssg') },
-      { prefix: 'vue-ssr', type: 'proxy', target: `http://127.0.0.1:${portOf(upstream)}` },
+      { prefix: 'vue-ssr', type: 'proxy', target: `http://127.0.0.1:${portOf(upstream)}`, edgeCached: ['_nuxt/'] },
       { prefix: 'missing', type: 'static', root: join(dist, 'nope') },
       { prefix: '', type: 'static', root: join(dist, 'showcase') },
     ],
@@ -134,21 +134,41 @@ test('serves the mock API from fixtures', async () => {
   assert.equal((await get('/api/xx/player')).status, 404)
 })
 
-test('the network profile cookie adds one round trip per request', async () => {
+test('the network profile adds one round trip per request, by destination: CDN edge, origin or in-region', async () => {
+  const high = { cookie: 'x-prerender-pay-profile=high-latency' }
   const fast = await get('/api/pl/player')
-  const slow = await get('/api/pl/player', { headers: { cookie: 'x-prerender-pay-profile=brazil' } })
-  assert.ok(slow.ms >= 95, `expected ~100 ms, got ${slow.ms}`)
   assert.ok(fast.ms < 80, `expected no added latency, got ${fast.ms}`)
-  const server = await get('/api/pl/player', { headers: { cookie: 'x-prerender-pay-profile=brazil', 'x-prerender-pay-origin': 'server' } })
-  assert.ok(server.ms < 60, `server-to-API latency should be smaller, got ${server.ms}`)
+  // The API is at the origin: far from the browser…
+  const api = await get('/api/pl/player', { headers: high })
+  assert.ok(api.ms >= 95, `API from the browser: expected ~100 ms, got ${api.ms}`)
+  // …and close to the SSR server, in the same region.
+  const server = await get('/api/pl/player', { headers: { ...high, 'x-prerender-pay-origin': 'server' } })
+  assert.ok(server.ms < 60, `API from an SSR server: expected ~5 ms, got ${server.ms}`)
+  // Static files come from the CDN edge, near the browser.
+  const page = await get('/vue-ssg/v1.2.0/deposit?locale=pl-PL', { host: 'pl.localhost:8080', headers: high })
+  assert.ok(page.ms >= 18 && page.ms < 80, `static page from the edge: expected ~20 ms, got ${page.ms}`)
+  // An SSR document comes from the origin; its hashed assets from the edge.
+  const document = await get('/vue-ssr/v1.2.0/deposit?locale=pl-PL', { host: 'pl.localhost:8080', headers: high })
+  assert.ok(document.ms >= 95, `SSR document from the origin: expected ~100 ms, got ${document.ms}`)
+  const asset = await get('/vue-ssr/_nuxt/entry.js', { headers: high })
+  assert.ok(asset.ms >= 18 && asset.ms < 80, `SSR asset from the edge: expected ~20 ms, got ${asset.ms}`)
+})
+
+test('destinationOf sends static targets and cached SSR paths to the edge, the rest to the origin', () => {
+  const ssr = { prefix: 'react-ssr', type: 'proxy' as const, target: 'http://127.0.0.1:3002', edgeCached: ['_next/static/'] }
+  assert.equal(destinationOf({ prefix: 'vue-ssg', type: 'static' }, '/vue-ssg/ssg/pl/pl-PL/deposit/index.html'), 'edge')
+  assert.equal(destinationOf(ssr, '/react-ssr/_next/static/chunks/app.js'), 'edge')
+  assert.equal(destinationOf(ssr, '/react-ssr/v1.2.0/deposit'), 'origin')
+  assert.equal(destinationOf({ ...ssr, edgeCached: undefined }, '/react-ssr/_next/static/chunks/app.js'), 'origin')
 })
 
 test('the showcase session sets the profile and cold mode for every host', async () => {
-  const set = await get('/__edge/session', { method: 'POST', body: JSON.stringify({ profile: 'europe', cache: 'cold' }) })
-  assert.deepEqual(JSON.parse(set.text), { profile: 'europe', cache: 'cold' })
+  const set = await get('/__edge/session', { method: 'POST', body: JSON.stringify({ profile: 'low-latency', cache: 'cold' }) })
+  assert.deepEqual(JSON.parse(set.text), { profile: 'low-latency', cache: 'cold' })
   const res = await get('/vue-ssg/assets/app-abcdef12.js', { host: 'ro.localhost:8080' })
   assert.equal(res.headers['cache-control'], 'no-store')
-  assert.ok(res.ms >= 18)
+  // The session's profile applies without a cookie: ~10 ms to the edge for a static file.
+  assert.ok(res.ms >= 9, `expected the low-latency edge round trip, got ${res.ms}`)
   await get('/__edge/session', { method: 'POST', body: JSON.stringify({ profile: 'none', cache: 'warm' }) })
 })
 

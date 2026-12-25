@@ -10,7 +10,9 @@ export function CostsPanel({ costs }: { costs: StrategyCost[] }) {
         <Heading as="h2" textStyle="xl">
           What it costs
         </Heading>
-        <Text color="fg.muted">Every option is valid, and none is free. The numbers come from your runs and from each variant's build report.</Text>
+        <Text color="fg.muted">
+          Every option is valid, and none is free. The first cost is the customer's: the device time and the serial waits before the checkout appears and becomes usable. Infrastructure and engineering come next. The numbers come from your runs and from each variant's build report.
+        </Text>
       </Stack>
       <Grid columns={{ base: 1, lg: 3 }} gap="4">
         {costs.map((cost) => (

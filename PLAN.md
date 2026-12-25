@@ -193,7 +193,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - reads `edge.config.json` (prefix → static `dist` path, or a proxy target for SSR);
   - applies **the same function file** to SSG prefixes;
   - serves the mock API;
-  - adds latency per network profile: `none`, `europe` (~20 ms per round trip), `brazil` (~100 ms per round trip). Select it with the `x-prerender-pay-profile` cookie set by the showcase;
+  - adds latency per network profile and per destination: `none`, `low-latency` (~10 ms to the CDN edge, ~20 ms to the origin), `high-latency` (~20 ms to the edge, ~100 ms to the origin). Static files and SSR assets come from the edge; API calls and SSR documents from the origin; SSR servers call the API within the region (~2–5 ms). Select it with the `x-prerender-pay-profile` cookie set by the showcase;
   - supports a `cold` mode (`Cache-Control: no-store` plus cache-busting);
   - logs each request with its variant.
 - With zero targets configured, it still runs and serves the mock API, so it stays self-contained.

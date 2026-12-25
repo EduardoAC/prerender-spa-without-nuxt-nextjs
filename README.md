@@ -15,6 +15,8 @@ You can add static site generation (prerendering) to an existing Vue or React si
 > [Talk page on eduardoac.dev](https://eduardoac.dev/speaker?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs) · [Event on guild.host](https://guild.host/presentations/wrapping-your-spa-with-lj89a7)
 <!-- /links:talk-callout -->
 
+**What "lower costs" and "happier customers" mean here.** The first cost is the customer's: the device time and the serial waits before the checkout appears and becomes usable. Every option in this repo is judged on that first. Infrastructure cost is real but secondary: the SPA and the SSG wrapper reuse a CDN, SSR adds a server on every request, and SSG adds build time, files and invalidation. Engineering cost is real too: two UI definitions, stubs, the handoff, and the question "build time or runtime?" on every change. Happier customers come from the whole performance programme, not from prerendering alone: prerendering moves paint (the form is visible sooner), and readiness moves only when the SPA's own start-up chain gets shorter.
+
 ## Explore it yourself
 
 You need Node 24 (see `.nvmrc`) and pnpm 12. Run `corepack enable pnpm`, or `npm install -g pnpm`. Either way, pnpm switches to the version pinned in `packageManager`.
@@ -89,7 +91,7 @@ The browser URL never changes: every variant derives its page model (market, loc
    - monitoring in the wrong environment;
    - over-sampled traces.
 4. **The default state you didn't design.** With no session at build time, a withdrawal page would tell every customer "no saved bank account". The wrappers render a neutral "checking" state instead, and a test checks every prerendered page.
-5. **The cost of SSR** ([`vue-ssr`](projects/vue-ssr), [`react-ssr`](projects/react-ssr)). TTFB includes the server's API calls (`Server-Timing` shows them), there's a server on every request, and Ready comes after hydration plus the handshake.
+5. **The cost of SSR** ([`vue-ssr`](projects/vue-ssr), [`react-ssr`](projects/react-ssr)). The document comes from the origin, not the CDN edge, so TTFB includes that round trip plus the server's API calls (`Server-Timing` shows them): about 115 ms against 22 ms for a static page under the high-latency profile. There's a server on every request, and Ready comes after hydration plus the handshake, so it follows how much JavaScript the framework ships ([findings](docs/FINDINGS.md)).
 6. **The edge** ([`edge`](projects/edge), [`infra`](projects/infra)). One CloudFront Function, the same file locally and in AWS, resolves the request to a static file with no origin round trip. Unknown combinations get the SPA, with HTTP 200.
 
 ## The options, and where the boundary is

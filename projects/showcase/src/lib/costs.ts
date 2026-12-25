@@ -36,6 +36,7 @@ export function strategyCosts(summaries: Record<string, VariantSummary>, reports
       lines: [
         { label: 'Visible (LCP, median)', value: each('spa', (id) => ms(summaries[id]!.timings.lcp.median)) },
         { label: 'Usable (Ready, median)', value: each('spa', (id) => ms(summaries[id]!.timings.ready.median)) },
+        { label: 'TTFB (median): the HTML from the CDN edge', value: each('spa', (id) => ms(summaries[id]!.timings.ttfb.median)) },
         { label: 'Requests (median)', value: each('spa', (id) => String(summaries[id]!.requests.total ?? '—')) },
         { label: 'Infrastructure', value: 'A CDN' },
       ],
@@ -47,6 +48,7 @@ export function strategyCosts(summaries: Record<string, VariantSummary>, reports
       verdict: 'Visible from the first response. You pay at build time, in files, and in the handoff from stand-ins to live data.',
       lines: [
         { label: 'Visible → usable gap (median)', value: each('ssg', (id) => ms(summaries[id]!.visibleToUsableMs)) },
+        { label: 'TTFB (median): the HTML from the CDN edge', value: each('ssg', (id) => ms(summaries[id]!.timings.ttfb.median)) },
         { label: 'Pages generated', value: eachReport('ssg', (report) => String(report.pages)) },
         { label: 'Build time', value: eachReport('ssg', (report) => ms(report.buildMs)) },
         { label: 'Output size', value: eachReport('ssg', (report) => kb(report.distBytes)) },
@@ -60,7 +62,7 @@ export function strategyCosts(summaries: Record<string, VariantSummary>, reports
       verdict: 'Visible from the first response with live data. You pay with a server on every request, and with hydration.',
       lines: [
         { label: 'Server time per request (median)', value: each('ssr', (id) => ms(summaries[id]!.serverTimingMs)) },
-        { label: 'TTFB (median)', value: each('ssr', (id) => ms(summaries[id]!.timings.ttfb.median)) },
+        { label: 'TTFB (median): the origin round trip, the API calls and the render', value: each('ssr', (id) => ms(summaries[id]!.timings.ttfb.median)) },
         { label: 'Visible → usable gap (median)', value: each('ssr', (id) => ms(summaries[id]!.visibleToUsableMs)) },
         { label: 'Infrastructure', value: 'A server per request: capacity, cold starts, monitoring' },
         { label: 'Engineering', value: 'A framework migration (Nuxt or Next.js)' },

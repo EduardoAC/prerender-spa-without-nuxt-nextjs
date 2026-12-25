@@ -40,19 +40,19 @@ The showcase measures in your browser, as it is. For numbers you can reproduce a
 
 It writes `results/{date}.json` (the settings, the environment, the summaries and every run) and `results/{date}.md` (a table to share). The summaries come from the same module as the showcase's table ([`src/lib/stats.ts`](src/lib/stats.ts)).
 
-**A sample run** is committed in [`results/2026-12-25T1130.md`](results/2026-12-25T1130.md): 3 cold runs × 4 pages × 6 variants, 4× CPU, slow 4G, on an Apple-silicon laptop. It's demo data, directional, from one machine. What it shows:
+**The committed run** is [`results/2026-12-25T1725.md`](results/2026-12-25T1725.md), with the defaults: 5 cold runs × 4 pages × 6 variants, 4× CPU, slow 4G's bandwidth, and the edge's `high-latency` profile (the CDN edge 20 ms away, the origin with the API and the SSR servers 100 ms away). [`results/2026-12-25T1731.md`](results/2026-12-25T1731.md) is the same at `low-latency`. It's demo data, directional, from one machine. What it shows:
 
-- **Prerendering moves paint, not readiness.** The SSG wrappers paint at about 1.0 s against 2.0 s (Vue) and 2.8 s (React) for the SPAs. Ready stays where the SPA's is (Vue) or a little earlier (React), because the same live calls and the same JS still gate it.
-- **SSR's Ready depends on how much JS it ships.** Next.js splits this page's client JS to about half the React SPA's (177 KB against 343 KB), so under 4× CPU and slow 4G its Ready comes about 1.3 s earlier. Nuxt ships more than the Vue SPA, and its Ready matches the SPA's.
-- **SSR server time is small here**, 3–5 ms, because the mock API is local. Add a real API's latency to SSR's TTFB.
+- **Prerendering moves paint, not readiness.** The SSG wrappers paint at about 0.75 s against 1.7 s (Vue) and 2.6 s (React) for the SPAs, and become usable at about the same moment as their SPA.
+- **SSR pays the origin on every request.** Its first byte arrives at about 115 ms against 22 ms for every static variant.
+- **Readiness follows the JavaScript.** Next.js ships 192 KB of client JS against about 400 KB for the React SPA and wrapper, and it's usable first. Nuxt ships the most of the Vue variants and is usable last.
 
-Three more runs record what the i18n libraries cost: [`results/2026-12-25T1253.md`](results/2026-12-25T1253.md) with the old hand-rolled translator, [`results/2026-12-25T1313.md`](results/2026-12-25T1313.md) with vue-i18n and react-i18next fetching JSON, and [`results/2026-12-25T1406.md`](results/2026-12-25T1406.md) with the translations bundled as source (precompiled chunks in Vue, `@nuxtjs/i18n` in Nuxt). Each is 5 cold runs × 4 pages × 6 variants with the same throttling. Against the hand-rolled translator, the final setup adds 17 to 59 KB of JS per page and 89 to 287 ms to Ready, except in Nuxt, where `@nuxtjs/i18n` adds 96 KB and 633 ms. They leave the prerendered and server-rendered LCP unchanged.
+Three earlier runs, with the older latency model (slow 4G's 150 ms on every request), record what the i18n libraries cost: [`results/2026-12-25T1253.md`](results/2026-12-25T1253.md) with the old hand-rolled translator, [`results/2026-12-25T1313.md`](results/2026-12-25T1313.md) with vue-i18n and react-i18next fetching JSON, and [`results/2026-12-25T1406.md`](results/2026-12-25T1406.md) with the translations bundled as source (precompiled chunks in Vue, `@nuxtjs/i18n` in Nuxt). Each is 5 cold runs × 4 pages × 6 variants with the same throttling. Against the hand-rolled translator, the final setup adds 17 to 59 KB of JS per page and 89 to 287 ms to Ready, except in Nuxt, where `@nuxtjs/i18n` adds 96 KB and 633 ms. They leave the prerendered and server-rendered LCP unchanged.
 
 The full write-up of these findings, and how to read them, is in [`docs/FINDINGS.md`](../../docs/FINDINGS.md).
 
 ```bash
 pnpm start                                        # at the repo root, in one terminal
-pnpm run measure                                  # in another: 3 cold runs, 4× CPU, slow 4G, one deposit page per market
+pnpm run measure                                  # in another: 5 cold runs, 4× CPU, slow 4G bandwidth, high latency, one deposit page per market
 pnpm run measure --runs 10 --pages all         # every market × locale × journey
 pnpm run measure --cache warm --network none --cpu 1 --variants vue-spa,vue-ssg
 pnpm run measure --help
@@ -60,10 +60,10 @@ pnpm run measure --help
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--runs` | 3 | Measured loads per variant × page |
+| `--runs` | 5 | Measured loads per variant × page |
 | `--cpu` | 4 | CPU slowdown (1 = none) |
-| `--network` | `slow-4g` | `none`, `fast-4g`, or `slow-4g` (Lighthouse's mobile figures: 150 ms RTT, 1.6 Mbps down) |
-| `--profile` | `none` | The edge's own latency profile (`europe`, `brazil`). It adds to `--network`, so use one or the other. |
+| `--network` | `slow-4g-bandwidth` | Browser-side throttling: `slow-4g-bandwidth` (1.6 Mbps down, no added latency), `none`, `fast-4g`, or `slow-4g` (Lighthouse's mobile figures: 150 ms RTT, 1.6 Mbps down). The last two add the same latency to every request, so pair them with `--profile none`. |
+| `--profile` | `high-latency` | The edge's latency per destination: ~20 ms to the CDN edge, ~100 ms to the origin (`low-latency`: 10 and 20 ms; `none`). It's what lets a prerendered page and a server-rendered one pay different round trips. |
 | `--cache` | `cold` | `cold`: a fresh context per run. `warm`: one context per page, primed by a load that isn't recorded. |
 | `--pages` | `markets` | `markets` (one deposit page each), `all`, or a list like `pl/pl-PL/deposit,br/pt-BR/withdrawal` |
 | `--variants` | all six | A comma-separated list |

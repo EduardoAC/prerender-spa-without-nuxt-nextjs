@@ -48,15 +48,15 @@ CloudFront Functions can't read files, so the list of valid market × locale com
   - `GET /api/{market}/eligibility?journey={journey}`
 
   It answers the API itself, before the function runs. In AWS, the function maps these routes onto static JSON files instead (`/api/pl/eligibility?journey=deposit` → `/api/pl/eligibility/deposit.json`), because S3 can't key an object by its query string. See [`infra`](../infra).
-- **Network profiles** add one simulated round trip per request:
+- **Network profiles** add one simulated round trip per request, by where the request goes. A far market has a CDN edge nearby but the origin (the API and the SSR servers, in one region) far away:
 
-  | Profile | Browser → edge | SSR server → API |
-  |---|---|---|
-  | `none` | 0 ms | 0 ms |
-  | `europe` (low latency) | ~20 ms | ~2 ms |
-  | `brazil` (high latency) | ~100 ms | ~5 ms |
+  | Profile | Browser → CDN edge (static files, SSR assets) | Browser → origin (API, SSR documents) | SSR server → API (same region) |
+  |---|---|---|---|
+  | `none` | 0 ms | 0 ms | 0 ms |
+  | `low-latency` | ~10 ms | ~20 ms | ~2 ms |
+  | `high-latency` | ~20 ms | ~100 ms | ~5 ms |
 
-  Select a profile with the `x-prerender-pay-profile` cookie, or with `POST /__edge/session {"profile":"brazil"}`. The showcase uses the session endpoint, because a cookie set on `localhost` never reaches the `{market}.localhost` iframes.
+  So a prerendered page arrives after the edge's round trip, and a server-rendered one after the origin's, plus the server's own API calls. SSR targets list the paths a CDN would cache (`_nuxt/`, `_next/static/`) as `edgeCached` in [`edge.config.json`](edge.config.json). Select a profile with the `x-prerender-pay-profile` cookie, or with `POST /__edge/session {"profile":"high-latency"}`. The showcase uses the session endpoint, because a cookie set on `localhost` never reaches the `{market}.localhost` iframes.
 - **Cold or warm:**
   - **Warm:** hashed assets are `immutable`, HTML is `no-cache` with an ETag, and translations are cached for 5 minutes.
   - **Cold** (`x-prerender-pay-cache=cold` cookie, or `"cache":"cold"` in the session): everything is `no-store`.

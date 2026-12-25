@@ -5,8 +5,13 @@ export interface EdgeSession {
   cache: 'warm' | 'cold'
 }
 
+/** One edge network profile: a round trip in ms per destination (see the edge's PROFILES). */
 export interface Profile {
-  client: number
+  /** Browser → CDN edge: static files and SSR assets. */
+  edge: number
+  /** Browser → origin: the API and SSR documents. */
+  origin: number
+  /** SSR server → API, in the same region. */
   server: number
   label: string
 }

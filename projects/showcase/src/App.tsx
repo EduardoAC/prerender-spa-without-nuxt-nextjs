@@ -18,7 +18,7 @@ import { resultKey, type RunResult, summarise, toCsv } from '@/lib/stats'
 import { checkoutUrl, type Framework, localesFor, MARKETS, type Strategy, VARIANTS, variantById } from '@/lib/variants'
 
 const edge = edgeOrigin(window.location, import.meta.env.DEV)
-const FALLBACK_PROFILES: Record<string, Profile> = { none: { client: 0, server: 0, label: 'No added latency' } }
+const FALLBACK_PROFILES: Record<string, Profile> = { none: { edge: 0, origin: 0, server: 0, label: 'No added latency' } }
 const TIMEOUT_MS = 20_000
 
 const byStrategy = (ids: string[]): Record<Strategy, string[]> => ({

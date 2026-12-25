@@ -1,15 +1,15 @@
 {
-  "$comment": "Prefix → static dist folder, or a proxy target for SSR. Paths are relative to this file. rootCheckout answers page paths at the root (https://checkout.prerender-pay.pl/deposit), as in production; the showcase keeps /. Targets that aren't built or running yet are reported, not fatal, so the edge server also runs on its own and serves the mock API.",
+  "$comment": "Prefix → static dist folder, or a proxy target for SSR. Paths are relative to this file. edgeCached lists the proxied paths a CDN would cache (they get the edge latency; the rest goes to the origin). rootCheckout answers page paths at the root (https://checkout.prerender-pay.pl/deposit), as in production; the showcase keeps /. Targets that aren't built or running yet are reported, not fatal, so the edge server also runs on its own and serves the mock API.",
   "port": 8080,
   "rootCheckout": "vue-ssg",
   "fixtures": "fixtures",
   "targets": [
     { "prefix": "vue-spa", "type": "static", "root": "../vue-spa/dist" },
     { "prefix": "vue-ssg", "type": "static", "root": "../vue-ssg/dist" },
-    { "prefix": "vue-ssr", "type": "proxy", "target": "http://127.0.0.1:3001" },
+    { "prefix": "vue-ssr", "type": "proxy", "target": "http://127.0.0.1:3001", "edgeCached": ["_nuxt/"] },
     { "prefix": "react-spa", "type": "static", "root": "../react-spa/dist" },
     { "prefix": "react-ssg", "type": "static", "root": "../react-ssg/dist" },
-    { "prefix": "react-ssr", "type": "proxy", "target": "http://127.0.0.1:3002" },
+    { "prefix": "react-ssr", "type": "proxy", "target": "http://127.0.0.1:3002", "edgeCached": ["_next/static/"] },
     { "prefix": "", "type": "static", "root": "../showcase/dist" }
   ]
 }

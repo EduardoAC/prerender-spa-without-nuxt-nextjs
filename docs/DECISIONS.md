@@ -133,8 +133,7 @@ Every project pins exact versions. Each pin is the newest release that's at leas
 
 ## Known gaps
 
-- The CI workflow hasn't run yet: the repository isn't pushed.
-- The React SPA ships 343 KB of JS against the Vue SPA's 182 KB with the same components. That's worth profiling before drawing framework conclusions from the React numbers.
+- The React SPA ships 403 KB of JS against the Vue SPA's 219 KB with the same components. That's worth profiling before drawing framework conclusions from the React numbers.
 - Stretch goals:
   - a hydrate-vs-replace toggle in both SSG wrappers;
   - a per-market tree-shaken SPA as a seventh variant;

@@ -4,15 +4,18 @@ import markets from '../../src/contract/markets.json'
 import { summarise } from '../../src/lib/stats'
 
 describe('measurement options', () => {
-  test('defaults: 3 cold runs, 4× CPU, slow 4G, every variant', () => {
-    expect(parseOptions([])).toMatchObject({ runs: 3, cpu: 4, network: 'slow-4g', profile: 'none', cache: 'cold', pages: 'markets' })
+  test('defaults: 5 cold runs, 4× CPU, slow 4G bandwidth, latency from the edge per destination, every variant', () => {
+    expect(parseOptions([])).toMatchObject({ runs: 5, cpu: 4, network: 'slow-4g-bandwidth', profile: 'high-latency', cache: 'cold', pages: 'markets' })
     expect(parseOptions([]).variants).toHaveLength(6)
     expect(NETWORKS['slow-4g']).toMatchObject({ latency: 150 })
+    // The default leaves latency to the edge, so static and SSR documents pay different round trips.
+    expect(NETWORKS['slow-4g-bandwidth']).toMatchObject({ latency: 0, downloadThroughput: NETWORKS['slow-4g']!.downloadThroughput })
   })
 
   test('rejects what it would silently get wrong', () => {
     expect(() => parseOptions(['--runs', '0'])).toThrow(/runs/)
     expect(() => parseOptions(['--network', '5g'])).toThrow(/network/)
+    expect(() => parseOptions(['--profile', 'far'])).toThrow(/profile/)
     expect(() => parseOptions(['--variants', 'angular-ssg'])).toThrow(/Unknown/)
   })
 })

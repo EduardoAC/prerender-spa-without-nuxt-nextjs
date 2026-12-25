@@ -44,7 +44,7 @@ export function startFakeEdge(): Promise<FakeEdge> {
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost')
     const send = (status: number, type: string, body: string | Buffer) => (res.writeHead(status, { 'content-type': type }), res.end(body))
-    if (url.pathname === '/__edge/profiles') return send(200, MIME['.json'], JSON.stringify({ none: { client: 0, server: 0, label: 'No added latency' }, brazil: { client: 100, server: 5, label: 'High latency' } }))
+    if (url.pathname === '/__edge/profiles') return send(200, MIME['.json'], JSON.stringify({ none: { edge: 0, origin: 0, server: 0, label: 'No added latency' }, 'high-latency': { edge: 20, origin: 100, server: 5, label: 'High latency' } }))
     if (url.pathname === '/__edge/session') {
       let body = ''
       req.on('data', (chunk: Buffer) => (body += chunk))
