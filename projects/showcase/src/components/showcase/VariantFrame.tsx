@@ -1,6 +1,6 @@
 import { forwardRef } from 'react'
 import { Box, HStack } from 'styled-system/jsx'
-import { Badge, Card, Spinner, Text } from '@/components/ui'
+import { Badge, Card, Heading, Spinner, Text } from '@/components/ui'
 import type { Variant } from '@/lib/variants'
 
 export interface FrameState {
@@ -16,8 +16,31 @@ export interface FrameState {
 const ms = (value: number | null | undefined) => (value === undefined ? '…' : value === null ? 'n/a' : `${Math.round(value)} ms`)
 
 /** One checkout in its iframe, with live "visible" and "usable" badges. */
-export const VariantFrame = forwardRef<HTMLIFrameElement, { variant: Variant; state: FrameState; tall?: boolean }>(function VariantFrame({ variant, state, tall }, ref) {
+export const VariantFrame = forwardRef<HTMLIFrameElement, { variant: Variant; state: FrameState; tall?: boolean; present?: boolean }>(function VariantFrame({ variant, state, tall, present }, ref) {
   const usable = state.status === 'measured' ? state.ready : state.readyAt
+  if (present) {
+    // Presentation mode: large type, only LCP vs Ready.
+    return (
+      <Card.Root data-testid={`frame-${variant.id}`} data-status={state.status}>
+        <Card.Header>
+          <Heading as="h2" textStyle="3xl">
+            {variant.label}
+          </Heading>
+          <HStack gap="6" flexWrap="wrap">
+            <Heading as="p" textStyle="4xl" data-testid="present-visible">
+              LCP {ms(state.status === 'measured' ? state.lcp : undefined)}
+            </Heading>
+            <Heading as="p" textStyle="4xl" data-testid="present-usable">
+              Ready {ms(usable)}
+            </Heading>
+          </HStack>
+        </Card.Header>
+        <Card.Body>
+          <Box as="iframe" ref={ref} title={`${variant.label} checkout`} w="full" h="4xl" borderRadius="l2" bg="canvas" />
+        </Card.Body>
+      </Card.Root>
+    )
+  }
   return (
     <Card.Root data-testid={`frame-${variant.id}`} data-status={state.status}>
       <Card.Header>

@@ -12,6 +12,14 @@ describe('checkout URLs, shaped like production', () => {
     expect(Object.fromEntries(url.searchParams)).toEqual({ locale: 'pl-PL', page: 'deposit', run: 'r1' })
   })
 
+  test("the host's per-market flag asks SSG projects for their SPA entry, and only them", () => {
+    const edge = new URL('http://localhost:8080')
+    const page = { market: 'ro', locale: 'ro-RO', journey: 'withdrawal' as const }
+    expect(new URL(checkoutUrl(edge, 'react-ssg', page, 'r', 'spa')).searchParams.get('entry')).toBe('spa')
+    expect(new URL(checkoutUrl(edge, 'react-spa', page, 'r', 'spa')).searchParams.has('entry')).toBe(false)
+    expect(new URL(checkoutUrl(edge, 'react-ssg', page, 'r')).searchParams.has('entry')).toBe(false)
+  })
+
   test('six variants, and locales filtered to the market', () => {
     expect(VARIANTS.map((v) => v.id)).toEqual(['vue-spa', 'vue-ssg', 'vue-ssr', 'react-spa', 'react-ssg', 'react-ssr'])
     expect(localesFor('gr')).toEqual(['el-GR', 'en-GR'])

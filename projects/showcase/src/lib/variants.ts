@@ -47,11 +47,13 @@ export const localesFor = (market: string): string[] => MARKETS.markets[market]?
  * ({market}.localhost), locale and journey in the query, and the edge decides
  * which file answers. `run` tags the run, so stale metrics can be ignored.
  */
-export function checkoutUrl(edge: URL, variant: string, page: PageChoice, run: string): string {
+export function checkoutUrl(edge: URL, variant: string, page: PageChoice, run: string, entry: 'ssg' | 'spa' = 'ssg'): string {
   const url = new URL(`/${variant}/index-v${CHECKOUT_VERSION}.html`, edge)
   url.hostname = `${page.market}.${edge.hostname}`
   url.searchParams.set('locale', page.locale)
   url.searchParams.set('page', page.journey)
   url.searchParams.set('run', run)
+  // The host's per-market flag: ask an SSG project for its SPA entry instead.
+  if (entry === 'spa' && variantById(variant).strategy === 'ssg') url.searchParams.set('entry', 'spa')
   return url.toString()
 }

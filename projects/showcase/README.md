@@ -16,6 +16,8 @@ This is a React + Park UI host app. It embeds the same checkout built six ways (
 - **It's the host.** Each checkout runs in an iframe and sends `acme:hello`. The showcase answers with `acme:settings`, including `hostStartTime`, after the **host reply delay** you choose ([`src/lib/host.ts`](src/lib/host.ts)). It listens for `acme:ready` (the live "usable" badge) and `acme:metrics` (the numbers). Metrics from an earlier run are ignored by run id.
 - **One at a time.** The runner ([`src/lib/runner.ts`](src/lib/runner.ts)) loads the selected variants one after the other, N times, so they don't compete for the same CPU and network while they're measured. Each frame is scrolled into view before it loads, because Chrome doesn't render off-screen cross-origin frames.
 - **Network profile and cache mode** are set on the edge server (`POST /__edge/session`), because cookies set on `localhost` don't reach the `{market}.localhost` iframes. Cold mode makes the edge answer with `Cache-Control: no-store`. Files the browser cached during earlier warm runs can still come from its memory cache; for strictly cold numbers, use `npm run measure`, which starts a fresh browser context for every run.
+- **The host's per-market flag.** In production the host chooses the entry per market. The "SSG entry" control is that flag: "SPA fallback" adds `?entry=spa`, the edge serves the SSG project's SPA entry, and its runs get their own row ("· SPA entry"). The SPA is always deployed next to the prerendered pages, as the fallback.
+- **Presentation mode** (the third tab) shows two variants side by side in large type, with only LCP and Ready. It's made for a projector: the SPA against its SSG wrapper on the high-latency profile.
 - **Build facts** come from each variant's `/{variant}/build-report.json`.
 - **Export** the raw runs as CSV (one row per run) or JSON (runs, summaries and build reports).
 - **Attribution.** The page has a "Created by" footer, an "About this demo" panel, and a "Read the full write-up on eduardoac.dev" call to action. Its head carries `meta author`, `rel=author` and JSON-LD `SoftwareSourceCode`, all written from [`src/contract/links.json`](src/contract/links.json) at build time ([`scripts/head.ts`](scripts/head.ts)). The six checkouts themselves carry only `<meta name="author">`, so they're measured the same way.
@@ -64,6 +66,8 @@ Inside the monorepo, use `npm run build -w projects/showcase` and `npm test -w p
   - SSR server time and build facts reach the table and the cost panel;
   - the host reply delay delays Ready;
   - the framework filter applies;
+  - presentation mode shows two variants with LCP and Ready;
+  - the SSG entry flag asks only the SSG variants for their SPA fallback;
   - the attribution is rendered.
 
 <!-- links:browser-tests-reading -->

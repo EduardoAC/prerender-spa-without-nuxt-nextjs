@@ -50,6 +50,23 @@ describe('showcase (built) as the host', () => {
     expect(variants).toEqual(['frame-react-spa', 'frame-react-ssg', 'frame-react-ssr'])
   })
 
+  test('presentation mode: two variants side by side, LCP vs Ready in large type', async () => {
+    await openShowcase()
+    await clickText('Presentation')
+    await expect.poll(() => evalIn(`document.querySelectorAll('[data-testid^="frame-"]').length`)).toBe(2)
+    await evalIn(`document.querySelector('[data-testid="run"]').click()`)
+    await expect.poll(() => evalIn(`[...document.querySelectorAll('[data-testid="present-usable"]')].map((el) => /\\d+ ms/.test(el.textContent))`), { timeout: 20_000 }).toEqual([true, true])
+    expect(await evalIn(`document.querySelector('[data-testid="run"]').textContent`)).toContain('Run 2 variants')
+  })
+
+  test('the SSG entry flag asks the SSG variants for their SPA fallback', async () => {
+    await openShowcase()
+    await clickText('SPA fallback')
+    await evalIn(`document.querySelector('[data-testid="run"]').click()`)
+    await expect.poll(() => evalIn(`document.querySelector('[data-testid="frame-vue-ssg"] iframe').src`), { timeout: 10_000 }).toContain('entry=spa')
+    expect(await evalIn(`document.querySelector('[data-testid="frame-vue-spa"] iframe').src`)).not.toContain('entry=spa')
+  })
+
   test('attribution: footer, call to action and About panel', async () => {
     await openShowcase()
     expect(await evalIn(`document.querySelector('[data-testid="footer"]').innerText.replace(/\\s+/g, ' ').trim()`)).toBe('Created by Eduardo Aparicio Cardenes · eduardoac.dev')

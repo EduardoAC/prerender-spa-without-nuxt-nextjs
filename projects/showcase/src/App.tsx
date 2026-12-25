@@ -14,7 +14,7 @@ import { type BuildReport, edgeOrigin, getBuildReport, getProfiles, type Profile
 import { createHost } from '@/lib/host'
 import { link } from '@/lib/links'
 import { runPlan, withTimeout } from '@/lib/runner'
-import { type RunResult, summarise, toCsv } from '@/lib/stats'
+import { resultKey, type RunResult, summarise, toCsv } from '@/lib/stats'
 import { checkoutUrl, type Framework, localesFor, MARKETS, type Strategy, VARIANTS, variantById } from '@/lib/variants'
 
 const edge = edgeOrigin(window.location, import.meta.env.DEV)
@@ -47,8 +47,12 @@ export function App() {
   const [cache, setCache] = useState<'warm' | 'cold'>('warm')
   const [runs, setRuns] = useState('1')
   const [hostDelay, setHostDelay] = useState('0')
-  const [view, setView] = useState<'grid' | 'single'>('grid')
+  const [view, setView] = useState<'grid' | 'single' | 'present'>('grid')
   const [focus, setFocus] = useState('vue-ssg')
+  const [pair, setPair] = useState<[string, string]>(['vue-spa', 'vue-ssg'])
+  // The host's per-market flag (PLAN.md decision 2): prerendered SSG page or SPA fallback.
+  const [entryByMarket, setEntryByMarket] = useState<Record<string, 'ssg' | 'spa'>>({})
+  const entry = entryByMarket[market] ?? 'ssg'
   const [frames, setFrames] = useState<Record<string, FrameState>>({})
   const [results, setResults] = useState<RunResult[]>([])
   const [reports, setReports] = useState<Record<string, BuildReport | null>>({})
@@ -67,7 +71,7 @@ export function App() {
   }, [])
 
   const visible = VARIANTS.filter((v) => framework === 'both' || v.framework === framework)
-  const active = view === 'single' ? [focus] : selected.filter((id) => visible.some((v) => v.id === id))
+  const active = view === 'single' ? [focus] : view === 'present' ? [...new Set(pair)] : selected.filter((id) => visible.some((v) => v.id === id))
   const setFrame = useCallback((id: string, next: FrameState) => setFrames((current) => ({ ...current, [id]: next })), [])
 
   const load = useCallback(
@@ -87,13 +91,13 @@ export function App() {
       // Chrome doesn't render off-screen cross-origin frames (and a hidden tab
       // doesn't paint at all), so the frame being measured is brought into view.
       frame.scrollIntoView({ block: 'center' })
-      frame.src = checkoutUrl(edge, variant, { market, locale, journey }, runId)
+      frame.src = checkoutUrl(edge, variant, { market, locale, journey }, runId, entry)
       return withTimeout(metrics, TIMEOUT_MS).then((message) => {
         if (!message) setFrames((current) => ({ ...current, [variant]: { ...current[variant], status: 'timeout' } }))
         return message
       })
     },
-    [host, market, locale, journey, setFrame],
+    [host, market, locale, journey, entry, setFrame],
   )
 
   const run = useCallback(async () => {
@@ -104,7 +108,7 @@ export function App() {
     document.addEventListener('visibilitychange', onVisibility)
     try {
       await setEdgeSession(edge, { profile, cache })
-      await runPlan({ variants: active, runs: Number(runs), profile, cache, hostDelayMs: Number(hostDelay) }, load, (result) => setResults((current) => [...current, result]))
+      await runPlan({ variants: active, runs: Number(runs), profile, cache, hostDelayMs: Number(hostDelay), entry }, load, (result) => setResults((current) => [...current, result]))
     } catch (failure) {
       setProblem(failure instanceof Error ? failure.message : String(failure))
     } finally {
@@ -113,7 +117,7 @@ export function App() {
     }
   }, [active, runs, profile, cache, hostDelay, load])
 
-  const summaries = useMemo(() => [...new Set(results.map((r) => r.variant))].map((id) => summarise(id, results)), [results])
+  const summaries = useMemo(() => [...new Set(results.map(resultKey))].map((key) => summarise(key, results)), [results])
   const summaryById = useMemo(() => Object.fromEntries(summaries.map((s) => [s.variant, s])), [summaries])
   const costs = useMemo(() => strategyCosts(summaryById, reports, byStrategy(VARIANTS.map((v) => v.id))), [summaryById, reports])
 
@@ -201,6 +205,12 @@ export function App() {
               </HStack>
               <Choice label="Market" value={market} onChange={chooseMarket} items={Object.keys(MARKETS.markets).map((m) => ({ value: m, label: m.toUpperCase() }))} />
               <Choice label="Locale" value={locale} onChange={setLocale} items={localesFor(market).map((l) => ({ value: l, label: l }))} />
+              <Choice
+                label="SSG entry"
+                value={entry}
+                onChange={(value) => setEntryByMarket((current) => ({ ...current, [market]: value as 'ssg' | 'spa' }))}
+                items={[{ value: 'ssg', label: `Prerendered in ${market.toUpperCase()}` }, { value: 'spa', label: 'SPA fallback' }]}
+              />
               <Choice label="Journey" value={journey} onChange={(value) => setJourney(value as Journey)} items={MARKETS.journeys.map((j) => ({ value: j, label: j }))} />
               <Choice label="Network" value={profile} onChange={setProfile} items={Object.entries(profiles).map(([value, p]) => ({ value, label: p.label }))} />
               <Choice label="Cache" value={cache} onChange={(value) => setCache(value as 'warm' | 'cold')} items={[{ value: 'warm', label: 'Warm' }, { value: 'cold', label: 'Cold (no-store)' }]} />
@@ -218,23 +228,42 @@ export function App() {
           </Card.Body>
         </Card.Root>
 
-        <Tabs.Root value={view} onValueChange={(details) => setView(details.value as 'grid' | 'single')}>
+        <Tabs.Root value={view} onValueChange={(details) => setView(details.value as 'grid' | 'single' | 'present')}>
           <Tabs.List>
             <Tabs.Trigger value="grid">Side by side</Tabs.Trigger>
             <Tabs.Trigger value="single">Single variant</Tabs.Trigger>
+            <Tabs.Trigger value="present">Presentation</Tabs.Trigger>
             <Tabs.Indicator />
           </Tabs.List>
           <Tabs.Content value="grid">
-            <Grid columns={{ base: 1, md: 2, xl: 3 }} gap="4">
-              {VARIANTS.filter((v) => active.includes(v.id)).map((v) => (
-                <VariantFrame key={v.id} ref={frameRef(v.id)} variant={v} state={frames[v.id] ?? { status: 'idle' }} />
-              ))}
-            </Grid>
+            {/* Only the visible tab mounts its frames, so each variant has one frame. */}
+            {view === 'grid' && (
+              <Grid columns={{ base: 1, md: 2, xl: 3 }} gap="4">
+                {VARIANTS.filter((v) => active.includes(v.id)).map((v) => (
+                  <VariantFrame key={v.id} ref={frameRef(v.id)} variant={v} state={frames[v.id] ?? { status: 'idle' }} />
+                ))}
+              </Grid>
+            )}
           </Tabs.Content>
           <Tabs.Content value="single">
             <Stack gap="4">
               <Choice label="Variant" value={focus} onChange={setFocus} items={VARIANTS.map((v) => ({ value: v.id, label: v.label }))} />
               {view === 'single' && <VariantFrame ref={frameRef(focus)} variant={variantById(focus)} state={frames[focus] ?? { status: 'idle' }} tall />}
+            </Stack>
+          </Tabs.Content>
+          <Tabs.Content value="present">
+            <Stack gap="4">
+              <HStack gap="6" flexWrap="wrap">
+                <Choice label="Left" value={pair[0]} onChange={(value) => setPair(([, right]) => [value, right])} items={VARIANTS.map((v) => ({ value: v.id, label: v.label }))} />
+                <Choice label="Right" value={pair[1]} onChange={(value) => setPair(([left]) => [left, value])} items={VARIANTS.map((v) => ({ value: v.id, label: v.label }))} />
+              </HStack>
+              {view === 'present' && (
+                <Grid columns={2} gap="6">
+                  {[...new Set(pair)].map((id) => (
+                    <VariantFrame key={id} ref={frameRef(id)} variant={variantById(id)} state={frames[id] ?? { status: 'idle' }} present />
+                  ))}
+                </Grid>
+              )}
             </Stack>
           </Tabs.Content>
         </Tabs.Root>

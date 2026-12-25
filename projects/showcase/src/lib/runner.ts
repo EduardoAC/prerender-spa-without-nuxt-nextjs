@@ -9,6 +9,8 @@ export interface RunPlan {
   profile: string
   cache: 'warm' | 'cold'
   hostDelayMs: number
+  /** The host's flag for SSG projects: prerendered page or SPA fallback. */
+  entry?: 'ssg' | 'spa'
   timeoutMs?: number
 }
 
@@ -24,7 +26,7 @@ export async function runPlan(plan: RunPlan, load: LoadVariant, onResult: (resul
       if (signal?.aborted) return results
       const id = runId(variant, run)
       const message = await load(variant, id)
-      const result: RunResult = { variant, run, runId: id, profile: plan.profile, cache: plan.cache, hostDelayMs: plan.hostDelayMs, message }
+      const result: RunResult = { variant, run, runId: id, profile: plan.profile, cache: plan.cache, hostDelayMs: plan.hostDelayMs, entry: message?.entry, message }
       results.push(result)
       onResult(result)
     }

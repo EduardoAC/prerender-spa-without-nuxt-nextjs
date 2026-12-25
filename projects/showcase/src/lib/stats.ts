@@ -9,6 +9,8 @@ export interface RunResult {
   profile: string
   cache: 'warm' | 'cold'
   hostDelayMs: number
+  /** The entry that answered, as the checkout reports it: an SSG project can serve its SPA fallback. */
+  entry?: 'spa' | 'ssg' | 'ssr'
   /** null when the checkout never reported (timeout). */
   message: MetricsMessage | null
 }
@@ -52,8 +54,11 @@ export interface VariantSummary {
   visibleToUsableMs: number | null
 }
 
+/** Runs are grouped by variant, and an SSG project's SPA fallback is its own row. */
+export const resultKey = (result: Pick<RunResult, 'variant' | 'entry'>) => (result.entry === 'spa' && result.variant.endsWith('-ssg') ? `${result.variant}+spa` : result.variant)
+
 export function summarise(variant: string, results: RunResult[]): VariantSummary {
-  const own = results.filter((result) => result.variant === variant)
+  const own = results.filter((result) => resultKey(result) === variant)
   const metrics = own.flatMap((result) => (result.message ? [result.message.metrics] : []))
   const pick = (read: (m: (typeof metrics)[number]) => number | null | undefined) => metrics.map(read).filter((v): v is number => typeof v === 'number')
   const timings = Object.fromEntries(TIMINGS.map((timing) => [timing, { median: median(pick((m) => m[timing])), p90: p90(pick((m) => m[timing])) }])) as VariantSummary['timings']
@@ -78,7 +83,7 @@ export function summarise(variant: string, results: RunResult[]): VariantSummary
 }
 
 const CSV_COLUMNS = [
-  'variant', 'run', 'profile', 'cache', 'hostDelayMs', 'market', 'locale', 'journey',
+  'variant', 'entry', 'run', 'profile', 'cache', 'hostDelayMs', 'market', 'locale', 'journey',
   'ttfb', 'fcp', 'lcp', 'ready', 'readyFromHostStart', 'serverTimingMs',
   'requests', 'requestsJs', 'transferBytes', 'transferBytesJs', 'htmlBytes', 'jsFiles', 'jsBytes',
 ] as const
@@ -96,6 +101,7 @@ export function toCsv(results: RunResult[]): string {
     const page = result.message?.page
     const values: Record<(typeof CSV_COLUMNS)[number], unknown> = {
       variant: result.variant,
+      entry: result.entry,
       run: result.run,
       profile: result.profile,
       cache: result.cache,

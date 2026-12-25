@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { MetricsMessage } from '../../src/contract/metrics'
-import { median, p90, percentile, type RunResult, summarise, toCsv } from '../../src/lib/stats'
+import { median, p90, percentile, resultKey, type RunResult, summarise, toCsv } from '../../src/lib/stats'
 
 const byType = (script: number, fetch = 0) => ({ document: 1000, script, css: 500, fetch, font: 0, img: 0, other: 0 })
 function message(variant: string, ready: number, lcp: number | null, extra: Partial<MetricsMessage['metrics']> = {}): MetricsMessage {
@@ -55,12 +55,23 @@ describe('per-variant summary', () => {
   })
 })
 
+describe('SPA fallback rows', () => {
+  test("an SSG project's SPA entry is summarised apart from its prerendered entry", () => {
+    const fallback = { ...result('vue-ssg', 1, message('vue-ssg', 400, 400)), entry: 'spa' as const }
+    const prerendered = { ...result('vue-ssg', 2, message('vue-ssg', 300, 100)), entry: 'ssg' as const }
+    expect(resultKey(fallback)).toBe('vue-ssg+spa')
+    expect(resultKey(prerendered)).toBe('vue-ssg')
+    expect(summarise('vue-ssg', [fallback, prerendered]).runs).toBe(1)
+    expect(resultKey({ variant: 'vue-spa', entry: 'spa' })).toBe('vue-spa')
+  })
+})
+
 describe('CSV export', () => {
   test('one row per run, with a header, and empty cells for a failed run', () => {
     const csv = toCsv([result('react-ssg', 1, message('react-ssg', 300.456, 100)), result('react-ssg', 2, null)])
     const [header, first, second] = csv.trim().split('\n')
-    expect(header!.split(',').slice(0, 4)).toEqual(['variant', 'run', 'profile', 'cache'])
-    expect(first).toContain('react-ssg,1,none,warm,0,pl,pl-PL,deposit,10,20,100,300.5')
-    expect(second).toBe('react-ssg,2,none,warm,0' + ','.repeat(16))
+    expect(header!.split(',').slice(0, 5)).toEqual(['variant', 'entry', 'run', 'profile', 'cache'])
+    expect(first).toContain('react-ssg,,1,none,warm,0,pl,pl-PL,deposit,10,20,100,300.5')
+    expect(second).toBe('react-ssg,,2,none,warm,0' + ','.repeat(16))
   })
 })

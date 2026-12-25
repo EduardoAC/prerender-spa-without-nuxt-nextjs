@@ -4,6 +4,9 @@ import type { BuildReport } from '@/lib/edge'
 import { GROUPS, type Group, TIMINGS, type VariantSummary } from '@/lib/stats'
 import { variantById } from '@/lib/variants'
 
+/** A row key is a variant id, or `{id}+spa` for an SSG project's SPA fallback. */
+const rowLabel = (key: string) => (key.endsWith('+spa') ? `${variantById(key.slice(0, -4)).label} · SPA entry` : variantById(key).label)
+
 const ms = (value: number | null) => (value === null ? '—' : Math.round(value).toString())
 const kb = (bytes: number | undefined) => (bytes === undefined ? '—' : `${Math.round(bytes / 1024)} KB`)
 const groups = Object.keys(GROUPS) as Group[]
@@ -47,7 +50,7 @@ export function ResultsTables({ summaries, reports, onExport }: { summaries: Var
               <Table.Body>
                 {summaries.map((summary) => (
                   <Table.Row key={summary.variant} data-variant={summary.variant}>
-                    <Table.Cell>{variantById(summary.variant).label}</Table.Cell>
+                    <Table.Cell>{rowLabel(summary.variant)}</Table.Cell>
                     <Table.Cell>
                       {summary.runs - summary.failed}/{summary.runs}
                     </Table.Cell>
@@ -81,7 +84,7 @@ export function ResultsTables({ summaries, reports, onExport }: { summaries: Var
                   const report = reports[summary.variant]
                   return (
                     <Table.Row key={summary.variant}>
-                      <Table.Cell>{variantById(summary.variant).label}</Table.Cell>
+                      <Table.Cell>{rowLabel(summary.variant)}</Table.Cell>
                       <Table.Cell>{summary.requests.total ?? '—'}</Table.Cell>
                       {groups.map((group) => (
                         <Table.Cell key={group}>
