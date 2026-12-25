@@ -32,7 +32,7 @@ After 5 minutes with the showcase, a visitor should be able to answer each of th
 
 - **One build for every market.** It's one SPA that decides everything at runtime: the market from the hostname, the locale from the query string, the journey from the path, and the payment methods from an eligibility API. That design is good for launching markets quickly.
 - **The cost of that design:** the HTML is an empty `#app`. Nothing from the checkout can paint until a **serial start-up chain** finishes (see §6.1).
-- **Who pays it:** a market far from the origin, with lower-end devices, pays every round trip again at every serial stage. The CDN is healthy and cache hits are high, so delivery isn't the problem. Latency is a tax on the serialisation, not the root cause.
+- **Who pays it:** a market far from the origin, with lower-end devices, pays the round trip again at every serial stage that waits on the network: each awaited call and each script the chain loads in turn. Stages that run on the device (the handshake reply, the state, the payments resolution) don't get longer. The CDN is healthy and cache hits are high, so delivery isn't the problem. Latency is a tax on each awaited call, so the more of them in a row, the more a far market pays; it's not the root cause.
 - **The real question** is therefore not "why is market X slow?" but **"what does our app serialise at start-up?"**
 - **The constraint:** the business can't freeze delivery for months. A per-market rewrite forks the product. A framework migration freezes every market. The fix has to be incremental and reversible, with the old path kept as a fallback.
 
@@ -72,7 +72,7 @@ These are **directional expectations**, not targets. The demo must never be tune
 
 | Project | Expected to show | Watch for |
 |---|---|---|
-| `*-spa` | TTFB low. FCP is the skeleton. **LCP ≈ Ready**: the form appears already usable. Method chunks are requested only after the live calls. Every serial stage gets worse under the high-latency profile. | Waterfall depth, request count after the API calls |
+| `*-spa` | TTFB low. FCP is the skeleton. **LCP ≈ Ready**: the form appears already usable. Method chunks are requested only after the live calls. Under the high-latency profile, the stages that wait on the network get longer (the live calls, the method chunk); the ones that run on the device don't. | Waterfall depth, request count after the API calls |
 | `*-ssg` | TTFB ≈ SPA (static from the CDN). **LCP much earlier**: the form is in the first HTML response. **Ready ≈ SPA**: the same live calls still gate usability. A slightly larger first load (eager method UI plus serialised state). A possible small CLS when the live render replaces the prerendered DOM. A build that emits N pages. | The visible-vs-usable gap. It's the core lesson. |
 | `*-ssr` (Nuxt/Next) | TTFB higher (server render plus server-side data fetch). LCP early. Ready after hydration plus the client handshake. A server cost on **every request**, shown through `Server-Timing`. | Server time, the hydration payload, and the infrastructure the variant needs |
 | `showcase` | All of the above side by side for the same market, locale, journey and network profile, with medians and P90s and a "what it costs" panel. | A visitor understands the trade-offs without reading code |
