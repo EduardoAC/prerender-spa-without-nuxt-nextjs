@@ -56,7 +56,7 @@ flowchart LR
   subgraph Origin["Origin: S3 or the local edge server"]
     SPA["/{variant}/index-v1.2.0.html<br/>SPA entry (the fallback)"]
     SSG["/{variant}/ssg/{market}/{locale}/{page}/index-v1.2.0.html<br/>prerendered pages"]
-    API["/api, /i18n<br/>mock API"]
+    API["/api<br/>mock API"]
   end
   SSR["Nuxt :3001 / Next.js :3002<br/>render per request"]
   H -- "pl.localhost:8080/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit" --> F
@@ -140,7 +140,7 @@ cd ~/somewhere/react-ssg && pnpm install && pnpm run build && pnpm test && pnpm 
 | `pnpm start` | Builds everything, then starts Nuxt on 3001, Next.js on 3002 and the edge on 8080 (`--no-build` skips the builds) |
 | `pnpm run build`, `pnpm test`, `pnpm run test:browser` | Every workspace |
 | `pnpm run measure` | Playwright Chromium, every variant × page, CDP network + CPU throttling → `projects/showcase/results/` |
-| `pnpm run parity` | Playwright Chromium, all 10 pages × 6 variants through the edge: the same text after Ready, the right `<html lang>`, no raw translation key, and `/i18n/` requested once (SPA, SSG) or never (SSR) |
+| `pnpm run parity` | Playwright Chromium, all 10 pages × 6 variants through the edge: the same text after Ready, the right `<html lang>`, no raw translation key, and each variant's own translations request for the page's locale only (a lazy chunk in the SPAs and SSG wrappers, `@nuxtjs/i18n`'s messages route in Nuxt, none in Next.js) |
 | `pnpm run typecheck` | Type-checks the root scripts. Each project checks its own as part of `build`. |
 | `pnpm run verify` | Type-check, build, test, then `check-sync`, `check-i18n`, `check-standalone`, `check-links` and the leak scan |
 
@@ -190,7 +190,7 @@ No. The client restores the build-time state, runs the whole client upgrade, the
 At build time there's no user and no arm, so the build renders control, and users in a variant briefly see control until the live app takes over. Experiments are left out of this demo on purpose. If yours change above-the-fold content, keep them out of the prerendered part.
 
 **How do I translate a prerendered SPA with vue-i18n or react-i18next?**
-Create a new instance per page: one per SPA start, per prerendered page and per SSR request, never a shared module-level one. The SPAs fetch the locale's JSON inside their start-up `Promise.all` and build the instance before the hidden render. The SSG builds read the JSON from disk and bake the text into every page, and the client upgrade builds an instance from the same file before the live mount. The SSR apps pass the messages in their payload. It costs about 50 to 55 KB of JS (17 KB gzip) per variant, measured in [`docs/FINDINGS.md`](docs/FINDINGS.md#what-the-i18n-libraries-cost).
+Create a new instance per page: one per SPA start, per prerendered page and per SSR request, never a shared module-level one. Keep the translation files in the app's source (`src/translations/`), not behind an API. The SPAs load the locale's file as a lazy chunk inside their start-up `Promise.all` and build the instance before the hidden render; Vue precompiles the messages at build time. The SSG builds bundle the same files and bake the text into every page, and the client upgrade loads the same chunk before the live mount. Nuxt uses `@nuxtjs/i18n`, and Next.js imports the locale's file on the server and passes the messages in the RSC payload. It costs 17 to 59 KB of JS per page and 89 to 287 ms to Ready, or 96 KB and 633 ms with `@nuxtjs/i18n` in Nuxt, measured in [`docs/FINDINGS.md`](docs/FINDINGS.md#what-the-i18n-libraries-cost).
 
 **How accurate are the numbers?**
 They're directional. The showcase runs variants one at a time in your browser. `pnpm run measure` gives each cold run a fresh browser context and throttles CPU and network. Both report medians and P90s with the run count. Compare variants within one metric, on the same page and profile. No statistical test is run.

@@ -44,7 +44,7 @@ Plain Vue has no `<ClientOnly>` for modules, and no `"use client"`. The wrapper 
    These stay `undefined` until the handshake, and `assertCompleteSettings` fails loudly if they're still missing after it.
 4. **Side-effect guards.** Monitoring and metrics only start under `!import.meta.env.SSR`, so a prerender never counts as a visit.
 
-**Translations are baked in.** Each page gets a new vue-i18n instance before it renders ([`src/ssg/main.ts`](src/ssg/main.ts)). It's built from the locale's JSON in `fixtures/i18n`, read at build time with no network call. The SPA's components call `useI18n()` exactly as they do in the SPA, so all 10 pages carry translated text and the right `<html lang>` before any JS runs.
+**Translations are baked in.** Each page gets a new vue-i18n instance before it renders ([`src/ssg/main.ts`](src/ssg/main.ts)). It's built from the SPA's own translation file for the locale (`src/spa/translations`), precompiled and bundled into the prerender build, so there's no network call. The SPA's components call `useI18n()` exactly as they do in the SPA, so all 10 pages carry translated text and the right `<html lang>` before any JS runs.
 
 **Default states, designed on purpose.** With no session at build time, a withdrawal page would render "no saved bank account" to every customer. Instead, the bank account section renders a neutral "checking your saved bank account" state (`data-state="unknown"`). A test checks every prerendered page for the empty-state copy.
 
@@ -65,11 +65,11 @@ So the prerendered form stays on screen during the whole upgrade, and the first 
 3. **Runtime context, re-derived from the URL**, not the restored build state.
 4. **The real logger and host adapter.** Metrics start here.
 5. **Settings handshake** with the host.
-6. **Translations, player and eligibility**, one parallel group.
+6. **Translations, player and eligibility**, one parallel group. The translations are the SPA's lazy chunk for the locale.
 7. **Re-apply URL settings** (preselected method, theme, channel) over the host's settings and the restored defaults.
-8. **Payments resolution**, then a new **vue-i18n** instance from the translations the upgrade fetched, then **mount**. Ready fires **once**, when the live default method mounts.
+8. **Payments resolution**, then a new **vue-i18n** instance from the translations the upgrade loaded, then **mount**. Ready fires **once**, when the live default method mounts.
 
-The upgrade fetches the translations again on purpose. They're the same file the build used, so the first live render draws the prerendered text and nothing jumps. A browser test compares the two.
+The upgrade loads the translations again on purpose, as the SPA's own small chunk, because the build-time copy isn't serialised into the page (Pinia holds only the context). They're the same file the build used, so the first live render draws the prerendered text and nothing jumps. A browser test compares the two.
 
 The upgrade reuses the SPA's own steps (`handshakeStep`, `liveDataStep`, `initStoresStep`), so the wrapper changes their order and not their code.
 
@@ -85,7 +85,7 @@ The upgrade reuses the SPA's own steps (`handshakeStep`, `liveDataStep`, `initSt
 ## What it costs (don't skip this)
 
 - **Bytes.** The prerender entry carries every method's UI (eager imports) and vite-ssg's own client runtime: vue-router and `@unhead/vue`, which this app doesn't otherwise use. Compare `jsBytes.ssg` with `jsBytes.spa` (all of the SPA's JS, lazy chunks included) in `dist/build-report.json`. At the time of writing that's about 226 KB against 187 KB of raw JS. Most of the difference is the router and head manager, because the four method forms are small here. With heavy method SDKs, eager imports would cost much more.
-- **The i18n library.** vue-i18n adds 50 KB of JS (17 KB gzip). LCP didn't move (980 → 984 ms), and Ready moved from 1996 to 2261 ms (+265 ms). Measured over 5 cold runs × 4 pages, so 20 loads per variant before and 20 after, 4× CPU, slow 4G, with the JS served uncompressed from the local edge ([details](../../docs/FINDINGS.md#what-the-i18n-libraries-cost)).
+- **The i18n library.** With vue-i18n and precompiled message chunks, the page loads 260 KB of JS instead of 221 KB with the old hand-rolled translator (+39 KB). LCP didn't move (980 → 984 ms), and Ready moved from 1996 to 2184 ms (+188 ms). Bundling the translations took back 11 KB and 77 ms of the first version, which fetched JSON and compiled it in the browser. Measured over 5 cold runs × 4 pages per run, so 20 loads per variant in each, 4× CPU, slow 4G, with the JS served uncompressed from the local edge ([details](../../docs/FINDINGS.md#what-the-i18n-libraries-cost)).
 - **Visible isn't usable.** LCP moves to the first response, but **Ready doesn't move**: the same handshake and live calls gate it. The browser test asserts the gap.
 - **A double render.** No hydration means the client renders what's already on screen once more.
 - **Build time and pages.** Every market × locale × journey is a file, and adding a market adds pages to every build.
@@ -147,7 +147,7 @@ Related reading on testing customer journeys from the outside in:
 
 ## Versions
 
-vite-ssg 28.3.0, vue-router 5.5.1 (a vite-ssg peer dependency), vue-i18n 11.4.23 (as in the SPA), plus the same pins as [`vue-spa`](../vue-spa#styling-park-ui-for-vue). That page explains the Panda 1.12.3 and TypeScript 6.0.3 pins. Critical-CSS inlining (beasties) is off, so every variant ships the same CSS.
+vite-ssg 28.3.0, vue-router 5.5.1 (a vite-ssg peer dependency), vue-i18n 11.4.23 and @intlify/unplugin-vue-i18n 11.2.8 (as in the SPA), plus the same pins as [`vue-spa`](../vue-spa#styling-park-ui-for-vue). That page explains the Panda 1.12.3 and TypeScript 6.0.3 pins. Critical-CSS inlining (beasties) is off, so every variant ships the same CSS.
 
 ## How it compares
 

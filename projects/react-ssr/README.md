@@ -1,6 +1,6 @@
 # The same React checkout with Next.js SSR: the server-side rendering comparison
 
-This is the React checkout as a Next.js 16 App Router server-side rendering (SSR) app. It renders on every request: the market comes from the host, a server component fetches player, eligibility and translations **on the server**, and the HTML arrives with the form and live data. The browser then hydrates and runs the host handshake before Ready.
+This is the React checkout as a Next.js 16 App Router server-side rendering (SSR) app. It renders on every request: the market comes from the host, a server component fetches player and eligibility and imports the locale's translations **on the server**, and the HTML arrives with the form and live data. The browser then hydrates and runs the host handshake before Ready.
 
 **When to use this:** the page depends on the request (session, personalisation, content that can't be enumerated at build time), and you can run and pay for a server on every request. If the content is predictable per market × locale × journey, the [prerender wrapper](../react-ssg) gets the same first paint from a CDN, without migrating the SPA to Next.js.
 
@@ -12,7 +12,8 @@ server, per request                              browser
 proxy: forward the query to the root layout      monitoring (instrumentation-client.ts, first)
 layout: <html lang> and theme from host + query  hydrate (method chunk preloaded by next/dynamic)
 page (server component): headers() + searchParams
-  → page model → player, eligibility, i18n       settings handshake with the host
+  → page model → player, eligibility,           settings handshake with the host
+    translations (one parallel group)
   → payments, URL settings applied               Ready (once: hydrated AND handshake done)
 render the client checkout with the data
   (its own i18next instance, from the messages)
@@ -36,7 +37,8 @@ Server-Timing: render;dur=…, api;dur=…
   - Behind the edge (`API_BASE` set), the calls go to the edge's mock API over HTTP with `x-acme-origin: server`, so the network profile applies its smaller **server-to-API** latency.
   - Standalone, the calls go to this app's own mock route handlers.
   - The data is passed to the client component as props, inside the RSC payload, so **the browser makes no API calls**.
-- **i18next per request, in the client checkout.** [`CheckoutClient`](src/app/[[...path]]/CheckoutClient.tsx) makes a new i18next instance from the messages in its props and wraps the checkout in `<I18nextProvider>`. On the server that's once per request, so concurrent requests in different locales never share one. In the browser it's built from the same messages, from the RSC payload, so hydration matches and nothing requests `/i18n/`. There's no `initReactI18next`, so no instance is shared through a module-level default ([why](../react-spa#translations-with-react-i18next)).
+- **Translations are server-side imports.** The files live in [`src/translations/{locale}.json`](src/translations), synced from the repo's `contract/`. [`loadTranslations`](src/checkout/translations.ts) imports the page's locale on the server, in the same `Promise.all` as the two API calls, and the page passes the messages to the client checkout in its props. That's the App Router's own pattern for translations: no middleware or library routing, since the locale comes from the host and query, not from a `[lang]` segment. Only the page's locale travels to the browser, in the RSC payload with the HTML.
+- **i18next per request, in the client checkout.** [`CheckoutClient`](src/app/[[...path]]/CheckoutClient.tsx) makes a new i18next instance from the messages in its props and wraps the checkout in `<I18nextProvider>`. On the server that's once per request, so concurrent requests in different locales never share one. In the browser it's built from the same messages, from the RSC payload, so hydration matches and the browser makes no translations request. There's no `initReactI18next`, so no instance is shared through a module-level default ([why](../react-spa#translations-with-react-i18next)).
 - **`<html lang>` needs the query in the layout.** The root layout renders `<html>`, and layouts don't receive `searchParams`. The [proxy](src/proxy.ts) (Next 16's name for middleware) forwards the query as a request header.
 - **Real session, real states.** The session is known on the server, so there's no placeholder. A player without a saved bank account gets the real empty state. (The prerender wrapper can't know this at build time, so it renders a neutral state instead.)
 - **Hydration as normal, then the handshake.** Host settings still arrive over `postMessage` in the browser. Ready fires once, when the hydrated default method has mounted **and** the host has answered. URL settings win over the host's, as everywhere.
@@ -51,9 +53,9 @@ Server-Timing: render;dur=…, api;dur=…
 
 ## What it costs
 
-- **The i18n library.** i18next with react-i18next adds 55 KB of client JS (17 KB gzip). LCP didn't move (624 → 624 ms), and Ready moved from 1419 to 1516 ms (+97 ms). That's the smallest change of the six, because this server gzips its JS, while the static variants and Nuxt are served uncompressed locally. Measured over 5 cold runs × 4 pages, so 20 loads per variant before and 20 after, 4× CPU, slow 4G ([details](../../docs/FINDINGS.md#what-the-i18n-libraries-cost)).
+- **The i18n library.** With i18next and react-i18next, the page loads 192 KB of client JS instead of 175 KB with the old hand-rolled translator (+17 KB, compressed). LCP didn't move (624 → 628 ms), and Ready moved from 1419 to 1508 ms (+89 ms). That's the smallest change of the six, because the Next.js server compresses its JS while the other variants' JS is served uncompressed here. Importing the translations on the server instead of fetching them changed nothing measurable. Measured over 5 cold runs × 4 pages per run, so 20 loads per variant in each, 4× CPU, slow 4G ([details](../../docs/FINDINGS.md#what-the-i18n-libraries-cost)).
 - **A server on every request**, with its latency, capacity, cold starts and monitoring. The static variants have none of this.
-- **TTFB includes the API calls**, because the server waits for player, eligibility and i18n before it sends the shell. `Server-Timing` shows how much.
+- **TTFB includes the API calls**, because the server waits for player and eligibility before it sends the shell. `Server-Timing` shows how much.
 - **Hydration** downloads and runs React, the Next.js runtime and the page's client components before anything is interactive, and Ready still waits for the host. `jsBytes.client` in the build report counts every client chunk, polyfills included.
 - **A framework migration.** This is a Next.js app; the SPA had to be moved into it. The [prerender wrapper](../react-ssg) leaves the SPA's source untouched.
 
@@ -76,7 +78,7 @@ Inside the monorepo, use `pnpm -C projects/react-ssr run build` and `pnpm -C pro
 ## Tests
 
 - **Unit** ([`test/unit`](test/unit)):
-  - the server-side loader: page model from host and query, three parallel calls, URL preselection, defaults for invalid combinations;
+  - the server-side loader: page model from host and query, two parallel API calls plus the locale's translations file, URL preselection, defaults for invalid combinations;
   - the view model's bank account states, and the request's text through its own i18next instance;
   - the stub loader.
 - **Server** ([`test/server`](test/server)): requests to the built app through `scripts/start.ts`, with the Host header. They check:
@@ -92,7 +94,7 @@ Inside the monorepo, use `pnpm -C projects/react-ssr run build` and `pnpm -C pro
   - Ready fires once after hydration and the handshake;
   - metrics arrive;
   - hydration keeps the server markup, and the real card SDK mounts in the browser;
-  - the browser makes no API calls, and never requests `/i18n/`;
+  - the browser makes no API calls and no translations request;
   - hydration logs no warning or React error (the test first proves it can hear the frame's console);
   - a slow host delays Ready but not LCP;
   - URL settings win over the host, and the host preselection applies otherwise.

@@ -39,7 +39,7 @@ React SPAs have no `"use client"` boundary outside Next.js, so the wrapper adds 
    `assertCompleteSettings` fails loudly if the channel is still missing after the handshake.
 4. **Side-effect guards.** Monitoring and metrics live in the client entry only, and `renderToString` runs no effects, so the card SDK isn't mounted and Ready isn't reported at build time.
 
-**Translations are baked in.** [`entry-server.tsx`](src/ssg/entry-server.tsx) makes a new i18next instance for each page from the locale's JSON (bundled into the build, no network) and renders inside `<I18nextProvider>`. The SPA's components call `useTranslation()` exactly as they do in the SPA, so all 10 pages carry translated text and the right `<html lang>` before any JS runs. Pages rendered one after another in the same loop never share an instance, and a unit test alternates locales to prove it.
+**Translations are baked in.** [`entry-server.tsx`](src/ssg/entry-server.tsx) makes a new i18next instance for each page from the SPA's own translation file for the locale (`src/spa/translations`, bundled into the server build, no network) and renders inside `<I18nextProvider>`. The SPA's components call `useTranslation()` exactly as they do in the SPA, so all 10 pages carry translated text and the right `<html lang>` before any JS runs. Pages rendered one after another in the same loop never share an instance, and a unit test alternates locales to prove it.
 
 **Default states, designed on purpose.** Withdrawal pages render "checking your saved bank account" (`data-state="unknown"`), never "no saved bank account". A test checks every prerendered page for this.
 
@@ -50,9 +50,9 @@ React SPAs have no `"use client"` boundary outside Next.js, so the wrapper adds 
 1. Error monitoring, first, with the one shared config.
 2. Restore the state from `window.__INITIAL_STATE__`.
 3. [`triggerClientUpgrade`](src/ssg/upgrade.ts): context from the URL → real logger and adapter → handshake → live data → URL settings re-applied → payments resolution.
-4. A new i18next instance from the translations the upgrade fetched, then `createRoot(...).render()` inside `<I18nextProvider>`.
+4. A new i18next instance from the translations the upgrade loaded, then `createRoot(...).render()` inside `<I18nextProvider>`.
 
-The upgrade fetches the translations again on purpose. They're the same file the build used, so the first live render draws the prerendered text. A browser test compares the two.
+The upgrade loads the translations again on purpose, as the SPA's own small lazy chunk, in the same parallel group as player and eligibility. They're the same file the build used, so the first live render draws the prerendered text. A browser test compares the two.
 
 `createRoot` (not `hydrateRoot`) clears the container on its first commit, so the live render **replaces** the prerendered DOM, which stays on screen until then. This keeps parity with the Vue wrapper, and it means hydration mismatches can't happen. The cost is rendering again what's already on screen.
 
@@ -69,7 +69,7 @@ The upgrade reuses the SPA's own steps (`handshakeStep`, `liveDataStep`, `initSt
 
 ## What it costs
 
-- **The i18n library.** i18next with react-i18next adds 55 KB of JS (17 KB gzip). LCP didn't move (1000 → 1000 ms), and Ready moved from 2601 to 2888 ms (+287 ms). Measured over 5 cold runs × 4 pages, so 20 loads per variant before and 20 after, 4× CPU, slow 4G, with the JS served uncompressed from the local edge ([details](../../docs/FINDINGS.md#what-the-i18n-libraries-cost)).
+- **The i18n library.** With i18next and react-i18next, the page loads 401 KB of JS instead of 342 KB with the old hand-rolled translator (+59 KB). LCP didn't move (1000 → 1004 ms), and Ready moved from 2601 to 2888 ms (+287 ms). Bundling the translations as a lazy chunk changed almost nothing (+4 KB, no change in Ready). Measured over 5 cold runs × 4 pages per run, so 20 loads per variant in each, 4× CPU, slow 4G, with the JS served uncompressed from the local edge ([details](../../docs/FINDINGS.md#what-the-i18n-libraries-cost)).
 - **Bytes.** Here, the prerender entry (all four method forms, eagerly) weighs about the same as the SPA's JavaScript, because the forms are small. Compare `jsBytes` in `dist/build-report.json`. With heavy method SDKs, eager imports would cost much more.
 - **Visible isn't usable.** LCP moves to the first response, but Ready waits for the same handshake and live calls.
 - **A double render.** There's no hydration, so the client renders the page again.

@@ -1,6 +1,6 @@
 # The same Vue checkout with Nuxt 4 SSR: the server-side rendering comparison
 
-This is the Vue checkout as a Nuxt 4 server-side rendering (SSR) app. It renders on every request: the market comes from the host, player, eligibility and translations are fetched **on the server**, and the HTML arrives with the form and live data. The browser then hydrates and runs the host handshake before Ready.
+This is the Vue checkout as a Nuxt 4 server-side rendering (SSR) app. It renders on every request: the market comes from the host, player and eligibility are fetched **on the server**, translations come from `@nuxtjs/i18n`, and the HTML arrives with the form and live data. The browser then hydrates and runs the host handshake before Ready.
 
 **When to use this:** the page depends on the request (session, personalisation, content that can't be enumerated at build time), and you can run and pay for a server on every request. If the content is predictable per market × locale × journey, the [SSG wrapper](../vue-ssg) gets the same first paint from a CDN.
 
@@ -10,17 +10,20 @@ This is the Vue checkout as a Nuxt 4 server-side rendering (SSR) app. It renders
 server, per request                              browser
 ───────────────────                              ───────
 host + ?locale&page → page model                 monitoring (client plugin, first)
-player, eligibility, i18n (one parallel group)   vue-i18n from the payload's messages
+player, eligibility (one parallel group)         the locale's messages (@nuxtjs/i18n route)
 payments resolution, URL settings applied        hydrate (default method chunk preloaded)
-vue-i18n for this request's locale               settings handshake with the host
+setLocale on this request's vue-i18n            settings handshake with the host
 render the form with live data                   Ready (once: hydrated AND handshake done)
 Server-Timing: render;dur=…, api;dur=…
 ```
 
-- **The same UI.** [`src/components`](src/components), [`src/theme`](src/theme), [`src/services`](src/services), [`src/payments`](src/payments) and [`src/sdk`](src/sdk) are byte-identical copies of the Vue SPA's, kept in sync by `scripts/check-sync.ts`. The Nuxt-specific code is [`src/app.vue`](src/app.vue), [`src/checkout`](src/checkout), two plugins, and the Nitro routes in [`server/`](server).
+- **The same UI.** [`src/components`](src/components), [`src/theme`](src/theme), [`src/services`](src/services), [`src/payments`](src/payments) and [`src/sdk`](src/sdk) are byte-identical copies of the Vue SPA's, kept in sync by `scripts/check-sync.ts`. The Nuxt-specific code is [`src/app.vue`](src/app.vue), [`src/checkout`](src/checkout), two plugins, and the Nitro plugin and routes in [`server/`](server) (`Server-Timing`, the mock API, the build report).
 - **No router.** Nuxt runs without `pages/`, so every path renders `app.vue`. The browser URL is the versioned file (`/vue-ssr/index-v1.2.0.html?…`), and the page model comes from the host and query, as in every variant.
 - **Server-side data.** [`src/checkout/load.ts`](src/checkout/load.ts) runs inside `useAsyncData`, in the plugin [`src/plugins/01.checkout.ts`](src/plugins/01.checkout.ts). Behind the edge (`API_BASE` set), it calls the edge's mock API over HTTP with `x-acme-origin: server`, so the network profile applies its smaller **server-to-API** latency. Standalone, it calls this server's own mock routes. The result goes into the Nuxt payload, so **the browser makes no API calls**.
-- **vue-i18n per request, from a plugin.** The same plugin makes a new vue-i18n instance from the request's translations and installs it before anything renders, so two requests in different locales never share one. In the browser it builds one from the messages in the payload, before hydration: the same text, and no request for `/i18n/`. It's a plain plugin rather than `@nuxtjs/i18n`, because the locale comes from the query string, not from the route.
+- **Translations with `@nuxtjs/i18n`**, the official module, configured in [`nuxt.config.ts`](nuxt.config.ts) only. There's no `i18n/i18n.config.ts`: the module loads that file in a round trip of its own before the messages, and every option it would hold is a default here (the Composition API) or only silences warnings that complete keys never trigger (`scripts/check-i18n.ts` makes sure of that). The files live where the module looks for them, [`i18n/locales/{locale}.json`](i18n/locales), synced from the repo's `contract/`. The module gives every request its own vue-i18n instance, so two requests in different locales never share one.
+  - **`strategy: 'no_prefix'` and no browser detection**, because the locale comes from the page model (host and `?locale=`), not from the route or `Accept-Language`. The checkout plugin calls `$i18n.setLocale(page.locale)` after the server-side load, and it runs after the module's plugins (`dependsOn`).
+  - **Lazy, per locale.** Each locale file is loaded only when that locale is set. In the browser, the module fetches the page's messages from its own route (`/vue-ssr/_i18n/{hash}/{locale}/messages.json`) before hydrating: one small, cacheable request, for the page's locale only. A browser test asserts exactly that request and no other.
+  - **The module's defaults otherwise.** `dropMessageCompiler` isn't used, because that route serves the messages as source strings, and the browser has to compile them; without the compiler, `{min}` stayed unfilled and hydration mismatched. `experimental.preload` doesn't remove the request in 10.6 either, so it's off.
 - **Real session, real states.** The session is known on the server, so there's no placeholder. A player without a saved bank account gets the real empty state, and a player with one gets its label. (The SSG wrapper can't know this at build time, so it renders a neutral state instead.)
 - **Hydration as normal, then the handshake.** Host settings still arrive over `postMessage` in the browser. Ready fires once, when the hydrated default method has mounted **and** the host has answered. URL settings win over the host's, as everywhere.
 - **Client-only SDKs still need care.** The card SDK touches `window` when it's imported, and SSR breaks on that in Nuxt too. The shared SDK file is stubbed for the server build ([`scripts/client-only-stubs.ts`](scripts/client-only-stubs.ts)). In a Nuxt-only codebase you'd use a `.client` file or `<ClientOnly>`.
@@ -30,9 +33,9 @@ Server-Timing: render;dur=…, api;dur=…
 ## What it costs
 
 - **A server on every request**, with its latency, capacity, cold starts and monitoring. The static variants have none of this.
-- **TTFB includes the API calls**, because the server waits for player, eligibility and i18n before it sends a byte. `Server-Timing` shows how much.
+- **TTFB includes the API calls**, because the server waits for player and eligibility before it sends a byte. `Server-Timing` shows how much.
 - **Hydration** downloads and runs the framework and the page's components before anything is interactive, and Ready still waits for the host.
-- **The i18n library.** vue-i18n adds 50 KB of JS (17 KB gzip). LCP didn't move (1004 → 1008 ms), and Ready moved from 1951 to 2200 ms (+249 ms). Nitro serves the JS uncompressed here. Measured over 5 cold runs × 4 pages, so 20 loads per variant before and 20 after, 4× CPU, slow 4G ([details](../../docs/FINDINGS.md#what-the-i18n-libraries-cost)).
+- **The i18n library.** With `@nuxtjs/i18n`, the page loads 348 KB of JS instead of 252 KB with the old hand-rolled translator (+96 KB). LCP didn't move (1004 → 1012 ms), and Ready moved from 1951 to 2584 ms (+633 ms). That's the largest change of the six. The module costs 46 KB and 384 ms more than plain vue-i18n installed from a plugin with the messages in the payload: its runtime, plus the messages request the browser makes after the entry JS and before hydrating. Nitro serves the JS uncompressed here. Measured over 5 cold runs × 4 pages per run, so 20 loads per variant in each, 4× CPU, slow 4G ([details](../../docs/FINDINGS.md#what-the-i18n-libraries-cost)).
 - **A framework migration.** This is a Nuxt app; the SPA had to be moved into it. The [SSG wrapper](../vue-ssg) leaves the SPA's source untouched.
 
 ## Run it
@@ -54,7 +57,7 @@ Inside the monorepo, use `pnpm -C projects/vue-ssr run build` and `pnpm -C proje
 ## Tests
 
 - **Unit** ([`test/unit`](test/unit)):
-  - the server-side loader: page model from host and query, three parallel calls, URL preselection, defaults for invalid combinations;
+  - the server-side loader: page model from host and query, two parallel API calls, URL preselection, defaults for invalid combinations;
   - the view model's bank account states, and the request's text through its own vue-i18n instance;
   - the stub plugin.
 - **Server** ([`test/server`](test/server)): requests to the built server, with the Host header. They check:
@@ -68,7 +71,8 @@ Inside the monorepo, use `pnpm -C projects/vue-ssr run build` and `pnpm -C proje
 - **Browser mode** ([`test/browser`](test/browser)): the test page plays the host. It checks that:
   - Ready fires once after hydration and the handshake;
   - metrics arrive;
-  - the browser makes no API calls, and never requests `/i18n/`;
+  - the browser makes no API calls, and one translations request: the module's messages route, for the page's locale only;
+  - the translated text is still right after hydration, when a click renders a part of the form the server didn't;
   - hydration logs no warning (the test first proves it can hear the frame's console);
   - a slow host delays Ready but not LCP;
   - URL settings win over the host, and the host preselection applies otherwise.
@@ -83,7 +87,7 @@ Related reading on testing customer journeys from the outside in:
 
 ## Versions
 
-Nuxt 4.7.0, Vue 3.5.46, vue-i18n 11.4.23 (as in the SPA), with the same Panda CSS 1.12.3, Ark UI 5.40.1 and TypeScript 6.0.3 pins as [`vue-spa`](../vue-spa#styling-park-ui-for-vue). Panda runs through Nuxt's PostCSS config. Its `@/theme` imports were made relative, because Nuxt 4's root `tsconfig.json` only references the generated configs. `esbuild` 0.28.2 is a direct dev dependency: it gives Vite 8 the optional esbuild peer it supports (`^0.27 || ^0.28`), apart from Panda's esbuild 0.25. `vite` 8.3.8 is declared too, because `scripts/client-only-stubs.ts` imports its types. Under npm both arrived through hoisting; pnpm's strict `node_modules` needs them declared.
+Nuxt 4.7.0, Vue 3.5.46, vue-i18n 11.4.23 (as in the SPA), `@nuxtjs/i18n` 10.6.0 (the newest release at least 30 days old; 10.8.0 is too new for the gate), with the same Panda CSS 1.12.3, Ark UI 5.40.1 and TypeScript 6.0.3 pins as [`vue-spa`](../vue-spa#styling-park-ui-for-vue). Panda runs through Nuxt's PostCSS config. Its `@/theme` imports were made relative, because Nuxt 4's root `tsconfig.json` only references the generated configs. `esbuild` 0.28.2 is a direct dev dependency: it gives Vite 8 the optional esbuild peer it supports (`^0.27 || ^0.28`), apart from Panda's esbuild 0.25. `vite` 8.3.8 is declared too, because `scripts/client-only-stubs.ts` imports its types. Under npm both arrived through hoisting; pnpm's strict `node_modules` needs them declared.
 
 ## How it compares
 

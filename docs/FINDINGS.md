@@ -66,7 +66,33 @@ What it shows:
 1. **The cost is bytes, and the bytes are the time.** At 1.6 Mbps, 50 KB takes about 250 ms to download, which is almost exactly what Ready moved.
 2. **Paint doesn't move where the HTML decides it.** LCP is unchanged in both SSG wrappers and both SSR apps. The SPAs' LCP moves with Ready, because they reveal the form at Ready.
 3. **Next.js moved least because its server compresses.** Through the local edge, Next.js serves gzipped JS, while the static variants and Nuxt are served uncompressed. So the Next.js row pays the gzip cost (+17 KB) and the others the raw cost (+50 to 55 KB). The deployed stack has CloudFront compression on, so production should land closer to the Next.js figure for every variant. The same asymmetry applies to the committed run above: its Next.js JS figures are compressed and the others aren't.
-4. **The Vue bundle keeps vue-i18n's message compiler.** It's needed because the messages arrive as JSON at runtime. Precompiling them at build time would remove it, but then the copy would no longer be fetched at runtime.
+4. **This first version kept vue-i18n's message compiler in the browser**, because the messages arrived as JSON at runtime. The next step removed it.
+
+### Translations bundled as source
+
+The first version fetched the translations from a mock API (`/i18n/{locale}.json`). Each framework now loads them its own recommended way, from files in the app's source:
+
+- **the SPAs** (and so the SSG wrappers): one lazy chunk per locale, `assets/{locale}-{hash}.js`, still inside the start-up `Promise.all`. The Vue messages are precompiled at build time with `@intlify/unplugin-vue-i18n`, so vue-i18n ships without its message compiler.
+- **Nuxt**: `@nuxtjs/i18n` 10.6.0, the official module. In the browser it fetches the page's messages from its own route before hydrating.
+- **Next.js**: the server component imports the locale's file and passes the messages in the RSC payload, as before.
+
+Same settings again, 5 cold runs × 4 pages, 20 loads per variant with no failures: [`2026-12-25T1406.md`](../projects/showcase/results/2026-12-25T1406.md). Medians, from the old hand-rolled translator (`T1253`), to the libraries with fetched JSON (`T1313`), to now:
+
+| Variant | JS loaded | LCP (visible) | Ready (usable) | Ready, from fetched JSON | Ready, from the hand-rolled translator |
+|---|---|---|---|---|---|
+| Vue SPA | 181 → 231 → 218 KB | 1972 → 2236 → 2168 ms | 1948 → 2207 → 2127 ms | −80 ms | +179 ms (9%) |
+| Vue SSG wrapper | 221 → 271 → 260 KB | 980 → 984 → 984 ms | 1996 → 2261 → 2184 ms | −77 ms | +188 ms (9%) |
+| Vue SSR (Nuxt) | 252 → 302 → 348 KB | 1004 → 1008 → 1012 ms | 1951 → 2200 → 2584 ms | +384 ms | +633 ms (32%) |
+| React SPA | 346 → 400 → 402 KB | 2804 → 3072 → 3092 ms | 2778 → 3051 → 3059 ms | +8 ms | +281 ms (10%) |
+| React SSG wrapper | 342 → 397 → 401 KB | 1000 → 1000 → 1004 ms | 2601 → 2888 → 2888 ms | 0 ms | +287 ms (11%) |
+| React SSR (Next.js) | 175 → 192 → 192 KB | 624 → 624 → 628 ms | 1419 → 1516 → 1508 ms | −8 ms | +89 ms (6%) |
+
+What it shows:
+
+1. **Precompiling pays off in Vue.** Dropping the message compiler saves 11 to 13 KB per page, and Ready improves by about 80 ms in the SPA and the SSG wrapper. The per-locale chunk is about 1 KB, so the page still loads only its own locale.
+2. **In React, bundling is neutral.** i18next has no compiler to drop, so the lazy chunk simply replaces the JSON fetch: the same round trip, a couple of KB of module wrapper.
+3. **`@nuxtjs/i18n` is the expensive part.** It adds 46 KB to the page, and the browser makes one more serial request, for the messages, after the entry JS and before hydrating. Together that's +384 ms to Ready against plain vue-i18n with the messages in the payload. LCP doesn't move, because the HTML is already server-rendered. Deleting the module's optional `i18n/i18n.config.ts` removed another serial round trip, a 0.1 KB chunk of its own (about 150 ms here). This run is without it.
+4. **The official module is still the safe default for a Nuxt app.** It handles per-request instances, lazy locale files and SEO for you. When every millisecond to Ready matters and the locale doesn't come from the route, a small plugin with the messages in the payload is faster, at the cost of owning that code. This repo ran that version until `T1313`.
 
 ## How to read these numbers
 

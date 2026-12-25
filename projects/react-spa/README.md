@@ -13,7 +13,7 @@ It's the same chain as the [Vue SPA](../vue-spa#what-it-demonstrates), step for 
 | 1 | **HTML:** an empty `#root`. The frame is blank. | [`index.html`](index.html) |
 | 2 | **Bootstrap:** entry JS and CSS, error monitoring first, the runtime context from the URL, then the **skeleton** is painted (synchronously, with `flushSync`). | [`src/main.tsx`](src/main.tsx) |
 | 3 | **Settings handshake** with the host over `postMessage`. It's sequential. | [`handshakeStep`](src/startup/chain.ts) |
-| 4 | **One parallel group:** player, eligibility, translations. | [`liveDataStep`](src/startup/chain.ts) |
+| 4 | **One parallel group:** player, eligibility, and the locale's translations chunk. | [`liveDataStep`](src/startup/chain.ts) |
 | 5 | **Init the state**, then **payments resolution**, then the checkout renders **hidden** under the skeleton, inside an `<I18nextProvider>` with a new i18next instance from the translations. | [`initStoresStep`](src/startup/chain.ts), [`src/App.tsx`](src/App.tsx) |
 | 6 | **Each method is its own chunk**, requested only now. It's loaded without suspending: see below. | [`src/methods/lazy.ts`](src/methods/lazy.ts) |
 | 7 | **Ready** when the default method mounts: the skeleton goes and the form is revealed in the same commit. | [`src/App.tsx`](src/App.tsx) |
@@ -37,14 +37,15 @@ The UI is presentational ([`src/components/checkout`](src/components/checkout)).
 
 ### Translations with react-i18next
 
-The copy lives in [`fixtures/i18n/{locale}.json`](fixtures/i18n), one file per locale. It's the same files the Vue variants use, synced from the repo's `contract/` and checked by `scripts/check-i18n.ts` at the root.
+The copy lives in [`src/translations/{locale}.json`](src/translations), one file per locale. It's part of the app's source, like its components: the same files the Vue variants use, synced from the repo's `contract/` and checked by `scripts/check-i18n.ts` at the root.
 
-- **The SPA fetches the file itself**, inside the step 4 `Promise.all`, so the waterfall shows it next to player and eligibility. There's no HTTP backend plugin and no Suspense (`react.useSuspense: false`).
+- **One lazy chunk per locale.** [`loadTranslations(locale)`](src/startup/translations.ts) is an `import.meta.glob` with dynamic imports, so Vite emits `assets/{locale}-{hash}.js` per locale, and the page loads only its own. The chunk is requested inside the step 4 `Promise.all`, next to player and eligibility, so the waterfall still shows it. Its name is hashed, so it's cached like any other asset. An unknown locale throws.
+- **i18next gets the messages on init** (`resources`), which is what i18next recommends when they're bundled with the app: no HTTP backend plugin, and no Suspense (`react.useSuspense: false`).
 - **[`createI18nFor(locale, messages)`](src/services/i18n.ts)** makes a new i18next instance with `createInstance()`, for the resolved locale only: `fallbackLng: false`, no language detection, `{name}` placeholders (`interpolation.prefix/suffix`), and `escapeValue: false` because React escapes. `initAsync: false` makes it ready before the first render.
-- **[`App.tsx`](src/App.tsx) builds the instance from the translations in the store**, in the same render that first shows the hidden checkout, and passes it down with `<I18nextProvider>`. The skeleton has no translated copy, so customers never see a raw key. A failed fetch takes the start-up error path.
+- **[`App.tsx`](src/App.tsx) builds the instance from the translations in the store**, in the same render that first shows the hidden checkout, and passes it down with `<I18nextProvider>`. The skeleton has no translated copy, so customers never see a raw key. A failed chunk load takes the start-up error path.
 - **No `.use(initReactI18next)`.** That plugin stores the instance in react-i18next's module-level default, which every tree without a provider would share. On a server that means across requests, so each tree gets its own instance from a provider instead. A unit test renders without a provider and gets the raw key, which proves nothing was registered globally.
 - **Text only.** Money stays on `Intl.NumberFormat` ([`src/services/money.ts`](src/services/money.ts)).
-- **The i18n library.** i18next with react-i18next adds 55 KB of JS (17 KB gzip). Ready moved from 2778 to 3051 ms (+273 ms), and so did LCP, because the form is revealed at Ready. Measured over 5 cold runs × 4 pages, so 20 loads per variant before and 20 after, 4× CPU, slow 4G, with the JS served uncompressed from the local edge ([details](../../docs/FINDINGS.md#what-the-i18n-libraries-cost)).
+- **The i18n library.** With i18next and react-i18next, the page loads 402 KB of JS instead of 346 KB with the old hand-rolled translator (+56 KB). Ready moved from 2778 to 3059 ms (+281 ms), and so did LCP, because the form is revealed at Ready. Bundling the translations as a lazy chunk changed almost nothing (+2 KB, +8 ms): i18next doesn't compile messages, so the chunk replaces the JSON fetch one for one. Measured over 5 cold runs × 4 pages per run, so 20 loads per variant in each, 4× CPU, slow 4G, with the JS served uncompressed from the local edge ([details](../../docs/FINDINGS.md#what-the-i18n-libraries-cost)).
 
 ### What's shared with the Vue SPA
 
@@ -81,14 +82,14 @@ Inside the monorepo, use `pnpm -C projects/react-spa run build` and `pnpm -C pro
   - payments resolution;
   - the store (immutable updates) and the checkout model, including the default-state rules;
   - the metrics guard;
-  - `createI18nFor`: two instances in different locales, used alternately, never mix text, each tree renders with its provider's instance, and every message of every locale renders exactly as written;
+  - `loadTranslations` (the locale's own JSON; an unknown locale throws) and `createI18nFor`: two instances in different locales, used alternately, never mix text, each tree renders with its provider's instance, and every message of every locale renders exactly as written;
   - fixtures.
 - **Browser mode** ([`test/browser`](test/browser)): the test page plays the host and embeds the **built** checkout. It checks that:
   - Ready fires exactly once;
   - metrics arrive;
-  - the order of requests is hello → settings → API calls → method chunk;
+  - the order of requests is hello → settings → API calls and the page's translations chunk (no other locale's) → method chunk;
   - a slow host delays Ready;
-  - with a slow translations response, the skeleton stays, no raw key is ever in the page (hidden parts included), and Ready fires once.
+  - with a slow translations chunk, the skeleton stays, no raw key is ever in the page (hidden parts included), and Ready fires once.
 
 <!-- links:browser-tests-reading -->
 Related reading on testing customer journeys from the outside in:

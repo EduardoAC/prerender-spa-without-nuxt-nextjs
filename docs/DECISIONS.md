@@ -18,6 +18,8 @@ Every project pins exact versions. Each pin is the newest release that's at leas
 | `vite-ssg` | 28.3.0 | vite-ssg 29 is less than 30 days old. 28.3.0 supports Vite 8 and vue-router 5, and mounts the same way (`createApp` unless `hydration: true`). |
 | `react` 19.3.1, `next` 16.4.6 | ≥ 30 days old | Next.js builds with Turbopack. |
 | `vue-i18n` | 11.4.23 | The newest release at least 30 days old. 11.6.0 was on npm but too new for the gate. |
+| `@intlify/unplugin-vue-i18n` | 11.2.8 | The newest release at least 30 days old; 11.2.10 was too new. It names the devtools flag `__VUE_I18N_PROD_DEVTOOLS__`, which vue-i18n 11 doesn't read, so the projects define `__INTLIFY_PROD_DEVTOOLS__` themselves. |
+| `@nuxtjs/i18n` | 10.6.0 | The newest release at least 30 days old; 10.8.0 was too new. |
 | `i18next` 27.2.9, `react-i18next` 18.0.3 | ≥ 30 days old | i18next 27.2.17 and react-i18next 18.0.5 were on npm but too new for the gate. |
 | `vite` 8.3.8, `vitest` 5.1.2, `playwright` 1.65.1 | ≥ 30 days old | Browser Mode (`@vitest/browser-playwright`) runs against each built output. |
 | `aws-cdk-lib` 2.278.0, `aws-cdk` 2.1149.0, `constructs` 10.8.1 | ≥ 30 days old | |
@@ -81,17 +83,21 @@ Every project pins exact versions. Each pin is the newest release that's at leas
 
 | Decision | Why |
 |---|---|
-| vue-i18n in the three Vue variants, i18next with react-i18next in the three React ones | Standard, widely used libraries instead of a hand-rolled translator. The copy stays in `contract/fixtures/i18n/{locale}.json`, the same files for both. |
+| vue-i18n in the three Vue variants, i18next with react-i18next in the three React ones | Standard, widely used libraries instead of a hand-rolled translator. The copy is in `contract/translations/{locale}.json`, the same files for both. |
 | One factory per project, `createI18nFor(locale, messages)`, and no module-level instance | A new instance per SPA start, per prerendered page and per SSR request. A build loop and a server render many pages in one process, so a shared instance would carry one page's locale into the next. Unit tests alternate two locales, and the SSR tests send concurrent `pl-PL` and `el-GR` requests. |
 | No `.use(initReactI18next)` | It stores the instance in react-i18next's module-level default, which every tree without a provider would share. Each tree gets its instance from `<I18nextProvider>` instead. A unit test renders without a provider and gets the raw key back. |
-| The SPAs fetch the translations themselves, inside the existing `Promise.all` | The waterfall stays visible and comparable: no Suspense, no HTTP backend plugin. The skeleton stays until Ready, so customers never see a raw key. A browser test delays only `/i18n/` to prove it. |
+| Translations are source, not an API: `src/translations/` in the SPAs and Next.js, `i18n/locales/` in Nuxt | A page's text ships with the code it belongs to, from the same build, and is versioned with it. There's no translations endpoint to deploy, cache or keep in step with a release. Each project keeps its files where its framework expects them. |
+| SPAs: one lazy chunk per locale (`import.meta.glob`), loaded inside the existing `Promise.all` | The page loads its own locale only, and the waterfall still shows it next to player and eligibility. The chunk name is hashed, so it's cached with the other assets. No Suspense and no HTTP backend plugin: i18next gets the messages on init (`resources`). The skeleton stays until Ready, so customers never see a raw key. A browser test delays only the translations chunk to prove it. |
+| Vue: messages precompiled at build time with `@intlify/unplugin-vue-i18n` | vue-i18n's recommended production setup. The runtime build ships without the message compiler. |
 | Vue SPA: vue-i18n is installed after the skeleton has mounted | `useI18n()` finds the instance through the app's `provide`, and every component that calls it is created later, under the hidden checkout. |
-| SSG: the build bakes the text in, and the client upgrade fetches it again | The build reads the locale's JSON from disk. The upgrade fetches the same file, so the first live render matches the prerendered text. A browser test compares the two. |
-| Nuxt: the data load moved from `app.vue` into a plugin, which installs vue-i18n | vue-i18n must be installed before anything renders, and the messages only exist after the request's data load. It's a plain plugin rather than `@nuxtjs/i18n`, because the locale comes from the query string, not the route. In the browser, the messages come from the payload. |
-| Next.js: the client checkout makes the instance from its props | That's once per request on the server, and the same messages from the RSC payload in the browser, so hydration matches with no request for `/i18n/`. |
+| SSG: the build bakes the text in, and the client upgrade loads it again | The prerender bundles the SPA's own translation files. The upgrade loads the same file as the SPA's lazy chunk, so the first live render matches the prerendered text. A browser test compares the two. |
+| Nuxt: `@nuxtjs/i18n`, with `no_prefix` and no browser detection | The official module gives each request its own instance and loads locale files lazily. The locale comes from the page model (host and query), so a plugin that runs after the module's sets it with `setLocale`. In the browser, the module fetches the page's messages from its `/_i18n/…/messages.json` route before hydrating: one small request, which the docs report. |
+| Nuxt: no `i18n/i18n.config.ts` | The module loads it lazily in the browser, a round trip of its own before the messages request (about 150 ms here). Its options would only be defaults or silence warnings that complete keys never trigger. |
+| Nuxt: the module's default message delivery | `dropMessageCompiler` breaks it, because that route serves source strings that the browser compiles (the hydration mismatch it caused is how this was found). `experimental.preload` doesn't remove the request in 10.6. |
+| Next.js: translations imported on the server, then passed to the client checkout in its props | The App Router pattern for translations: the server component loads the locale's file in the same `Promise.all` as the API calls, and only that locale reaches the browser, in the RSC payload. The checkout makes its i18next instance from its props: once per request on the server, and from the same messages in the browser, so hydration matches with no translations request. No routing library, because the locale isn't in the path. |
 | `scripts/check-i18n.ts` rejects `@`, `\|` and stray braces | vue-i18n reads `@` as a linked message and `\|` as plural forms, while i18next doesn't. Either would make the same file render differently in Vue and React. It also checks keys, empty values and placeholders across locales. |
 | Text only | Money stays on `Intl.NumberFormat` in every variant, unchanged. |
-| vue-i18n build flags: no legacy API, no `<i18n-t>` component, no production devtools | Smaller bundles. The message compiler stays, because the messages arrive as JSON at runtime instead of being precompiled. |
+| vue-i18n build flags: no legacy API, no `<i18n-t>` component, no production devtools, and no message compiler in the SPA and SSG | Smaller bundles. Nuxt keeps the compiler, for the reason above. |
 
 ## Edge and infrastructure
 
