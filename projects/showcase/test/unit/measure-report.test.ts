@@ -5,7 +5,10 @@ import { summarise } from '../../src/lib/stats'
 
 describe('measurement options', () => {
   test('defaults: 5 cold runs, 4× CPU, slow 4G bandwidth, latency from the edge per destination, every variant', () => {
-    expect(parseOptions([])).toMatchObject({ runs: 5, cpu: 4, network: 'slow-4g-bandwidth', profile: 'high-latency', cache: 'cold', pages: 'markets' })
+    expect(parseOptions([])).toMatchObject({ runs: 5, cpu: 4, network: 'slow-4g-bandwidth', profile: 'high-latency', cache: 'cold', startup: 'default', pages: 'markets' })
+    expect(parseOptions(['--startup', 'serial']).startup).toBe('serial')
+    expect(parseOptions([]).flagsWaitMs).toBeNull()
+    expect(parseOptions(['--startup', 'fixed', '--flags-wait', '3000']).flagsWaitMs).toBe(3000)
     expect(parseOptions([]).variants).toHaveLength(6)
     expect(NETWORKS['slow-4g']).toMatchObject({ latency: 150 })
     // The default leaves latency to the edge, so static and SSR documents pay different round trips.
@@ -17,6 +20,9 @@ describe('measurement options', () => {
     expect(() => parseOptions(['--network', '5g'])).toThrow(/network/)
     expect(() => parseOptions(['--profile', 'far'])).toThrow(/profile/)
     expect(() => parseOptions(['--variants', 'angular-ssg'])).toThrow(/Unknown/)
+    expect(() => parseOptions(['--startup', 'fast'])).toThrow(/startup/)
+    expect(() => parseOptions(['--startup', 'serial', '--flags-wait', '20000'])).toThrow(/flags-wait/)
+    expect(() => parseOptions(['--flags-wait', '3000'])).toThrow(/needs --startup/)
   })
 })
 

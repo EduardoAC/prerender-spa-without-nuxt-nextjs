@@ -23,7 +23,7 @@ export function render(page: Omit<PageModel, 'version'>): { html: string; state:
   const html = renderToString(
     <StoreProvider store={store}>
       <I18nextProvider i18n={i18n}>
-        <CheckoutPage />
+        <CheckoutPage prerendering />
       </I18nextProvider>
     </StoreProvider>,
   )

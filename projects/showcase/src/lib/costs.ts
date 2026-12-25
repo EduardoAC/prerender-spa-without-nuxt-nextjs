@@ -32,7 +32,7 @@ export function strategyCosts(summaries: Record<string, VariantSummary>, reports
     {
       strategy: 'spa',
       title: 'SPA',
-      verdict: 'Zero extra infrastructure. The customer pays: device CPU and every serial wait before anything appears.',
+      verdict: 'Zero extra infrastructure. The customer pays: device CPU and every serial wait before the form appears; a skeleton holds its place meanwhile.',
       lines: [
         { label: 'Visible (LCP, median)', value: each('spa', (id) => ms(summaries[id]!.timings.lcp.median)) },
         { label: 'Usable (Ready, median)', value: each('spa', (id) => ms(summaries[id]!.timings.ready.median)) },

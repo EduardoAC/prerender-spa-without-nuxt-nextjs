@@ -40,7 +40,7 @@ let busy = false
 function pageUrl(request: LabRequest, runId: string): string {
   const target = new URL(`/${request.variant}/v${VERSION}/${request.page.journey}`, EDGE)
   target.hostname = `${request.page.market}.${EDGE.hostname}`
-  target.search = new URLSearchParams({ locale: request.page.locale, run: runId }).toString()
+  target.search = new URLSearchParams({ locale: request.page.locale, run: runId, ...(request.startup === 'default' ? {} : { startup: request.startup }) }).toString()
   return target.toString()
 }
 

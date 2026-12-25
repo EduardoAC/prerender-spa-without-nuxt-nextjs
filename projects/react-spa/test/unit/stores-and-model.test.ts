@@ -41,7 +41,7 @@ describe('store and the checkout model', () => {
     const store = createAppStore()
     const context = roWithdrawal()
     store.setContext(context)
-    initStoresStep(store, context, { player: player as never, eligibility: eligibility as never, messages, flags: STATIC_FLAGS }, {})
+    initStoresStep(store, context, { player: player as never, eligibility: eligibility as never, messages, flags: STATIC_FLAGS, config: null }, {})
     const model = buildCheckoutModel(store.getState())!
     expect(model.bankAccount).toEqual({ kind: 'none' })
     expect(model.player).toEqual({ name: 'Ioana Marin', balance: 120 })

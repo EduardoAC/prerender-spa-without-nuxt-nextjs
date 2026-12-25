@@ -6,6 +6,8 @@
 //     context from the URL, then the skeleton is painted.
 //  3. Settings handshake with the host. Sequential: nothing after it can start
 //     until the host replies.
+//     (Opt-in, `?startup=serial|fixed`: remote flags and config, see
+//     remoteSetupStep. The default chain skips this.)
 //  4. One parallel group: player, eligibility for the journey, and the
 //     locale's translations chunk. Flags are static, but still an explicit step.
 //  5. Init the stores, then payments resolution (flags × eligibility), then
@@ -19,6 +21,7 @@
 // them in its own order for the client upgrade.
 import { applyUrlSettings, assertCompleteSettings, type HostSettings } from '@/contract/handshake'
 import type { MetricsCollector } from '@/contract/metrics'
+import { type RemoteConfig, STARTUP_API } from '@/contract/startup'
 import { resolvePayments } from '@/payments/resolve'
 import { api, type Eligibility, type Player } from '@/services/api'
 import type { Messages } from '@/services/i18n'
@@ -43,25 +46,73 @@ export async function handshakeStep(store: AppStore, adapter: HostAdapter, conte
   return settings
 }
 
+/** The flags the payments resolution uses, and the remote config when the scenario fetches it. */
+export interface RemoteSetup {
+  flags: Flags
+  /** Settles inside the parallel group (step 4), so a request started earlier overlaps it. */
+  config: Promise<RemoteConfig | null>
+}
+
+const getJson = async <T>(path: string): Promise<T> => {
+  const response = await fetch(path, { headers: { accept: 'application/json' } })
+  if (!response.ok) throw new Error(`GET ${path} → ${response.status}`)
+  return (await response.json()) as T
+}
+
+/**
+ * Between steps 3 and 4, for the opt-in scenarios only (contract/startup.ts).
+ * The default chain uses the local flags and has no remote config.
+ *
+ * - serial: remote flags, then remote config, each awaited before the next
+ *   step. Two more round trips to the origin, plus each server's wait, in
+ *   front of everything else.
+ * - fixed: the same two calls. The local flags are used at once and the
+ *   remote answer arrives in the background; it's never applied to a form the
+ *   customer may be filling in. The config request starts now and settles in
+ *   the parallel group. (The session calls still wait for the handshake: the
+ *   session comes from the host's settings.)
+ */
+export async function remoteSetupStep(context: RuntimeContext): Promise<RemoteSetup> {
+  const { market } = context.page
+  if (context.startup === 'serial') {
+    mark('flags:start')
+    const flags = await getJson<Flags>(STARTUP_API.flags)
+    mark('flags:end')
+    mark('config:start')
+    const config = await getJson<RemoteConfig>(STARTUP_API.config(market))
+    mark('config:end')
+    return { flags, config: Promise.resolve(config) }
+  }
+  if (context.startup === 'fixed') {
+    getJson<Flags>(STARTUP_API.flags).then(
+      () => mark('flags:refreshed'),
+      () => {}, // the local defaults stay; a real app would log it
+    )
+    return { flags: loadFlags(), config: getJson<RemoteConfig>(STARTUP_API.config(market)) }
+  }
+  return { flags: loadFlags(), config: Promise.resolve(null) }
+}
+
 export interface LiveData {
   player: Player
   eligibility: Eligibility
   messages: Messages
   flags: Flags
+  config: RemoteConfig | null
 }
 
-/** Step 4: one parallel group: two live calls and the translations chunk. */
-export async function liveDataStep(context: RuntimeContext): Promise<LiveData> {
+/** Step 4: one parallel group: two live calls and the translations chunk (and the remote config, in the fixed scenario). */
+export async function liveDataStep(context: RuntimeContext, setup: RemoteSetup = { flags: loadFlags(), config: Promise.resolve(null) }): Promise<LiveData> {
   mark('live-data:start')
   const { market, locale, journey } = context.page
-  const flags = loadFlags()
-  const [player, eligibility, messages] = await Promise.all([
+  const [player, eligibility, messages, config] = await Promise.all([
     api.player(market),
     api.eligibility(market, journey),
     loadTranslations(locale),
+    setup.config,
   ])
   mark('live-data:end')
-  return { player, eligibility, messages, flags }
+  return { player, eligibility, messages, flags: setup.flags, config }
 }
 
 /** Step 5: init the stores, then payments resolution. */
@@ -79,10 +130,11 @@ export function initStoresStep(store: AppStore, context: RuntimeContext, data: L
   mark('payments:resolved')
 }
 
-/** Steps 3 to 5. Steps 6 and 7 happen as the hidden checkout renders. */
+/** Steps 3 to 5 (with the opt-in remote setup between 3 and 4). Steps 6 and 7 happen as the hidden checkout renders. */
 export async function runStartupChain(deps: { store: AppStore; context: RuntimeContext; adapter: HostAdapter; collector: MetricsCollector }) {
   deps.store.setLoading()
   const settings = await handshakeStep(deps.store, deps.adapter, deps.context, deps.collector)
-  const data = await liveDataStep(deps.context)
+  const setup = await remoteSetupStep(deps.context)
+  const data = await liveDataStep(deps.context, setup)
   initStoresStep(deps.store, deps.context, data, settings)
 }

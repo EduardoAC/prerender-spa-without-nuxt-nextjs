@@ -1,5 +1,6 @@
 // Medians and P90s per variant, and the CSV export.
 import type { ByType, MetricsMessage } from '../contract/metrics'
+import type { StartupScenario } from '../contract/startup'
 
 export interface RunResult {
   variant: string
@@ -9,6 +10,8 @@ export interface RunResult {
   profile: string
   cache: 'warm' | 'cold'
   hostDelayMs: number
+  /** The start-up scenario the checkout was asked for (`?startup=`); absent means the default chain. */
+  startup?: StartupScenario
   /** The entry that answered, as the checkout reports it: an SSG project can serve its SPA fallback. */
   entry?: 'spa' | 'ssg' | 'ssr'
   /** null when the checkout never reported (timeout). */
@@ -56,8 +59,22 @@ export interface VariantSummary {
   stages: Record<string, number | null>
 }
 
-/** Runs are grouped by variant, and an SSG project's SPA fallback is its own row. */
-export const resultKey = (result: Pick<RunResult, 'variant' | 'entry'>) => (result.entry === 'spa' && result.variant.endsWith('-ssg') ? `${result.variant}+spa` : result.variant)
+/**
+ * Runs are grouped by variant. An SSG project's SPA fallback is its own row
+ * (`vue-ssg+spa`), and so is each opt-in start-up scenario (`vue-spa~serial`).
+ */
+export const resultKey = (result: Pick<RunResult, 'variant' | 'entry' | 'startup'>) => {
+  const fallback = result.entry === 'spa' && result.variant.endsWith('-ssg') ? '+spa' : ''
+  const scenario = result.startup && result.startup !== 'default' ? `~${result.startup}` : ''
+  return `${result.variant}${fallback}${scenario}`
+}
+
+/** The parts of a row key, for its label. */
+export function parseResultKey(key: string): { variant: string; spaEntry: boolean; startup: StartupScenario } {
+  const [rest = '', startup] = key.split('~')
+  const spaEntry = rest.endsWith('+spa')
+  return { variant: spaEntry ? rest.slice(0, -4) : rest, spaEntry, startup: startup === 'serial' || startup === 'fixed' ? startup : 'default' }
+}
 
 export function summarise(variant: string, results: RunResult[]): VariantSummary {
   const own = results.filter((result) => resultKey(result) === variant)
@@ -86,7 +103,7 @@ export function summarise(variant: string, results: RunResult[]): VariantSummary
 }
 
 const CSV_COLUMNS = [
-  'variant', 'entry', 'run', 'profile', 'cache', 'hostDelayMs', 'market', 'locale', 'journey',
+  'variant', 'entry', 'run', 'profile', 'cache', 'hostDelayMs', 'startup', 'market', 'locale', 'journey',
   'ttfb', 'fcp', 'lcp', 'ready', 'readyFromHostStart', 'serverTimingMs',
   'requests', 'requestsJs', 'transferBytes', 'transferBytesJs', 'htmlBytes', 'jsFiles', 'jsBytes',
 ] as const
@@ -109,6 +126,7 @@ export function toCsv(results: RunResult[]): string {
       profile: result.profile,
       cache: result.cache,
       hostDelayMs: result.hostDelayMs,
+      startup: result.startup ?? 'default',
       market: page?.market,
       locale: page?.locale,
       journey: page?.journey,

@@ -26,8 +26,10 @@ import { useSessionStore } from '@/stores/session'
 const translations = import.meta.glob<LocaleMessages>('../spa/translations/*.json', { eager: true, import: 'default' })
 const limits = import.meta.glob<Eligibility>('../../fixtures/eligibility/*.json', { eager: true, import: 'default' })
 
+// The build has no query string: the browser re-derives the URL settings and
+// the start-up scenario from the address in the client upgrade.
 export function buildTimeContext(page: PageModel): RuntimeContext {
-  return { variant: __PRERENDER_PAY_VARIANT__, entry: 'ssg', version: __APP_VERSION__, page, exact: true, theme: 'light', url: {} }
+  return { variant: __PRERENDER_PAY_VARIANT__, entry: 'ssg', version: __APP_VERSION__, page, exact: true, theme: 'light', url: {}, startup: 'default' }
 }
 
 /** Every method the market offers for the journey, enabled, with its published limits. */

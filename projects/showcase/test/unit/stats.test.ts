@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { MetricsMessage } from '../../src/contract/metrics'
-import { median, p90, percentile, resultKey, type RunResult, summarise, toCsv } from '../../src/lib/stats'
+import { median, p90, parseResultKey, percentile, resultKey, type RunResult, summarise, toCsv } from '../../src/lib/stats'
 
 const byType = (script: number, fetch = 0) => ({ document: 1000, script, css: 500, fetch, font: 0, img: 0, other: 0 })
 function message(variant: string, ready: number, lcp: number | null, extra: Partial<MetricsMessage['metrics']> = {}): MetricsMessage {
@@ -64,6 +64,14 @@ describe('SPA fallback rows', () => {
     expect(summarise('vue-ssg', [fallback, prerendered]).runs).toBe(1)
     expect(resultKey({ variant: 'vue-spa', entry: 'spa' })).toBe('vue-spa')
   })
+
+  test('each opt-in start-up scenario is its own row; the default chain keeps the plain key', () => {
+    expect(resultKey({ variant: 'vue-spa', entry: 'spa', startup: 'serial' })).toBe('vue-spa~serial')
+    expect(resultKey({ variant: 'vue-ssg', entry: 'spa', startup: 'fixed' })).toBe('vue-ssg+spa~fixed')
+    expect(resultKey({ variant: 'vue-spa', entry: 'spa', startup: 'default' })).toBe('vue-spa')
+    expect(parseResultKey('vue-ssg+spa~fixed')).toEqual({ variant: 'vue-ssg', spaEntry: true, startup: 'fixed' })
+    expect(parseResultKey('react-spa')).toEqual({ variant: 'react-spa', spaEntry: false, startup: 'default' })
+  })
 })
 
 describe('CSV export', () => {
@@ -71,8 +79,8 @@ describe('CSV export', () => {
     const csv = toCsv([result('react-ssg', 1, message('react-ssg', 300.456, 100)), result('react-ssg', 2, null)])
     const [header, first, second] = csv.trim().split('\n')
     expect(header!.split(',').slice(0, 5)).toEqual(['variant', 'entry', 'run', 'profile', 'cache'])
-    expect(first).toContain('react-ssg,,1,none,warm,0,pl,pl-PL,deposit,10,20,100,300.5')
-    expect(second).toBe('react-ssg,,2,none,warm,0' + ','.repeat(16))
+    expect(first).toContain('react-ssg,,1,none,warm,0,default,pl,pl-PL,deposit,10,20,100,300.5')
+    expect(second).toBe('react-ssg,,2,none,warm,0,default' + ','.repeat(16))
   })
 })
 

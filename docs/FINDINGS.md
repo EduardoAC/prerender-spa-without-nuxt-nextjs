@@ -1,6 +1,6 @@
 # Findings: SPA vs SSG wrapper vs SSR, measured
 
-**Prerendering an existing SPA moves paint, not readiness.** Both SSG wrappers paint the checkout in about 0.75 s, where the Vue SPA takes 1.7 s and the React SPA 2.6 s. They become usable at about the same moment as their SPA, because the same live calls and the same JavaScript still gate usability. Server rendering pays a round trip to the origin on every page, which shows in its first byte, and it's still usable first here when it ships less JavaScript.
+**Prerendering an existing SPA moves paint, not readiness.** Both SSG wrappers paint the checkout in about 0.22 s, where the Vue SPA takes 0.77 s and the React SPA 1.02 s. They become usable within about 50 ms of their SPA, because the same live calls and the same JavaScript still gate usability. Server rendering pays a round trip to the origin on every page, which shows in its first byte. Readiness follows the bytes on the wire: turning on the compression every CDN applies moved Ready by 0.96 to 1.64 s, more than any other change measured here.
 
 This page records what the repository measured and how to read it. It stands on its own: every number comes from the committed runs in [`projects/showcase/results/`](../projects/showcase/results/), or from the showcase, and you can reproduce both with the commands at the end.
 
@@ -10,26 +10,44 @@ The first cost is the customer's: the device time and the serial waits before th
 
 ## The committed run
 
-`pnpm run measure` on 25 December 2026, with its defaults ([`2026-12-25T1725.md`](../projects/showcase/results/2026-12-25T1725.md)):
+`pnpm run measure` on 25 December 2026, with its defaults ([`2026-12-25T1924.md`](../projects/showcase/results/2026-12-25T1924.md)):
 - **load:** 5 cold runs × 4 pages (one deposit page per market) × 6 variants, so 20 loads per variant, with no failures;
 - **latency:** the edge's `high-latency` profile. Static files come from a CDN edge about 20 ms away; the API and the SSR servers sit at an origin about 100 ms away, and the SSR servers call the API within that region (about 5 ms);
+- **compression:** on, as CloudFront applies it with `compress: true` (brotli, or the SSR server's own gzip: see the [edge README](../projects/edge/README.md));
 - **bandwidth and CPU:** slow 4G's bandwidth (1.6 Mbps down) and a 4× CPU slowdown, through the Chrome DevTools Protocol;
 - **environment:** Chromium 159 on an Apple-silicon laptop, with a fresh browser context per run.
 
-It's demo data: directional, from one machine, with no statistical test. P90 is within 50 ms of the median everywhere.
+It's demo data: directional, from one machine, with no statistical test. P90 is within 100 ms of the median everywhere, and within 70 ms for every static variant.
 
-| Variant | TTFB | LCP (visible) | Ready (usable) | LCP → Ready | JS | Requests |
+| Variant | TTFB | LCP (visible) | Ready (usable) | LCP → Ready | JS, on the wire | Requests |
 |---|---|---|---|---|---|---|
-| Vue SPA | 22 ms | 1728 ms | 1701 ms | 0 | 219 KB | 8 |
-| Vue SSG wrapper | 22 ms | 732 ms | 1893 ms | 1156 ms | 260 KB | 6 |
-| Vue SSR (Nuxt) | 113 ms | 848 ms | 2377 ms | 1526 ms | 349 KB | 9 |
-| React SPA | 22 ms | 2632 ms | 2609 ms | 0 | 403 KB | 8 |
-| React SSG wrapper | 22 ms | 752 ms | 2586 ms | 1828 ms | 401 KB | 6 |
-| React SSR (Next.js) | 116 ms | 528 ms | 1368 ms | 840 ms | 192 KB | 10 |
+| Vue SPA | 22 ms | 772 ms | 744 ms | 0 | 75 KB | 8 |
+| Vue SSG wrapper | 22 ms | 216 ms | 792 ms | 571 ms | 88 KB | 6 |
+| Vue SSR (Nuxt) | 119 ms | 324 ms | 994 ms | 672 ms | 118 KB | 9 |
+| React SPA | 22 ms | 1016 ms | 987 ms | 0 | 120 KB | 8 |
+| React SSG wrapper | 22 ms | 220 ms | 949 ms | 724 ms | 119 KB | 6 |
+| React SSR (Next.js) | 116 ms | 532 ms | 1390 ms | 845 ms | 192 KB | 10 |
 
-SSR server time is 11 to 13 ms: the server's two API calls within the region and the render.
+SSR server time is 14 to 15 ms: the server's two API calls within the region and the render.
 
-The same run at `low-latency` (the origin 20 ms away, the edge 10 ms: [`2026-12-25T1731.md`](../projects/showcase/results/2026-12-25T1731.md)) shows where the latency lands:
+### What compression changed
+
+The previous committed run ([`2026-12-25T1725.md`](../projects/showcase/results/2026-12-25T1725.md)) had the same settings, but the local edge served every file uncompressed, which no production CDN does. Next.js compresses its own responses, so it was the only variant already compressed, and it's the control: its numbers didn't move.
+
+| Variant | JS on the wire | LCP | Ready |
+|---|---|---|---|
+| Vue SPA | 219 → 75 KB | 1728 → 772 ms (−956) | 1701 → 744 ms (−957) |
+| Vue SSG wrapper | 260 → 88 KB | 732 → 216 ms (−516) | 1893 → 792 ms (−1101) |
+| Vue SSR (Nuxt) | 349 → 118 KB | 848 → 324 ms (−524) | 2377 → 994 ms (−1383) |
+| React SPA | 403 → 120 KB | 2632 → 1016 ms (−1616) | 2609 → 987 ms (−1622) |
+| React SSG wrapper | 401 → 119 KB | 752 → 220 ms (−532) | 2586 → 949 ms (−1637) |
+| React SSR (Next.js), already compressed | 192 → 192 KB | 528 → 532 ms (+4) | 1368 → 1390 ms (+22) |
+
+The earlier conclusion that Next.js is usable first because it ships less JavaScript came from that difference: it was the only variant whose bytes were compressed.
+
+### Latency, measured with compression off
+
+The uncompressed run at `low-latency` (the origin 20 ms away, the edge 10 ms: [`2026-12-25T1731.md`](../projects/showcase/results/2026-12-25T1731.md)), against `1725` at high latency, shows where the latency lands. It hasn't been repeated with compression on yet (`pnpm run measure --profile low-latency`). The latency a stage pays doesn't depend on the bytes, so the pattern should hold, but the totals around it are the uncompressed ones:
 
 | Variant | LCP, low → high latency | Ready, low → high latency |
 |---|---|---|
@@ -40,17 +58,28 @@ The same run at `low-latency` (the origin 20 ms away, the edge 10 ms: [`2026-12-
 | React SSG wrapper | 748 → 752 ms (+4) | 2525 → 2586 ms (+61) |
 | React SSR (Next.js) | 460 → 528 ms (+68) | 1318 → 1368 ms (+50) |
 
+### Not measured yet: the serial and fixed start-up chains
+
+The checkouts' opt-in start-up scenarios (`?startup=serial`: remote flags, then remote config, awaited before the live calls; `?startup=fixed`: the same calls, shortened) and a slow flags service (`--flags-wait`) aren't in the committed runs yet. Measure them with:
+
+```bash
+pnpm run measure --startup serial
+pnpm run measure --startup fixed
+pnpm run measure --startup serial --flags-wait 3000
+pnpm run compare <serial run> <fixed run>
+```
+
 ## What it shows
 
 1. **The gap between visible and usable is the lesson.**
    - In an SPA the form appears already usable, but late (LCP ≈ Ready).
-   - In a wrapper it appears early, then becomes usable once the same handshake, API calls and payments resolution finish: about 1.2 s later for Vue, 1.8 s for React.
-   - The Vue wrapper is usable about 190 ms after the Vue SPA. It ships 41 KB more JS (vite-ssg's router and head manager) and runs the client upgrade before mounting. The React wrapper is usable at the same moment as its SPA.
-2. **Latency lands where each strategy serialises.** Moving the origin from 20 to 100 ms barely touches the wrappers' paint (+4 to 8 ms): their HTML comes from the edge. It moves SSR's paint by about 70 ms, because its document comes from the origin. It moves the SPAs' paint by 50 to 90 ms, because they wait for API calls before they show the form. Ready moves for every variant, because every variant makes the same live calls.
-3. **SSR pays the origin on every request.** Its first byte arrives at 113 to 116 ms against 22 ms for every static variant: the round trip to the origin, the server's API calls and the render, for every page view, with a server to run and scale. A static page pays only the trip to the nearest CDN edge.
-4. **Readiness follows the JavaScript, whatever the strategy.** Next.js is still usable first, at 1368 ms, because it ships 192 KB of client JS against about 400 KB for the React SPA and wrapper, and under a 4× CPU slowdown parsing and running JavaScript dominates. Nuxt ships more than the Vue SPA (349 against 219 KB) and is usable last of the Vue variants. Shipping less JavaScript is the lever for Ready; the rendering strategy is the lever for paint.
+   - In a wrapper it appears early, then becomes usable once the same handshake, API calls and payments resolution finish: about 0.57 s later for Vue, 0.72 s for React.
+   - The Vue wrapper is usable about 50 ms after the Vue SPA. Its entry script is 13 KB bigger on the wire (vite-ssg's router and head manager), so it starts running about 90 ms later; the upgrade itself adds a few milliseconds before the live calls, and from there its chain is shorter than the SPA's, which still has a skeleton and the translations to install. The React wrapper is usable about 40 ms before its SPA.
+2. **Latency lands where each strategy serialises** (the uncompressed pair above). Moving the origin from 20 to 100 ms barely touches the wrappers' paint (+4 to 8 ms): their HTML comes from the edge. It moves SSR's paint by about 70 ms, because its document comes from the origin. It moves the SPAs' paint by 50 to 90 ms, because they wait for API calls before they show the form. Ready moves for every variant, because every variant makes the same live calls. Only the stages that wait on the network move: the handshake, the translations and the payments resolution cost no network, so latency doesn't touch them.
+3. **SSR pays the origin on every request.** Its first byte arrives at 116 to 119 ms against 22 ms for every static variant: the round trip to the origin, the server's API calls and the render, for every page view, with a server to run and scale. A static page pays only the trip to the nearest CDN edge.
+4. **Readiness follows the bytes on the wire, whatever the strategy.** With compression on everywhere, Next.js is usable last, at 1390 ms: it ships 192 KB of client JS against 120 KB for the React SPA and wrapper, and its entry script starts running about 450 ms later than theirs. Nuxt ships 118 KB against the Vue SPA's 75 KB and is usable last of the Vue variants. Shipping fewer bytes is the lever for Ready, and compression is the cheapest way to ship fewer; the rendering strategy is the lever for paint.
 5. **The wrapper ships fewer requests but no less work.** It makes 6 requests against the SPA's 8, because the prerender entry bundles the method UI instead of loading it as lazy chunks.
-6. **On a fast CPU with high latency, the pattern holds.** In the showcase, with no CPU throttling, the wrappers show the form well before the SPAs while Ready stays close. When the host's settings reply is slow (1000 ms), the Vue SPA paints at about 1460 ms and the wrapper at about 230 ms, while Ready stays close: 1442 ms against 1337 ms. (Measured with the earlier latency model, which added the same round trip to every request.)
+6. **On a fast CPU with high latency, the pattern holds.** In the showcase, with no CPU throttling, the wrappers show the form well before the SPAs while Ready stays close. When the host's settings reply is slow (1000 ms), the Vue SPA paints at about 1460 ms and the wrapper at about 230 ms, while Ready stays close: 1442 ms against 1337 ms. (Measured with the earlier latency model, which added the same round trip to every request, and without compression.)
 7. **Every combination works.** The showcase measured all 180 frames (3 network profiles × 10 pages × 6 variants, before en-GB and es-ES were added) with no console errors, and `pnpm run parity` checks the 26 pages × 6 variants of today.
 
 ## What the i18n libraries cost
@@ -111,7 +140,7 @@ What it shows:
 ## How to read these numbers
 
 - **Compare within one metric, never across.** LCP and Ready answer different questions: is the form visible, and is it usable?
-- **Credit each change only for the metric it moved.** Prerendering moves paint. To move Ready, parallelise or prefetch the start-up chain, or ship less JavaScript.
+- **Credit each change only for the metric it moved.** Prerendering moves paint. To move Ready, ship fewer bytes (compression moved it by about a second here), and shorten the start-up chain: parallelise or prefetch the steps that wait for each other. `?startup=serial` against `?startup=fixed` lets you measure the second.
 - **Compare like with like:** the same build, page, network profile and cache state. The showcase runs variants one after another; the measure script gives each cold run a fresh browser context.
 - **Report medians and P90s with the run count,** and call results directional unless a real statistical test was done.
 - **Throttle CPU as well as network.** CPU dominates on low-end devices. The measure script throttles both. By hand, in Chrome DevTools: Performance → CPU 4× slowdown, and Network → Slow 4G.
@@ -122,7 +151,7 @@ What it shows:
 |---|---|
 | The first screen is predictable per market × locale × journey, and you already have a CDN | An SSG wrapper gets the paint win with no new infrastructure, at the cost of a build per page and a careful handoff |
 | The first screen depends on the user or the session | SSR, or keep it in the SPA: a prerender can't know it |
-| Readiness, not paint, is the problem | Keep optimising the SPA's chain and bundle: prerendering won't move Ready |
+| Readiness, not paint, is the problem | Check the bytes first (compression, then bundle size), then shorten the SPA's start-up chain: prerendering won't move Ready |
 
 The trade-offs behind these choices are in the [root README](../README.md#the-options-and-where-the-boundary-is). The engineering decisions are in [`DECISIONS.md`](DECISIONS.md).
 
@@ -133,6 +162,7 @@ pnpm install
 pnpm start                      # the demo on http://localhost:8080
 pnpm run measure                # in another terminal: the committed run's settings; writes projects/showcase/results/{date}.json and .md
 pnpm run measure --profile low-latency   # the same with the origin 20 ms away
+pnpm run measure --startup serial        # the opt-in serial start-up chain; --startup fixed for the shortened one
 pnpm run parity                 # the same text in all six variants, on all 26 pages
 ```
 

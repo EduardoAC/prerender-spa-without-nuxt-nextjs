@@ -7,6 +7,8 @@ export interface EdgeSession {
   latency?: { edge: number; origin: number; server: number }
   /** The downlink, shared by every response. Left out: not limited. */
   downloadKbps?: number
+  /** The flags service's own wait, for the start-up scenarios. Left out: its usual 120 ms. */
+  flagsWaitMs?: number
 }
 
 /** One edge network profile: a round trip in ms per destination (see the edge's PROFILES). */

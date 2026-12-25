@@ -1,6 +1,7 @@
 import { parseUrlSettings, type Theme, type UrlSettings } from '@/contract/handshake'
 import markets from '@/contract/markets.json'
 import { type MarketsConfig, type PageModel, resolvePageModel, resolvePageModelOrDefault } from '@/contract/page-model'
+import { parseStartupScenario, type StartupScenario } from '@/contract/startup'
 
 export const MARKETS = markets as MarketsConfig
 
@@ -15,6 +16,8 @@ export interface RuntimeContext {
   exact: boolean
   theme: Theme
   url: UrlSettings
+  /** The opt-in start-up scenario (`?startup=serial|fixed`); `default` is the chain as shipped. */
+  startup: StartupScenario
 }
 
 export interface LocationLike {
@@ -33,5 +36,5 @@ export function resolveRuntimeContext(location: LocationLike, build = { variant:
   const exact = resolvePageModel(input, MARKETS).ok
   const page = resolvePageModelOrDefault(input, MARKETS)
   const url = parseUrlSettings(location.search)
-  return { ...build, page, exact, theme: url.theme ?? 'light', url }
+  return { ...build, page, exact, theme: url.theme ?? 'light', url, startup: parseStartupScenario(location.search) }
 }

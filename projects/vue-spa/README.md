@@ -6,7 +6,7 @@ A Vue 3 + Vite + Pinia single-page app (SPA) that decides everything at runtime:
 
 ## What it demonstrates
 
-**One build for every market.** The HTML is an empty `#app`, so nothing from the checkout can paint until a **serial start-up chain** has finished. Every stage costs at least one round trip, and a high-latency market pays each one again.
+**One build for every market.** The HTML is an empty `#app`, so nothing from the checkout can paint until a **serial start-up chain** has finished. The stages that fetch (the entry script, the live calls, the method chunk) each wait for a round trip, and a high-latency market pays each of them again. The handshake, the state and the payments resolution run on the device and cost no network.
 
 | # | Stage | Where |
 |---|---|---|
@@ -26,7 +26,19 @@ Each stage leaves a `performance.mark('prerender-pay:…')`, so the DevTools Per
 - **FCP is the skeleton.**
 - **LCP ≈ Ready:** the form appears already usable, because it's revealed at Ready.
 - **Method chunks are requested only after the live calls.** The browser test asserts this order.
-- **Under the high-latency profile, every serial stage gets worse.** Latency isn't the root cause; it's a tax on the serialisation.
+- **Under the high-latency profile, the stages that wait on the network get longer.** Latency isn't the root cause; it's a tax on each call the chain awaits, so the more awaited calls in a row, the more a far market pays. The opt-in scenarios below measure it.
+
+### Opt-in start-up scenarios: the chain before and after shortening it
+
+The default chain is already short: local flags, no remote config, one parallel group. To see what a longer chain costs, and what shortening it moves, add `?startup=` to the page URL (or pick **Start-up chain** in the [showcase](../showcase)). Same build, same features, same data ([`contract/startup.ts`](src/contract/startup.ts), [`remoteSetupStep`](src/startup/chain.ts)):
+
+| `?startup=` | After the handshake | What it shows |
+|---|---|---|
+| *(none)* | the parallel group | The chain as shipped |
+| `serial` | **await** remote flags (`/api/flags`), then **await** remote config (`/api/{market}/config`), then the parallel group | Each awaited call pays a round trip to the origin plus its server's wait (120 ms for flags, 20 ms for config, assumed and applied by the edge), one after the other |
+| `fixed` | local flags at once, the remote flags refreshed in the background, and the config request **inside** the parallel group | The same calls, shortened: two fixes, each moving Ready only |
+
+In `fixed`, the late flags answer is never applied to a form the customer may be filling in, and the session calls still wait for the handshake, because the session comes from the host's settings. The stage marks `flags:start`, `flags:end`, `config:start`, `config:end` and `flags:refreshed` show each step. Browser tests check the request order of both scenarios.
 
 ### Store phases, typed honestly
 

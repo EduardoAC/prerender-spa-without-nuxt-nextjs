@@ -2,11 +2,14 @@ import { HStack, Stack } from 'styled-system/jsx'
 import { Button, Card, Table, Text } from '@/components/ui'
 import type { BuildReport } from '@/lib/edge'
 import { stageLabel, stagesIn } from '@/lib/stages'
-import { GROUPS, type Group, TIMINGS, type VariantSummary } from '@/lib/stats'
+import { GROUPS, type Group, parseResultKey, TIMINGS, type VariantSummary } from '@/lib/stats'
 import { variantById } from '@/lib/variants'
 
-/** A row key is a variant id, or `{id}+spa` for an SSG project's SPA fallback. */
-const rowLabel = (key: string) => (key.endsWith('+spa') ? `${variantById(key.slice(0, -4)).label} · SPA entry` : variantById(key).label)
+/** A row key is a variant id, plus `+spa` for an SSG project's SPA fallback and `~{scenario}` for an opt-in start-up scenario. */
+const rowLabel = (key: string) => {
+  const { variant, spaEntry, startup } = parseResultKey(key)
+  return [variantById(variant).label, spaEntry ? 'SPA entry' : null, startup === 'default' ? null : `${startup} chain`].filter(Boolean).join(' · ')
+}
 
 const ms = (value: number | null) => (value === null ? '—' : Math.round(value).toString())
 const kb = (bytes: number | undefined) => (bytes === undefined ? '—' : `${Math.round(bytes / 1024)} KB`)

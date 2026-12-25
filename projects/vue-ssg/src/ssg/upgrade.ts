@@ -11,6 +11,8 @@
 //  3. The settings handshake with the host.
 //  4. Translations, player and eligibility (one parallel group). The
 //     translations are the SPA's own chunk for the locale, from this build.
+//     Before it, the SPA's opt-in remote setup (`?startup=serial|fixed`):
+//     the same remote flags and config, in the same order, as the SPA.
 //  5. Re-apply URL settings: the URL wins over the host and over the restored
 //     build-time defaults (preselected method, theme, channel).
 //  6. Payments resolution. The caller then mounts: the live render replaces
@@ -22,7 +24,7 @@ import { createHostAdapter, type HostAdapter } from '@/services/host-adapter'
 import type { LocaleMessages } from '@/i18n'
 import { createLogger } from '@/services/logger'
 import { getMonitor } from '@/services/monitoring'
-import { handshakeStep, initStoresStep, liveDataStep, mark } from '@/startup/chain'
+import { handshakeStep, initStoresStep, liveDataStep, mark, remoteSetupStep } from '@/startup/chain'
 import { type LocationLike, resolveRuntimeContext, type RuntimeContext } from '@/startup/runtime-context'
 import { useFoundationsStore } from '@/stores/foundations'
 
@@ -59,8 +61,9 @@ export async function triggerClientUpgrade(deps: UpgradeDeps): Promise<UpgradeRe
   // 3. Handshake. 5 happens inside it too: applyUrlSettings runs over the host's reply.
   const settings = await handshakeStep(adapter, context, collector)
 
-  // 4. Live data.
-  const data = await liveDataStep(context)
+  // 4. Live data, after the opt-in remote setup (a no-op in the default chain).
+  const setup = await remoteSetupStep(context)
+  const data = await liveDataStep(context, setup)
 
   // 5 + 6. Stores from live data, URL settings re-applied, payments resolved.
   initStoresStep(context, data, settings)

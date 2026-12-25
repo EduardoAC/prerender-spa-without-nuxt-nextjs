@@ -47,6 +47,30 @@ describe('react-spa start-up chain (built output)', () => {
     expect(index(/CardForm-.*\.js/)).toBe(-1)
   })
 
+  test('?startup=serial: remote flags, then remote config, then the session calls, each waiting for the one before', async () => {
+    const before = (await requestLog(`http://localhost:${port}`)).length
+    run = embed(page('pl', 'deposit', 'locale=pl-PL&startup=serial'))
+    const message = await run.metrics
+    const log = (await requestLog(`http://localhost:${port}`)).slice(before)
+    const at = (pattern: RegExp) => log.find((e) => pattern.test(e.path))?.at ?? Number.NaN
+    // The preview adds 20 ms to every API call, so each awaited step starts at least that much after the one before.
+    expect(at(/\/api\/pl\/config/) - at(/\/api\/flags/)).toBeGreaterThanOrEqual(15)
+    expect(at(/\/api\/pl\/player/) - at(/\/api\/pl\/config/)).toBeGreaterThanOrEqual(15)
+    expect(message.metrics.requests.byType.fetch).toBe(4)
+    expect(Object.keys(message.metrics.stages ?? {})).toEqual(expect.arrayContaining(['flags:start', 'flags:end', 'config:start', 'config:end']))
+  })
+
+  test('?startup=fixed: the same four calls, started together after the handshake', async () => {
+    const before = (await requestLog(`http://localhost:${port}`)).length
+    run = embed(page('pl', 'deposit', 'locale=pl-PL&startup=fixed'))
+    const message = await run.metrics
+    const log = (await requestLog(`http://localhost:${port}`)).slice(before)
+    const starts = [/\/api\/flags/, /\/api\/pl\/config/, /\/api\/pl\/player/, /\/api\/pl\/eligibility/].map((pattern) => log.find((e) => pattern.test(e.path))!.at)
+    expect(Math.max(...starts) - Math.min(...starts)).toBeLessThan(15)
+    expect(message.metrics.requests.byType.fetch).toBe(4)
+    expect(message.metrics.stages?.['flags:end']).toBeUndefined()
+  })
+
   test('two live calls; the translations and the method UI arrive as separate script chunks', async () => {
     run = embed(page('gr', 'deposit', 'locale=en-GR'))
     const metrics = (await run.metrics).metrics

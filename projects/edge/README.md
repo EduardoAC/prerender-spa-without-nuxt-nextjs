@@ -46,6 +46,7 @@ CloudFront Functions can't read files, so the list of valid market × locale com
 - It serves the **mock API** from `fixtures/`:
   - `GET /api/{market}/player`
   - `GET /api/{market}/eligibility?journey={journey}`
+  - `GET /api/flags` and `GET /api/{market}/config`, for the checkouts' opt-in start-up scenarios (`?startup=serial|fixed`). After the round trip, each adds its server's own wait: 120 ms for flags and 20 ms for config ([`src/contract/startup.ts`](src/contract/startup.ts)). The deployed stack doesn't serve these two.
 
   It answers the API itself, before the function runs. In AWS, the function maps these routes onto static JSON files instead (`/api/pl/eligibility?journey=deposit` → `/api/pl/eligibility/deposit.json`), because S3 can't key an object by its query string. See [`infra`](../infra).
 - **Network profiles** add one simulated round trip per request, by where the request goes. A far market has a CDN edge nearby but the origin (the API and the SSR servers, in one region) far away:
@@ -59,10 +60,17 @@ CloudFront Functions can't read files, so the list of valid market × locale com
   So a prerendered page arrives after the edge's round trip, and a server-rendered one after the origin's, plus the server's own API calls. SSR targets list the paths a CDN would cache (`_nuxt/`, `_next/static/`) as `edgeCached` in [`edge.config.json`](edge.config.json). Select a profile with the `x-prerender-pay-profile` cookie, or with `POST /__edge/session {"profile":"high-latency"}`. The showcase uses the session endpoint, because a cookie set on `localhost` never reaches the `{market}.localhost` iframes.
 - **Your own round trips:** `POST /__edge/session {"profile":"custom","latency":{"edge":20,"origin":300,"server":5}}`. Each value is clamped to 0–5000 ms.
 - **A limited downlink:** add `"downloadKbps":1600` to the session. Every checkout response then shares one link of that speed, so bytes queue behind each other as on a real connection: two files downloading at once take twice as long. The showcase's own files aren't limited, and responses to the SSR servers never are. **Each session POST describes the whole network:** without `downloadKbps` the link is unlimited again, so `measure` and `parity` never inherit a limit left in the showcase.
+- **A slow flags service:** add `"flagsWaitMs":3000` to the session, and `GET /api/flags` waits that long (0–10000 ms) instead of 120 ms. Only the checkouts' opt-in serial and fixed start-up chains call it. Like the rest of the session, it's back to normal unless the next POST sets it.
+- **Compression, as CloudFront does it.** The distribution in [`infra`](../infra) sets `compress: true`, so the edge compresses too, by the rules in CloudFront's developer guide ("Serving compressed files"):
+  - text, JavaScript, JSON, XML and SVG, with a `Content-Length` of 1,000 bytes to 10 MB;
+  - brotli when the browser accepts it, otherwise gzip;
+  - never a response the origin encoded already (Next.js compresses its own), and never one without a `Content-Length` (a streamed SSR document).
+
+  Static files are compressed once per encoding and kept, as a CDN keeps the compressed object, each with its own ETag. Brotli runs at quality 5, about as fast as gzip. Without this, every checkout downloaded its JavaScript uncompressed, which no production CDN does: the Vue SPA's entry is 220 KB as built and 74 KB on the wire. To see what the bytes cost, turn it off with `"compress":false` in the session or the `x-prerender-pay-compress=off` cookie; the SSR servers are then asked not to compress either. Like the downlink, it's on again unless the next POST says false.
 - **Cold or warm:**
   - **Warm:** hashed assets are `immutable`, HTML is `no-cache` with an ETag, and translations are cached for 5 minutes.
   - **Cold** (`x-prerender-pay-cache=cold` cookie, or `"cache":"cold"` in the session): everything is `no-store`.
-- It logs every request with its variant, profile (with the custom round trips and the downlink, when set), any rewrite and the time taken.
+- It logs every request with its variant, profile (with the custom round trips and the downlink, when set, and "uncompressed" when compression is off), any rewrite and the time taken.
 - **Root page paths** (`/deposit`, `/v1.2.0/deposit`) go to `rootCheckout` (`vue-ssg` in [`edge.config.json`](edge.config.json)), as one checkout answers the root of a production distribution. `/` itself stays the showcase.
 
 ## Production host names on your machine (HTTPS)

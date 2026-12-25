@@ -44,19 +44,39 @@ export function parseLatency(input: Record<keyof Latency, string>): Latency | nu
 export const latencyFor = (profile: string, profiles: Record<string, Profile>, custom: Latency | null): Latency | null =>
   profile === CUSTOM ? custom : profiles[profile] ?? null
 
+/**
+ * The flags service's wait: as usual, or slow. It matters only to the serial
+ * and fixed start-up chains, the ones that call it (`contract/startup.ts`).
+ */
+export const FLAGS_WAITS: Array<{ value: string; label: string; ms: number | null }> = [
+  { value: 'usual', label: 'Usual · 120 ms', ms: null },
+  { value: '1000', label: 'Slow · 1 s', ms: 1000 },
+  { value: '3000', label: 'Very slow · 3 s', ms: 3000 },
+]
+
+export const flagsWaitOf = (flags: string): number | null => FLAGS_WAITS.find((f) => f.value === flags)?.ms ?? null
+
 /** The session the edge gets for a run. */
-export function edgeSession(profile: string, cache: 'warm' | 'cold', custom: Latency | null, bandwidth: string): EdgeSession {
+export function edgeSession(profile: string, cache: 'warm' | 'cold', custom: Latency | null, bandwidth: string, flags = 'usual'): EdgeSession {
   const kbps = kbpsOf(bandwidth)
-  return { profile, cache, ...(profile === CUSTOM && custom ? { latency: custom } : {}), ...(kbps ? { downloadKbps: kbps } : {}) }
+  const flagsWaitMs = flagsWaitOf(flags)
+  return {
+    profile,
+    cache,
+    ...(profile === CUSTOM && custom ? { latency: custom } : {}),
+    ...(kbps ? { downloadKbps: kbps } : {}),
+    ...(flagsWaitMs === null ? {} : { flagsWaitMs }),
+  }
 }
 
 const rate = (kbps: number) => (kbps >= 1000 ? `${kbps / 1000} Mbps` : `${kbps} kbps`)
 
-/** How a run's network is recorded with its results: `high-latency`, or `custom 0/150/0 ms, 1.6 Mbps`. */
-export function networkLabel(profile: string, latency: Latency | null, bandwidth: string): string {
+/** How a run's network is recorded with its results: `high-latency`, or `custom 0/150/0 ms, 1.6 Mbps, flags 3000 ms`. */
+export function networkLabel(profile: string, latency: Latency | null, bandwidth: string, flags = 'usual'): string {
   const kbps = kbpsOf(bandwidth)
+  const flagsWaitMs = flagsWaitOf(flags)
   const base = profile === CUSTOM && latency ? `custom ${latency.edge}/${latency.origin}/${latency.server} ms` : profile
-  return kbps ? `${base}, ${rate(kbps)}` : base
+  return [base, ...(kbps ? [rate(kbps)] : []), ...(flagsWaitMs === null ? [] : [`flags ${flagsWaitMs} ms`])].join(', ')
 }
 
 /** What each request pays, in words, for the controls. */

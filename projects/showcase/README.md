@@ -21,6 +21,8 @@ This is a React + Park UI host app. It embeds the same checkout built six ways (
   - Each frame shows its **first byte** once measured, so you can see a server-rendered document pay the origin's round trip.
   - **Your device** shows the CPU cores and memory the browser reports. A page can't slow your CPU or limit its memory, so in-browser runs use your device as it is. Cold mode makes the edge answer with `Cache-Control: no-store`. Files the browser cached during earlier warm runs can still come from its memory cache; for strictly cold numbers, use `pnpm run measure`, which starts a fresh browser context for every run.
 - **The host's per-market flag.** In production the host chooses the entry per market. The "SSG entry" control is that flag: "SPA fallback" adds `?entry=spa`, the edge serves the SSG project's SPA entry, and its runs get their own row ("· SPA entry"). The SPA is always deployed next to the prerendered pages, as the fallback.
+- **The start-up chain.** "Start-up chain" adds `?startup=serial` or `?startup=fixed` to the SPA and SSG frames: the chain with remote flags and config awaited one after the other, or the same calls shortened ([contract](src/contract/startup.ts), [Vue SPA](../vue-spa#opt-in-start-up-scenarios-the-chain-before-and-after-shortening-it)). Each scenario gets its own row ("· serial chain"). The SSR variants ignore it. The lab uses the same choice.
+  - **Flags service** (shown with either scenario) makes the flags service answer after 1 s or 3 s instead of its usual 120 ms, on the edge, through the session. It shows the tail: the serial chain waits for it before anything else, the fixed chain renders with its local flags and lets the late answer arrive in the background. The run's network label says `flags 3000 ms`.
 - **Presentation mode** (the third tab) shows two variants side by side in large type, with only LCP and Ready. It's made for a projector: the SPA against its SSG wrapper on the high-latency profile.
 - **Build facts** come from each variant's `/{variant}/build-report.json`.
 - **Export** the raw runs as CSV (one row per run) or JSON (runs, summaries and build reports).
@@ -51,11 +53,13 @@ It writes `results/{date}.json` (the settings, the environment, the summaries an
 
 Both also show **the start-up chain**: when each variant reached each stage (entry JS running, handshake sent and answered, live calls done, payment methods resolved, hydrated or upgraded, Ready). Each checkout marks its stages with `performance.mark('prerender-pay:{stage}')` and reports them with its metrics, so the gaps show where it waits.
 
-**The committed run** is [`results/2026-12-25T1725.md`](results/2026-12-25T1725.md), with the defaults: 5 cold runs × 4 pages × 6 variants, 4× CPU, slow 4G's bandwidth, and the edge's `high-latency` profile (the CDN edge 20 ms away, the origin with the API and the SSR servers 100 ms away). [`results/2026-12-25T1731.md`](results/2026-12-25T1731.md) is the same at `low-latency`. It's demo data, directional, from one machine. What it shows:
+**The committed run** is [`results/2026-12-25T1924.md`](results/2026-12-25T1924.md), with the defaults: 5 cold runs × 4 pages × 6 variants, 4× CPU, slow 4G's bandwidth, the edge's `high-latency` profile (the CDN edge 20 ms away, the origin with the API and the SSR servers 100 ms away), and compression on, as CloudFront applies it. It's demo data, directional, from one machine. What it shows:
 
-- **Prerendering moves paint, not readiness.** The SSG wrappers paint at about 0.75 s against 1.7 s (Vue) and 2.6 s (React) for the SPAs, and become usable at about the same moment as their SPA.
-- **SSR pays the origin on every request.** Its first byte arrives at about 115 ms against 22 ms for every static variant.
-- **Readiness follows the JavaScript.** Next.js ships 192 KB of client JS against about 400 KB for the React SPA and wrapper, and it's usable first. Nuxt ships the most of the Vue variants and is usable last.
+- **Prerendering moves paint, not readiness.** The SSG wrappers paint at about 0.22 s against 0.77 s (Vue) and 1.02 s (React) for the SPAs, and become usable within about 50 ms of their SPA.
+- **SSR pays the origin on every request.** Its first byte arrives at about 117 ms against 22 ms for every static variant.
+- **Readiness follows the bytes on the wire.** Next.js ships 192 KB of client JS against 120 KB for the React SPA and wrapper, and it's usable last. Nuxt ships the most of the Vue variants and is usable last of them.
+
+[`results/2026-12-25T1725.md`](results/2026-12-25T1725.md) is the same run with the files served uncompressed, as the edge did before it compressed: compression alone moved Ready by 0.96 to 1.64 s, everywhere except Next.js, which compresses its own responses. [`results/2026-12-25T1731.md`](results/2026-12-25T1731.md) is that uncompressed run at `low-latency`. The serial and fixed start-up chains aren't in the committed runs yet: `pnpm run measure --startup serial` and `--startup fixed`.
 
 Three earlier runs, with the older latency model (slow 4G's 150 ms on every request), record what the i18n libraries cost: [`results/2026-12-25T1253.md`](results/2026-12-25T1253.md) with the old hand-rolled translator, [`results/2026-12-25T1313.md`](results/2026-12-25T1313.md) with vue-i18n and react-i18next fetching JSON, and [`results/2026-12-25T1406.md`](results/2026-12-25T1406.md) with the translations bundled as source (precompiled chunks in Vue, `@nuxtjs/i18n` in Nuxt). Each is 5 cold runs × 4 pages × 6 variants with the same throttling. Against the hand-rolled translator, the final setup adds 17 to 59 KB of JS per page and 89 to 287 ms to Ready, except in Nuxt, where `@nuxtjs/i18n` adds 96 KB and 633 ms. They leave the prerendered and server-rendered LCP unchanged.
 
@@ -75,6 +79,8 @@ pnpm run measure --help
 | `--cpu` | 4 | CPU slowdown (1 = none) |
 | `--network` | `slow-4g-bandwidth` | Browser-side throttling: `slow-4g-bandwidth` (1.6 Mbps down, no added latency), `none`, `fast-4g`, or `slow-4g` (Lighthouse's mobile figures: 150 ms RTT, 1.6 Mbps down). The last two add the same latency to every request, so pair them with `--profile none`. |
 | `--profile` | `high-latency` | The edge's latency per destination: ~20 ms to the CDN edge, ~100 ms to the origin (`low-latency`: 10 and 20 ms; `none`). It's what lets a prerendered page and a server-rendered one pay different round trips. |
+| `--startup` | `default` | The checkouts' start-up chain: `serial` (remote flags, then config, awaited) or `fixed` (the same calls, shortened). The SSR variants ignore it. `pnpm run compare` names it as the change between two runs. |
+| `--flags-wait` | — | With `--startup serial` or `fixed`: the flags service's own wait in ms (0–10000) instead of the usual 120, to measure a slow flags service. |
 | `--cache` | `cold` | `cold`: a fresh context per run. `warm`: one context per page, primed by a load that isn't recorded. |
 | `--pages` | `markets` | `markets` (one deposit page each), `all`, or a list like `pl/pl-PL/deposit,br/pt-BR/withdrawal` |
 | `--variants` | all six | A comma-separated list |
@@ -89,8 +95,8 @@ The loop is measure, change one thing, measure again, compare. [`scripts/compare
 pnpm run measure                                   # before your change
 # … change one thing, rebuild (pnpm run build), restart pnpm start …
 pnpm run measure                                   # after
-pnpm run compare 2026-12-25T1731 2026-12-25T1725   # two run names, or two results/*.json paths
-pnpm run compare 2026-12-25T1731 2026-12-25T1725 --out compare.md
+pnpm run compare 2026-12-25T1725 2026-12-25T1924   # two run names, or two results/*.json paths
+pnpm run compare 2026-12-25T1725 2026-12-25T1924 --out compare.md
 ```
 
 A timing change no bigger than either run's spread (P90 − median) is marked **≈**: it's within noise, so don't read anything into it. When the two runs used different settings (runs, CPU, network, profile, cache or pages), it says so first, because then your change isn't the only thing that differs.

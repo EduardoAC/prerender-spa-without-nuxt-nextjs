@@ -1,0 +1,1 @@
+{ "method.instant-transfer": true, "method.card": true, "method.e-wallet": true, "method.bank-transfer": true }

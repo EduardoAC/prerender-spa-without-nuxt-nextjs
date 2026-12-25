@@ -58,6 +58,7 @@ The edge server serves this locally. The static deploy uploads it as JSON files.
 
 - `GET /api/{market}/player`
 - `GET /api/{market}/eligibility?journey={journey}`
+- `GET /api/flags` and `GET /api/{market}/config`: only the opt-in start-up scenarios call them (`?startup=serial|fixed`, `contract/startup.ts`). The edge adds each server's own wait on top of the round trip; the static deploy doesn't serve them.
 
 Latency is added by the edge server according to the active network profile (see §1).
 

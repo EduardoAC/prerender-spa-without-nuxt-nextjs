@@ -2,6 +2,7 @@
 // a checkout in its own Chromium with the CPU slowed down, which a web page
 // can't do, and films it. The showcase asks it for one variant at a time.
 import type { MetricsMessage } from '@/contract/metrics'
+import type { StartupScenario } from '@/contract/startup'
 import type { EdgeSession } from '@/lib/edge'
 
 export const LAB_ORIGIN = 'http://localhost:8090'
@@ -37,7 +38,7 @@ export async function labHealth(origin = LAB_ORIGIN): Promise<LabHealth | null> 
   }
 }
 
-export async function labRun(request: { variant: string; page: { market: string; locale: string; journey: string }; cpu: number; session: EdgeSession }, origin = LAB_ORIGIN): Promise<LabRun> {
+export async function labRun(request: { variant: string; page: { market: string; locale: string; journey: string }; startup?: StartupScenario; cpu: number; session: EdgeSession }, origin = LAB_ORIGIN): Promise<LabRun> {
   const response = await fetch(new URL('/lab/run', origin), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request) })
   const body = (await response.json()) as LabRun | { error: string }
   if (!response.ok) throw new Error('error' in body ? body.error : `The lab answered ${response.status}`)

@@ -32,7 +32,7 @@ describe('stores and the checkout model', () => {
   test('live session: the real empty state, because this player really has no account', () => {
     const context = resolveRuntimeContext({ host: 'ro.localhost', pathname: '/withdrawal', search: '?locale=ro-RO' }, build)
     useFoundationsStore().setContext(context)
-    initStoresStep(context, { player: player as never, eligibility: eligibility as never, messages, flags: STATIC_FLAGS }, {})
+    initStoresStep(context, { player: player as never, eligibility: eligibility as never, messages, flags: STATIC_FLAGS, config: null }, {})
     const model = useCheckoutModel().value!
     expect(model.bankAccount).toEqual({ kind: 'none' })
     expect(model.player).toEqual({ name: 'Ioana Marin', balance: 120 })

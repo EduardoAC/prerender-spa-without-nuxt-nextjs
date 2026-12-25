@@ -5,9 +5,11 @@ import type { IncomingHttpHeaders, Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { brotliDecompressSync, gunzipSync, gzipSync } from 'node:zlib'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { applySession, createEdgeServer, destinationOf, LIMITS, type Session } from '../src/server.ts'
+import { SERVER_WAIT_MS } from '../src/contract/startup.ts'
+import { applySession, createEdgeServer, destinationOf, LIMITS, negotiateEncoding, serverWaitOf, type Session, shouldCompressUpstream } from '../src/server.ts'
 import type { EdgeConfig } from '../src/server.ts'
 
 const fixtures = fileURLToPath(new URL('../fixtures', import.meta.url))
@@ -27,12 +29,36 @@ write('ssg/assets/big-abcdef12.js', 'x'.repeat(32 * 1024))
 write('showcase/assets/big-abcdef12.js', 'x'.repeat(32 * 1024))
 
 let upstream: Server
+const BIG_HTML = `<!doctype html><main>${'<p>Prerender Pay checkout</p>'.repeat(200)}</main>`
 let edge: ReturnType<typeof createEdgeServer>
 let base: string
 const portOf = (server: Server): number => (server.address() as AddressInfo).port
 
 before(async () => {
   upstream = createServer((req, res) => {
+    // An SSR document big enough to compress, one the server compressed itself, and an echo of what the edge asked for.
+    if (req.url?.endsWith('/big')) {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-length': String(BIG_HTML.length) })
+      res.end(BIG_HTML)
+      return
+    }
+    if (req.url?.endsWith('/self-encoded')) {
+      res.writeHead(200, { 'content-type': 'text/html', 'content-encoding': 'gzip' })
+      res.end(gzipSync(BIG_HTML))
+      return
+    }
+    if (req.url?.endsWith('/streamed')) {
+      // Chunked, no Content-Length: CloudFront doesn't compress it.
+      res.writeHead(200, { 'content-type': 'text/html' })
+      res.write(BIG_HTML.slice(0, 2000))
+      res.end(BIG_HTML.slice(2000))
+      return
+    }
+    if (req.url?.endsWith('/echo')) {
+      res.writeHead(200, { 'content-type': 'text/plain' })
+      res.end(`accept-encoding=${req.headers['accept-encoding'] ?? 'none'}`)
+      return
+    }
     res.writeHead(200, { 'content-type': 'text/plain', 'server-timing': 'render;dur=12' })
     res.end(`SSR ${req.url} host=${req.headers.host}`)
   })
@@ -78,6 +104,19 @@ function get(
     })
     req.on('error', reject)
     req.end(body)
+  })
+}
+
+/** Like get, but keeps the body's bytes, for compressed responses. */
+function getRaw(path: string, { host = 'localhost:8080', headers = {} }: { host?: string; headers?: Record<string, string> } = {}): Promise<{ status: number | undefined; headers: IncomingHttpHeaders; body: Buffer }> {
+  return new Promise((resolve, reject) => {
+    const req = request(`${base}${path}`, { headers: { host, ...headers } }, (res) => {
+      const chunks: Buffer[] = []
+      res.on('data', (c: Buffer) => chunks.push(c))
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }))
+    })
+    req.on('error', reject)
+    req.end()
   })
 }
 
@@ -137,6 +176,18 @@ test('serves the mock API from fixtures', async () => {
   assert.equal((await get('/api/xx/player')).status, 404)
 })
 
+test('the start-up scenarios\' flags and config: one origin round trip plus each server\'s own wait', async () => {
+  const flags = await get('/api/flags')
+  assert.equal(JSON.parse(flags.text)['method.card'], true)
+  assert.equal(flags.headers['cache-control'], 'no-store')
+  assert.ok(flags.ms >= SERVER_WAIT_MS.flags - 5, `flags: expected the ${SERVER_WAIT_MS.flags} ms server wait, got ${flags.ms}`)
+  const config = await get('/api/pl/config', { headers: { cookie: 'x-prerender-pay-profile=high-latency' } })
+  assert.equal(JSON.parse(config.text).market, 'pl')
+  assert.ok(config.ms >= 100 + SERVER_WAIT_MS.config - 5, `config at high latency: expected ~${100 + SERVER_WAIT_MS.config} ms, got ${config.ms}`)
+  assert.equal((await get('/api/xx/config')).status, 404)
+  assert.equal(serverWaitOf('/api/pl/player'), 0)
+})
+
 test('the network profile adds one round trip per request, by destination: CDN edge, origin or in-region', async () => {
   const high = { cookie: 'x-prerender-pay-profile=high-latency' }
   const fast = await get('/api/pl/player')
@@ -167,7 +218,7 @@ test('destinationOf sends static targets and cached SSR paths to the edge, the r
 
 test('the showcase session sets the profile and cold mode for every host', async () => {
   const set = await get('/__edge/session', { method: 'POST', body: JSON.stringify({ profile: 'low-latency', cache: 'cold' }) })
-  assert.deepEqual(JSON.parse(set.text), { profile: 'low-latency', cache: 'cold', latency: { edge: 20, origin: 100, server: 5 }, downloadKbps: null })
+  assert.deepEqual(JSON.parse(set.text), { profile: 'low-latency', cache: 'cold', latency: { edge: 20, origin: 100, server: 5 }, downloadKbps: null, compress: true, flagsWaitMs: null })
   const res = await get('/vue-ssg/assets/app-abcdef12.js', { host: 'ro.localhost:8080' })
   assert.equal(res.headers['cache-control'], 'no-store')
   // The session's profile applies without a cookie: ~10 ms to the edge for a static file.
@@ -228,10 +279,96 @@ test('the downlink paces a checkout’s bytes, shares the link, and leaves the s
 })
 
 test('applySession clamps what it accepts and ignores what it does not know', () => {
-  const session: Session = { profile: 'none', cache: 'warm', latency: { edge: 20, origin: 100, server: 5 }, downloadKbps: null }
+  const session: Session = { profile: 'none', cache: 'warm', latency: { edge: 20, origin: 100, server: 5 }, downloadKbps: null, compress: true, flagsWaitMs: null }
   applySession(session, { profile: 'far', cache: 'lukewarm', latency: { edge: -5, origin: 99_999, server: 'x' }, downloadKbps: 1 })
-  assert.deepEqual(session, { profile: 'none', cache: 'warm', latency: { edge: 0, origin: LIMITS.latencyMs, server: 5 }, downloadKbps: LIMITS.minKbps })
+  assert.deepEqual(session, { profile: 'none', cache: 'warm', latency: { edge: 0, origin: LIMITS.latencyMs, server: 5 }, downloadKbps: LIMITS.minKbps, compress: true, flagsWaitMs: null })
   applySession(session, { profile: 'custom', downloadKbps: 1600.4 })
   assert.equal(session.profile, 'custom')
   assert.equal(session.downloadKbps, 1600)
+  applySession(session, { compress: false })
+  assert.equal(session.compress, false)
+  // Each POST describes the whole network: compression is on again unless it says false.
+  applySession(session, { compress: 'no' })
+  assert.equal(session.compress, true)
+})
+
+test('the session can make the flags service slow, until the next POST', async () => {
+  const session: Session = { profile: 'none', cache: 'warm', latency: { edge: 20, origin: 100, server: 5 }, downloadKbps: null, compress: true, flagsWaitMs: null }
+  applySession(session, { flagsWaitMs: 99_999 })
+  assert.equal(session.flagsWaitMs, LIMITS.flagsWaitMs)
+  applySession(session, {})
+  assert.equal(session.flagsWaitMs, null)
+  assert.equal(serverWaitOf('/api/flags', 3000), 3000)
+  assert.equal(serverWaitOf('/api/pl/config', 3000), SERVER_WAIT_MS.config)
+
+  await get('/__edge/session', { method: 'POST', body: JSON.stringify({ profile: 'none', flagsWaitMs: 400 }) })
+  try {
+    const slow = await get('/api/flags', { host: 'pl.localhost:8080' })
+    assert.equal(slow.status, 200)
+    assert.ok(slow.ms >= 390, `expected the slow flags service, got ${slow.ms}`)
+    // Only the flags service: the config answers as usual.
+    assert.ok((await get('/api/pl/config', { host: 'pl.localhost:8080' })).ms < 300)
+  } finally {
+    await get('/__edge/session', { method: 'POST', body: JSON.stringify({ profile: 'none' }) })
+  }
+  assert.ok((await get('/api/flags', { host: 'pl.localhost:8080' })).ms < 300)
+})
+
+test('negotiates brotli first, then gzip, and never an encoding refused with q=0', () => {
+  assert.equal(negotiateEncoding('gzip, deflate, br, zstd'), 'br')
+  assert.equal(negotiateEncoding('gzip'), 'gzip')
+  assert.equal(negotiateEncoding('br;q=0, gzip;q=0.8'), 'gzip')
+  assert.equal(negotiateEncoding('identity'), null)
+  assert.equal(negotiateEncoding(undefined), null)
+})
+
+test('compresses static files as CloudFront does: compressible types from 1,000 bytes, one ETag per encoding', async () => {
+  const plain = await getRaw('/vue-ssg/assets/big-abcdef12.js', { host: 'pl.localhost:8080' })
+  assert.equal(plain.headers['content-encoding'], undefined)
+  assert.equal(plain.headers.vary, 'accept-encoding')
+  const br = await getRaw('/vue-ssg/assets/big-abcdef12.js', { host: 'pl.localhost:8080', headers: { 'accept-encoding': 'gzip, br' } })
+  assert.equal(br.headers['content-encoding'], 'br')
+  assert.equal(Number(br.headers['content-length']), br.body.length)
+  assert.ok(br.body.length < 200, `32 KB of one letter should compress, got ${br.body.length} bytes`)
+  assert.equal(brotliDecompressSync(br.body).toString(), 'x'.repeat(32 * 1024))
+  assert.notEqual(br.headers.etag, plain.headers.etag)
+  const gzip = await getRaw('/vue-ssg/assets/big-abcdef12.js', { host: 'pl.localhost:8080', headers: { 'accept-encoding': 'gzip' } })
+  assert.equal(gzip.headers['content-encoding'], 'gzip')
+  assert.equal(gunzipSync(gzip.body).length, 32 * 1024)
+  // Under 1,000 bytes: sent as it is.
+  const small = await getRaw('/vue-ssg/assets/app-abcdef12.js', { host: 'pl.localhost:8080', headers: { 'accept-encoding': 'br' } })
+  assert.equal(small.headers['content-encoding'], undefined)
+  assert.equal(small.body.toString(), 'console.log(1)')
+})
+
+test("compresses an SSR server's response as CloudFront would: with a length in range, and not if the server already did", async () => {
+  const big = await getRaw('/vue-ssr/v1.2.0/big', { host: 'pl.localhost:8080', headers: { 'accept-encoding': 'gzip' } })
+  assert.equal(big.headers['content-encoding'], 'gzip')
+  assert.equal(big.headers['content-length'], undefined)
+  assert.equal(gunzipSync(big.body).toString(), BIG_HTML)
+  const own = await getRaw('/vue-ssr/v1.2.0/self-encoded', { host: 'pl.localhost:8080', headers: { 'accept-encoding': 'br, gzip' } })
+  assert.equal(own.headers['content-encoding'], 'gzip')
+  assert.equal(gunzipSync(own.body).toString(), BIG_HTML)
+  const streamed = await getRaw('/vue-ssr/v1.2.0/streamed', { host: 'pl.localhost:8080', headers: { 'accept-encoding': 'br, gzip' } })
+  assert.equal(streamed.headers['content-encoding'], undefined)
+  assert.equal(streamed.body.toString(), BIG_HTML)
+  assert.equal(shouldCompressUpstream({ 'content-type': 'text/html', 'content-length': '200' }, 'GET', 200), false)
+  assert.equal(shouldCompressUpstream({ 'content-type': 'text/html', 'content-length': '20000000' }, 'GET', 200), false)
+  assert.equal(shouldCompressUpstream({ 'content-type': 'text/html' }, 'GET', 200), false)
+  assert.equal(shouldCompressUpstream({ 'content-type': 'image/png' }, 'GET', 200), false)
+  assert.equal(shouldCompressUpstream({ 'content-type': 'text/html' }, 'HEAD', 200), false)
+})
+
+test("the session can turn compression off everywhere, including the SSR servers' own", async () => {
+  await get('/__edge/session', { method: 'POST', body: JSON.stringify({ profile: 'none', compress: false }) })
+  try {
+    const file = await getRaw('/vue-ssg/assets/big-abcdef12.js', { host: 'pl.localhost:8080', headers: { 'accept-encoding': 'br, gzip' } })
+    assert.equal(file.headers['content-encoding'], undefined)
+    assert.equal(file.body.length, 32 * 1024)
+    assert.equal((await get('/vue-ssr/v1.2.0/echo', { host: 'pl.localhost:8080', headers: { 'accept-encoding': 'br, gzip' } })).text, 'accept-encoding=none')
+  } finally {
+    await get('/__edge/session', { method: 'POST', body: JSON.stringify({ profile: 'none' }) })
+  }
+  // Compression on again: the origin is asked as the browser asked.
+  assert.equal((await get('/vue-ssr/v1.2.0/echo', { host: 'pl.localhost:8080', headers: { 'accept-encoding': 'gzip' } })).text, 'accept-encoding=gzip')
 })

@@ -4,6 +4,8 @@
 //
 //   GET /api/{market}/player
 //   GET /api/{market}/eligibility?journey={journey}
+//   GET /api/flags                 (only the ?startup=serial|fixed scenarios call these two)
+//   GET /api/{market}/config
 //
 // Translations aren't an API: they're part of each app's source and build.
 import { existsSync, readFileSync } from 'node:fs'
@@ -17,10 +19,16 @@ export function mockApi(fixtures: string, { latencyMs = 0 }: { latencyMs?: numbe
     const url = new URL(req.url ?? '/', 'http://localhost')
     const player = /^\/api\/([a-z]+)\/player$/.exec(url.pathname)
     const eligibility = /^\/api\/([a-z]+)\/eligibility$/.exec(url.pathname)
-    if (!player && !eligibility) return next()
+    const config = /^\/api\/([a-z]+)\/config$/.exec(url.pathname)
+    const flags = url.pathname === '/api/flags'
+    if (!player && !eligibility && !config && !flags) return next()
     const file = player
       ? join(fixtures, 'player', `${player[1]}.json`)
-      : join(fixtures, 'eligibility', `${eligibility?.[1]}-${url.searchParams.get('journey') ?? 'deposit'}.json`)
+      : eligibility
+        ? join(fixtures, 'eligibility', `${eligibility[1]}-${url.searchParams.get('journey') ?? 'deposit'}.json`)
+        : config
+          ? join(fixtures, 'config', `${config[1]}.json`)
+          : join(fixtures, 'flags.json')
     setTimeout(() => {
       if (!existsSync(file)) {
         res.writeHead(404, { 'content-type': 'application/json' })

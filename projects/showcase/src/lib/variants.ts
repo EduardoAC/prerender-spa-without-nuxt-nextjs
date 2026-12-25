@@ -1,6 +1,7 @@
 // The six measured variants, and how to address one through the edge.
 import markets from '../contract/markets.json'
 import type { Journey, MarketsConfig } from '../contract/page-model'
+import type { StartupScenario } from '../contract/startup'
 
 export const MARKETS = markets as MarketsConfig
 /** Every variant ships the same version (see each project's package.json). */
@@ -59,14 +60,16 @@ export function marketHost(edge: URL, market: string): string {
  * The checkout URL, shaped like production: the market in the host, the page
  * in the path after the pinned release (`/vue-ssg/v1.2.0/deposit`), the locale
  * in the query, and the edge decides which file answers. `run` tags the run,
- * so stale metrics can be ignored.
+ * so stale metrics can be ignored. `startup` picks an opt-in start-up scenario.
  */
-export function checkoutUrl(edge: URL, variant: string, page: PageChoice, run: string, entry: 'ssg' | 'spa' = 'ssg'): string {
+export function checkoutUrl(edge: URL, variant: string, page: PageChoice, run: string, entry: 'ssg' | 'spa' = 'ssg', startup: StartupScenario = 'default'): string {
   const url = new URL(`/${variant}/v${CHECKOUT_VERSION}/${page.journey}`, edge)
   url.hostname = marketHost(edge, page.market)
   url.searchParams.set('locale', page.locale)
   url.searchParams.set('run', run)
   // The host's per-market flag: ask an SSG project for its SPA entry instead.
   if (entry === 'spa' && variantById(variant).strategy === 'ssg') url.searchParams.set('entry', 'spa')
+  // The opt-in start-up scenario (contract/startup.ts). The SPAs and SSG wrappers read it; SSR ignores it.
+  if (startup !== 'default') url.searchParams.set('startup', startup)
   return url.toString()
 }

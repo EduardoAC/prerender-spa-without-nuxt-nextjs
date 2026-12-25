@@ -1,5 +1,6 @@
 // The lab's pure part: what a run request may ask for, and who may ask.
 // scripts/lab.ts serves it; the tests use it directly.
+import { STARTUP_SCENARIOS, type StartupScenario } from '../src/contract/startup.ts'
 
 export const VARIANT_IDS = ['vue-spa', 'vue-ssg', 'vue-ssr', 'react-spa', 'react-ssg', 'react-ssr'] as const
 export const CPU_RATES = [1, 2, 4, 6] as const
@@ -12,10 +13,12 @@ export interface MarketsFile {
 export interface LabRequest {
   variant: (typeof VARIANT_IDS)[number]
   page: { market: string; locale: string; journey: string }
+  /** The opt-in start-up scenario (`?startup=`), one of a fixed list. */
+  startup: StartupScenario
   /** CPU slowdown, through the Chrome DevTools Protocol. */
   cpu: number
   /** Passed to the edge as is; the edge validates and clamps it. */
-  session: { profile: string; cache: 'warm' | 'cold'; latency?: { edge: number; origin: number; server: number }; downloadKbps?: number }
+  session: { profile: string; cache: 'warm' | 'cold'; latency?: { edge: number; origin: number; server: number }; downloadKbps?: number; flagsWaitMs?: number }
 }
 
 /**
@@ -31,6 +34,8 @@ export function parseLabRequest(body: unknown, markets: MarketsFile): LabRequest
   if (!market) throw new Error(`unknown market ${String(page.market)}`)
   if (!market.locales.includes(String(page.locale))) throw new Error(`unknown locale ${String(page.locale)} for ${String(page.market)}`)
   if (!markets.journeys.includes(String(page.journey))) throw new Error(`unknown journey ${String(page.journey)}`)
+  const startup = (input.startup ?? 'default') as StartupScenario
+  if (!STARTUP_SCENARIOS.includes(startup)) throw new Error(`startup must be one of ${STARTUP_SCENARIOS.join(', ')}`)
   const cpu = Number(input.cpu ?? 1)
   if (!(CPU_RATES as readonly number[]).includes(cpu)) throw new Error(`cpu must be one of ${CPU_RATES.join(', ')}`)
   const session = (input.session ?? {}) as Record<string, unknown>
@@ -38,12 +43,15 @@ export function parseLabRequest(body: unknown, markets: MarketsFile): LabRequest
   return {
     variant,
     page: { market: String(page.market), locale: String(page.locale), journey: String(page.journey) },
+    startup,
     cpu,
     session: {
       profile: typeof session.profile === 'string' ? session.profile : 'none',
       cache: session.cache === 'warm' ? 'warm' : 'cold',
       ...(latency && typeof latency === 'object' ? { latency } : {}),
       ...(typeof session.downloadKbps === 'number' ? { downloadKbps: session.downloadKbps } : {}),
+      // The edge clamps it, as it clamps the rest.
+      ...(typeof session.flagsWaitMs === 'number' ? { flagsWaitMs: session.flagsWaitMs } : {}),
     },
   }
 }
