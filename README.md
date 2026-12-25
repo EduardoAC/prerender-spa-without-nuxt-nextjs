@@ -141,7 +141,7 @@ cd ~/somewhere/react-ssg && pnpm install && pnpm run build && pnpm test && pnpm 
 | `pnpm run build`, `pnpm test`, `pnpm run test:browser` | Every workspace |
 | `pnpm run measure` | Playwright Chromium, every variant × page, CDP network + CPU throttling → `projects/showcase/results/` |
 | `pnpm run typecheck` | Type-checks the root scripts. Each project checks its own as part of `build`. |
-| `pnpm run verify` | Type-check, build, test, then `check-sync`, `check-standalone`, `check-links` and the leak scan |
+| `pnpm run verify` | Type-check, build, test, then `check-sync`, `check-i18n`, `check-standalone`, `check-links` and the leak scan |
 
 Every Node script in the repo is TypeScript that Node 24 runs directly (type stripping), with no build step. That covers the checks, the edge server, the preview and SSR start servers, the prerender and the measure runner. JavaScript stays only where a runtime requires it: the CloudFront Function, the PostCSS configs and one Turbopack loader.
 

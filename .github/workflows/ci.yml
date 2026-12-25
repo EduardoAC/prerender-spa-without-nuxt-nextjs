@@ -34,6 +34,9 @@ jobs:
       # The copies (contracts, fixtures, edge function, the SPAs inside the SSG
       # wrappers) are byte-identical to their source, and README link blocks are current.
       - run: node scripts/check-sync.ts
+      # Every locale has the same keys and placeholders, and no text that vue-i18n
+      # and i18next would read differently.
+      - run: node scripts/check-i18n.ts
       # Every link back to eduardoac.dev answers 200 (pending pages are skipped).
       - run: node scripts/check-links.ts
       # Generic secret and internal-host patterns (the full term list is local-only).
