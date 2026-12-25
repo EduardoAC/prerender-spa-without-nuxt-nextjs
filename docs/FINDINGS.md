@@ -1,0 +1,66 @@
+# Findings: SPA vs SSG wrapper vs SSR, measured
+
+**Prerendering an existing SPA moves paint, not readiness.** Both SSG wrappers paint the checkout in about 1.0 s, where the Vue SPA takes 2.0 s and the React SPA 2.8 s. They become usable at about the same moment as their SPA, because the same live calls and the same JavaScript still gate usability.
+
+This page records what the repository measured and how to read it. It stands on its own: every number comes from the committed run in [`projects/showcase/results/2026-12-25T1130.md`](../projects/showcase/results/2026-12-25T1130.md), or from the showcase, and you can reproduce both with the commands at the end.
+
+## The committed run
+
+`npm run measure` on 25 December 2026:
+- **load:** 3 cold runs × 4 pages (one deposit page per market) × 6 variants, so 12 loads per variant;
+- **throttling:** 4× CPU slowdown, and slow 4G (150 ms latency, 1.6 Mbps down) through the Chrome DevTools Protocol;
+- **environment:** Chromium 161 on an Apple-silicon laptop, with a fresh browser context per run.
+
+It's demo data: directional, from one machine, with no statistical test. P90 is within 16 ms of the median everywhere.
+
+| Variant | LCP (visible) | Ready (usable) | LCP → Ready | JS | Requests |
+|---|---|---|---|---|---|
+| Vue SPA | 1988 ms | 1956 ms | 0 | 182 KB | 8 |
+| Vue SSG wrapper | 984 ms | 1985 ms | 998 ms | 221 KB | 6 |
+| Vue SSR (Nuxt) | 1004 ms | 1952 ms | 949 ms | 253 KB | 8 |
+| React SPA | 2772 ms | 2734 ms | 0 | 343 KB | 8 |
+| React SSG wrapper | 996 ms | 2555 ms | 1559 ms | 340 KB | 6 |
+| React SSR (Next.js) | 628 ms | 1398 ms | 770 ms | 177 KB | 10 |
+
+TTFB is 151 ms for every variant under this network. SSR server time is 3 to 5 ms, because the mock API is local.
+
+## What it shows
+
+1. **The gap between visible and usable is the lesson.**
+   - In an SPA the form appears already usable, but late (LCP ≈ Ready).
+   - In a wrapper it appears early, then becomes usable once the same handshake, API calls and payments resolution finish: about 1.0 s later for Vue, 1.6 s for React.
+2. **The wrapper ships fewer requests but no less work.** It makes 6 requests against the SPA's 8, and loads 1 script instead of 3, because the prerender entry bundles the method UI instead of loading it as lazy chunks.
+3. **The Vue wrapper's extra JS comes from vite-ssg, not the eager imports.** It ships 221 KB against the SPA's 182 KB. Most of the difference is vite-ssg's router and head manager; the method forms are small.
+4. **SSR's Ready depends on how much JS it ships.**
+   - Next.js splits this page's client JS to about half the React SPA's (177 KB against 343 KB), so under a 4× CPU slowdown its Ready comes about 1.3 s earlier.
+   - Nuxt ships more than the Vue SPA, and its Ready matches the SPA's.
+5. **On a fast CPU with high latency, the pattern holds.** In the showcase, with the edge's high-latency profile and no CPU throttling, the SPAs show the form at 248 ms and the wrappers at about 130 ms, with Ready about 235 ms for both. When the host's settings reply is slow (1000 ms), the Vue SPA paints at about 1460 ms and the wrapper at about 230 ms, while Ready stays close: 1442 ms against 1337 ms.
+6. **Every combination works.** The showcase measured all 180 frames (3 network profiles × 10 pages × 6 variants) with no console errors.
+
+## How to read these numbers
+
+- **Compare within one metric, never across.** LCP and Ready answer different questions: is the form visible, and is it usable?
+- **Credit each change only for the metric it moved.** Prerendering moves paint. To move Ready, parallelise or prefetch the start-up chain, or ship less JavaScript.
+- **Compare like with like:** the same build, page, network profile and cache state. The showcase runs variants one after another; the measure script gives each cold run a fresh browser context.
+- **Report medians and P90s with the run count,** and call results directional unless a real statistical test was done.
+- **Throttle CPU as well as network.** CPU dominates on low-end devices. The measure script throttles both. By hand, in Chrome DevTools: Performance → CPU 4× slowdown, and Network → Slow 4G.
+
+## What it means for choosing
+
+| If… | Then… |
+|---|---|
+| The first screen is predictable per market × locale × journey, and you already have a CDN | An SSG wrapper gets the paint win with no new infrastructure, at the cost of a build per page and a careful handoff |
+| The first screen depends on the user or the session | SSR, or keep it in the SPA: a prerender can't know it |
+| Readiness, not paint, is the problem | Keep optimising the SPA's chain and bundle: prerendering won't move Ready |
+
+The trade-offs behind these choices are in the [root README](../README.md#the-options-and-where-the-boundary-is). The engineering decisions are in [`DECISIONS.md`](DECISIONS.md).
+
+## Reproduce it
+
+```bash
+npm install
+npm start                      # the demo on http://localhost:8080
+npm run measure                # in another terminal: writes projects/showcase/results/{date}.json and .md
+```
+
+Your numbers will differ by machine; the shape shouldn't. If it does, that's a finding worth reporting.

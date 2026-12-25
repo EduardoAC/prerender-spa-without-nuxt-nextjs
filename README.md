@@ -139,6 +139,17 @@ npm install && npm run build && npm test && npm run dev
 | `npm run measure` | Playwright Chromium, every variant × page, CDP network + CPU throttling → `projects/showcase/results/` |
 | `npm run verify` | Build, test, then `check-sync`, `check-standalone`, `check-links` and the leak scan |
 
+## Documentation
+
+| Document | What's in it |
+|---|---|
+| [`docs/FINDINGS.md`](docs/FINDINGS.md) | What was measured, what it shows, and how to read the numbers |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Version pins, engineering decisions and workarounds, with the reasons behind them |
+| [`docs/PROJECT-BRIEF.md`](docs/PROJECT-BRIEF.md) | What the project sets out to show, the patterns it implements, and how success is judged |
+| [`PLAN.md`](PLAN.md) | The contracts between projects, the milestones and their acceptance criteria |
+| [`docs/REPO-SETTINGS.md`](docs/REPO-SETTINGS.md) | GitHub repository settings (description, website, topics) |
+| Each project's README | How that variant works, how to run it on its own, and how it compares |
+
 ## FAQ
 
 **Can I use SSG without Nuxt?**
