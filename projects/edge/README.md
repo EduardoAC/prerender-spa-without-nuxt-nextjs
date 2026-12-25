@@ -1,0 +1,96 @@
+# Serve prerendered pages per market and locale with a CloudFront Function (edge resolution, no Lambda@Edge)
+
+A **CloudFront Function rewrite (viewer request)** that maps `?locale=…&page=…` on a market domain to the matching prerendered (SSG) file, with the SPA as the fallback. The browser URL never changes. A dependency-free local edge server runs the same function file, so you can try it on your laptop.
+
+**When to use this:** you prerender one page per market × locale × journey and serve them all from one CDN distribution, while keeping a single URL shape for every host app.
+
+```
+https://cashier.acme-pay.pl/index-v1.2.0.html?locale=pl-PL&page=deposit
+                     │                               │            │
+                market (host)                      locale       page
+→ /ssg/pl/pl-PL/deposit/index-v1.2.0.html
+```
+
+## How the function resolves a request
+
+[`src/cloudfront-function.js`](src/cloudfront-function.js), written for the `cloudfront-js-2.0` runtime (no imports, one `handler(event)`):
+
+1. **Market from the host**, with a regular expression.
+   - Production: `cashier.<brand>.{tld}`, with a TLD → market map: `pl`, `ro`, `gr`, `com.br` → `br`.
+   - Local: `{market}.localhost`.
+   - Demo-only fallback: `?market=`, for CloudFront default domains (`d123.cloudfront.net`). The host always wins when it names a market.
+2. **Locale** from the `locale` query parameter. It must belong to the market. Input is normalised: `PL-pl`, `pl_PL` → `pl-PL`.
+3. **Page** from `page`: `deposit` or `withdrawal`.
+4. **Rewrite** the URI to `/{prefix}/ssg/{market}/{locale}/{page}/index-v{version}.html`.
+   - Under an SSG prefix (`/vue-ssg/`, `/react-ssg/`), `index.html` or a bare `/` maps to the stable alias `…/index.html`.
+   - At the root, only versioned files are rewritten (the production shape).
+   - `entry=spa` keeps the SPA entry: that's how the host's per-market flag reaches the edge.
+   - Anything unknown is left untouched and falls through to the SPA entry. **The SPA is always the fallback**, and the answer is a 200, not a 404.
+   - The query string is passed through unchanged, because the app still reads it.
+
+### Why a CloudFront Function, not Lambda@Edge
+
+It's a string rewrite. A CloudFront Function runs at every edge location, in under a millisecond, with no origin round trip and no cold start, and costs a fraction of Lambda@Edge. Lambda@Edge is for work that needs the network, the body or more than a few milliseconds: none of that applies here.
+
+### Where the allow-list lives
+
+CloudFront Functions can't read files, so the list of valid market × locale combinations is **embedded in the function code**, between `BEGIN ALLOW-LIST` and `END ALLOW-LIST`. It's generated from `markets.json` by [`scripts/generate-edge-allowlist.mjs`](../../scripts/generate-edge-allowlist.mjs) at the repo root, and [`test/allow-list.test.mjs`](test/allow-list.test.mjs) fails if it drifts. A KeyValueStore would let you add a market without redeploying the function. Embedding it means one deploy changes the function and its data together, with nothing to keep in step, which suits a list that changes as rarely as markets do.
+
+## The local edge server
+
+[`src/server.mjs`](src/server.mjs) plays CloudFront, S3 and the SSR origins on `http://localhost:8080`, using only Node's `http` module:
+
+- It runs **the same function file** on every request, as the viewer-request trigger does.
+- It serves static targets (a prefix → a `dist` folder) and proxies SSR targets, per [`edge.config.json`](edge.config.json). Targets that aren't built or running answer with a hint, so the server always starts.
+- It serves the **mock API** from `fixtures/`:
+  - `GET /api/{market}/player`
+  - `GET /api/{market}/eligibility?journey={journey}`
+  - `GET /i18n/{locale}.json`
+- **Network profiles** add one simulated round trip per request:
+
+  | Profile | Browser → edge | SSR server → API |
+  |---|---|---|
+  | `none` | 0 ms | 0 ms |
+  | `europe` (low latency) | ~20 ms | ~2 ms |
+  | `brazil` (high latency) | ~100 ms | ~5 ms |
+
+  Select a profile with the `x-acme-profile` cookie, or with `POST /__edge/session {"profile":"brazil"}`. The showcase uses the session endpoint, because a cookie set on `localhost` never reaches the `{market}.localhost` iframes.
+- **Cold or warm:**
+  - **Warm:** hashed assets are `immutable`, HTML is `no-cache` with an ETag, and translations are cached for 5 minutes.
+  - **Cold** (`x-acme-cache=cold` cookie, or `"cache":"cold"` in the session): everything is `no-store`.
+- It logs every request with its variant, profile, any rewrite and the time taken.
+
+## Run it on its own
+
+```bash
+npm install
+npm test         # function cases (loaded with node:vm) and server behaviour
+npm start        # http://localhost:8080, mock API only until the variants are built
+```
+
+Inside the monorepo: `npm start -w projects/edge`, or `npm start` at the root to build everything and run the whole demo.
+
+```bash
+curl -H 'host: pl.localhost:8080' 'http://127.0.0.1:8080/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit'
+curl 'http://127.0.0.1:8080/api/pl/eligibility?journey=deposit'
+```
+
+Copied out of the repo, the project still works: the function, the fixtures and the config come with it.
+
+## How it compares
+
+The edge doesn't render anything. It decides which file the CDN should send, so the prerendered variants ([`vue-ssg`](../vue-ssg), [`react-ssg`](../react-ssg)) can share one URL with their SPAs ([`vue-spa`](../vue-spa), [`react-spa`](../react-spa)). The SSR variants ([`vue-ssr`](../vue-ssr), [`react-ssr`](../react-ssr)) are proxied straight to their servers. [`infra`](../infra) deploys this same function in front of S3, and [`showcase`](../showcase) compares all six variants.
+
+<!-- links:further-reading -->
+## Further reading
+
+- [Read the full write-up on eduardoac.dev](https://eduardoac.dev/projects?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [How we migrated S3 and CloudFront without customer disruption](https://eduardoac.dev/blog/frontend-infrastructure-at-scale-aws-s3-cloudfront-migration?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [Multi-tenant frontend infrastructure on AWS, from console to Terraform](https://eduardoac.dev/speaker/aws-multi-tenant-frontend-migration-from-console-to-terraform?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+<!-- /links:further-reading -->
+
+<!-- links:author -->
+## About the author
+
+Created by [Eduardo Aparicio Cardenes](https://eduardoac.dev/?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs). More talks, articles and the full write-up at [eduardoac.dev](https://eduardoac.dev/?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs).
+<!-- /links:author -->

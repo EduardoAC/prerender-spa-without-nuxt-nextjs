@@ -51,7 +51,7 @@ for (const name of projects) {
   let ok = true
   for (const step of steps) {
     const result = run(target, step)
-    process.stdout.write(` ${step.at(-1)} ${result.ok ? '✓' : '✗'} (${(result.ms / 1000).toFixed(1)}s)`)
+    process.stdout.write(` ${step[0] === "install" ? "install" : step[1]} ${result.ok ? '✓' : '✗'} (${(result.ms / 1000).toFixed(1)}s)`)
     if (!result.ok) {
       ok = false
       failures.push(`${name}: npm ${step.join(' ')} failed\n${result.output.split('\n').slice(-40).join('\n')}`)

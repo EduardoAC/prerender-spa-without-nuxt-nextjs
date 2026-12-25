@@ -1,0 +1,244 @@
+#!/usr/bin/env node
+// Local edge server: plays the role of CloudFront + S3 (+ the SSR origins) on
+// http://localhost:8080, with no dependencies.
+//
+// - Runs the real CloudFront Function file (src/cloudfront-function.js) on
+//   every request, exactly as the viewer-request trigger does in AWS.
+// - Serves static targets (a prefix → a dist folder) and proxies SSR targets.
+// - Serves the mock API from fixtures/.
+// - Adds latency per network profile (none, europe, brazil), selected by the
+//   `x-acme-profile` cookie or by the session the showcase sets.
+// - Supports a cold mode: `Cache-Control: no-store` everywhere.
+// - Logs each request with its variant.
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
+import { createServer, request as httpRequest } from 'node:http'
+import { dirname, extname, join, normalize, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import vm from 'node:vm'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const projectRoot = join(here, '..')
+
+/** Network profiles: one simulated round trip per request. */
+export const PROFILES = {
+  none: { client: 0, server: 0, label: 'No added latency' },
+  europe: { client: 20, server: 2, label: 'Low latency (~20 ms per round trip)' },
+  brazil: { client: 100, server: 5, label: 'High latency (~100 ms per round trip)' },
+}
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
+}
+
+/** Load the CloudFront Function exactly as CloudFront would: one script, one `handler`. */
+export function loadEdgeFunction(file = join(here, 'cloudfront-function.js')) {
+  const context = vm.createContext({})
+  vm.runInContext(`${readFileSync(file, 'utf8')}\n;globalThis.handler = handler;`, context, { filename: file })
+  return context.handler
+}
+
+/** Build the viewer-request event CloudFront hands to the function. */
+export function toEdgeEvent(req, url) {
+  const querystring = {}
+  for (const [key, value] of url.searchParams) if (!(key in querystring)) querystring[key] = { value }
+  const headers = {}
+  for (const [key, value] of Object.entries(req.headers)) headers[key] = { value: String(value) }
+  return { version: '1.0', context: { eventType: 'viewer-request' }, viewer: { ip: '127.0.0.1' }, request: { method: req.method, uri: url.pathname, querystring, headers, cookies: {} } }
+}
+
+export function loadConfig(file = process.env.EDGE_CONFIG ?? join(projectRoot, 'edge.config.json')) {
+  const config = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { targets: [] }
+  const base = dirname(file)
+  const targets = (config.targets ?? []).map((target) => ({
+    ...target,
+    prefix: (target.prefix ?? '').replace(/^\/|\/$/g, ''),
+    root: target.root ? resolve(base, target.root) : undefined,
+  }))
+  return { ...config, targets, fixtures: resolve(base, config.fixtures ?? 'fixtures') }
+}
+
+const parseCookies = (header = '') =>
+  Object.fromEntries(header.split(';').map((part) => part.trim().split('=')).filter(([k]) => k).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]))
+
+const sleep = (ms) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve())
+
+export function createEdgeServer(options = {}) {
+  const config = options.config ?? loadConfig()
+  const edgeFunction = options.edgeFunction ?? loadEdgeFunction()
+  const log = options.log ?? ((line) => console.log(line))
+  /** Server-wide defaults. The showcase sets them, because cookies on localhost don't reach {market}.localhost iframes. */
+  const session = { profile: 'none', cache: 'warm', ...(options.session ?? {}) }
+
+  // Longest prefix first, the root ('') last.
+  const targets = [...config.targets].sort((a, b) => b.prefix.length - a.prefix.length)
+  const targetFor = (pathname) =>
+    targets.find((t) => t.prefix === '' || pathname === `/${t.prefix}` || pathname.startsWith(`/${t.prefix}/`))
+
+  const server = createServer(async (req, res) => {
+    const started = Date.now()
+    const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
+    const cookies = parseCookies(req.headers.cookie)
+    const profileName = PROFILES[cookies['x-acme-profile']] ? cookies['x-acme-profile'] : session.profile
+    const profile = PROFILES[profileName] ?? PROFILES.none
+    const cold = (cookies['x-acme-cache'] ?? session.cache) === 'cold'
+    const fromServer = req.headers['x-acme-origin'] === 'server'
+    let variant = 'edge'
+    let rewritten = null
+    const finish = (status) =>
+      log(`[edge] ${status} ${req.method} ${url.host}${url.pathname}${url.search}${rewritten ? ` → ${rewritten}` : ''}  (${variant}, ${profileName}${cold ? ', cold' : ''}, ${Date.now() - started} ms)`)
+    res.on('finish', () => finish(res.statusCode))
+
+    // One simulated round trip before anything is answered.
+    await sleep(fromServer ? profile.server : profile.client)
+
+    if (url.pathname.startsWith('/__edge/')) return handleControl(req, res, url, session)
+    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/i18n/')) {
+      variant = 'api'
+      return serveApi(res, url, config.fixtures, cold)
+    }
+
+    // Viewer request: the CloudFront Function decides which file to serve.
+    const request = edgeFunction(toEdgeEvent(req, url))
+    if (request.uri !== url.pathname) rewritten = request.uri
+
+    const target = targetFor(request.uri)
+    if (!target) return send(res, 404, 'text/plain; charset=utf-8', `No target for ${request.uri}\n`)
+    variant = target.prefix || 'root'
+    if (target.type === 'proxy') return proxy(req, res, target, url)
+    return serveStatic(req, res, target, request.uri, cold, () => (rewritten = `${rewritten ?? url.pathname} ⇢ SPA fallback`))
+  })
+  return { server, session }
+}
+
+function handleControl(req, res, url, session) {
+  if (url.pathname === '/__edge/health') return sendJson(res, 200, { ok: true })
+  if (url.pathname === '/__edge/profiles') return sendJson(res, 200, PROFILES)
+  if (url.pathname === '/__edge/session') {
+    if (req.method === 'POST') {
+      let body = ''
+      req.on('data', (chunk) => (body += chunk))
+      req.on('end', () => {
+        try {
+          const next = JSON.parse(body || '{}')
+          if (next.profile && PROFILES[next.profile]) session.profile = next.profile
+          if (next.cache === 'cold' || next.cache === 'warm') session.cache = next.cache
+          sendJson(res, 200, session)
+        } catch {
+          sendJson(res, 400, { error: 'invalid JSON' })
+        }
+      })
+      return
+    }
+    return sendJson(res, 200, session)
+  }
+  return sendJson(res, 404, { error: 'unknown control endpoint' })
+}
+
+function serveApi(res, url, fixtures, cold) {
+  const player = /^\/api\/([a-z]+)\/player$/.exec(url.pathname)
+  const eligibility = /^\/api\/([a-z]+)\/eligibility$/.exec(url.pathname)
+  const i18n = /^\/i18n\/([a-zA-Z-]+)\.json$/.exec(url.pathname)
+  let file = null
+  if (player) file = join(fixtures, 'player', `${player[1]}.json`)
+  else if (eligibility) file = join(fixtures, 'eligibility', `${eligibility[1]}-${url.searchParams.get('journey') ?? 'deposit'}.json`)
+  else if (i18n) file = join(fixtures, 'i18n', `${i18n[1]}.json`)
+  if (!file || !existsSync(file)) return sendJson(res, 404, { error: 'not found' })
+  res.writeHead(200, {
+    'content-type': MIME['.json'],
+    // Session data is never cached. Translations are, unless the run is cold.
+    'cache-control': cold || !i18n ? 'no-store' : 'public, max-age=300',
+    'access-control-allow-origin': '*',
+    'timing-allow-origin': '*',
+  })
+  createReadStream(file).pipe(res)
+}
+
+function serveStatic(req, res, target, uri, cold, onFallback) {
+  if (!target.root || !existsSync(target.root)) {
+    return send(res, 404, 'text/plain; charset=utf-8', `${target.prefix || 'root'} is not built yet (${target.root}). Run its build first.\n`)
+  }
+  const relative = decodeURIComponent(uri.slice(target.prefix ? target.prefix.length + 1 : 0)) || '/'
+  let file = normalize(join(target.root, relative))
+  if (!file.startsWith(target.root + sep) && file !== target.root) return send(res, 403, 'text/plain', 'forbidden\n')
+  if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html')
+  if (!existsSync(file)) {
+    // A document the build doesn't have (an unknown version, a deep link):
+    // fall back to the SPA entry of this prefix. The SPA is always the fallback.
+    const isDocument = !extname(file) || extname(file) === '.html'
+    const spa = join(target.root, 'index.html')
+    if (!isDocument || !existsSync(spa)) return send(res, 404, 'text/plain; charset=utf-8', 'not found\n')
+    onFallback()
+    file = spa
+  }
+  const stats = statSync(file)
+  const ext = extname(file)
+  const etag = `"${stats.size.toString(16)}-${Math.floor(stats.mtimeMs).toString(16)}"`
+  const hashed = /[-.][A-Za-z0-9_-]{8,}\.(js|css|woff2?)$/.test(file)
+  const headers = {
+    'content-type': MIME[ext] ?? 'application/octet-stream',
+    'cache-control': cold ? 'no-store' : hashed ? 'public, max-age=31536000, immutable' : 'no-cache',
+    'timing-allow-origin': '*',
+  }
+  if (!cold) headers.etag = etag
+  if (!cold && req.headers['if-none-match'] === etag) {
+    res.writeHead(304, headers)
+    return res.end()
+  }
+  headers['content-length'] = stats.size
+  res.writeHead(200, headers)
+  if (req.method === 'HEAD') return res.end()
+  createReadStream(file).pipe(res)
+}
+
+function proxy(req, res, target, url) {
+  const upstream = new URL(target.target)
+  const forward = httpRequest(
+    {
+      hostname: upstream.hostname,
+      port: upstream.port,
+      method: req.method,
+      path: url.pathname + url.search,
+      headers: { ...req.headers, 'x-forwarded-host': req.headers.host ?? '', 'x-forwarded-proto': 'http' },
+    },
+    (upstreamRes) => {
+      res.writeHead(upstreamRes.statusCode ?? 502, { ...upstreamRes.headers, 'timing-allow-origin': '*' })
+      upstreamRes.pipe(res)
+    },
+  )
+  forward.on('error', () => send(res, 502, 'text/plain; charset=utf-8', `${target.prefix} is not running at ${target.target}. Start it with npm start at the repo root.\n`))
+  req.pipe(forward)
+}
+
+function send(res, status, type, body) {
+  if (res.headersSent) return res.end()
+  res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' })
+  res.end(body)
+}
+
+function sendJson(res, status, body) {
+  send(res, status, MIME['.json'], `${JSON.stringify(body)}\n`)
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const config = loadConfig()
+  const port = Number(process.env.PORT ?? config.port ?? 8080)
+  const { server } = createEdgeServer({ config })
+  server.listen(port, () => {
+    console.log(`[edge] listening on http://localhost:${port}`)
+    for (const t of config.targets) {
+      const where = t.type === 'proxy' ? t.target : existsSync(t.root) ? t.root : `${t.root} (not built yet)`
+      console.log(`[edge]   /${t.prefix} → ${t.type} ${where}`)
+    }
+    if (!config.targets.length) console.log('[edge]   no targets configured: serving the mock API only')
+  })
+}

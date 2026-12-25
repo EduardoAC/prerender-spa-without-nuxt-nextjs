@@ -69,7 +69,7 @@
     {
       "source": "contract/edge/cloudfront-function.js",
       "copies": [
-        "projects/edge/src/edge/cloudfront-function.js",
+        "projects/edge/src/cloudfront-function.js",
         "projects/vue-ssg/src/edge/cloudfront-function.js",
         "projects/react-ssg/src/edge/cloudfront-function.js",
         "projects/infra/src/edge/cloudfront-function.js"

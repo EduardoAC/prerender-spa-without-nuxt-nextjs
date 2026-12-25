@@ -1,0 +1,17 @@
+{
+  "name": "@acme-demo/edge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CloudFront Function (viewer request) that resolves market, locale and page to a prerendered file at the edge, plus a dependency-free local edge server with network profiles and a mock API.",
+  "keywords": ["cloudfront-functions", "aws-cloudfront", "edge-computing", "prerendering", "static-site-generation", "ssg", "spa", "url-rewrite"],
+  "author": { "name": "Eduardo Aparicio Cardenes", "url": "https://eduardoac.dev" },
+  "homepage": "https://eduardoac.dev/projects/prerender-spa-without-nuxt-nextjs",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "node --watch src/server.mjs",
+    "start": "node src/server.mjs",
+    "test": "node --test \"test/**/*.test.mjs\""
+  }
+}

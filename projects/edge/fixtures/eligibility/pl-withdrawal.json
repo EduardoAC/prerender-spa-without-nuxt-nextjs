@@ -1,0 +1,12 @@
+{
+  "market": "pl",
+  "journey": "withdrawal",
+  "methods": [
+    {
+      "id": "bank-transfer",
+      "enabled": true,
+      "min": 20,
+      "max": 10000
+    }
+  ]
+}

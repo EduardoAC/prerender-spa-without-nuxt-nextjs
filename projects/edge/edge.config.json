@@ -1,0 +1,14 @@
+{
+  "$comment": "Prefix → static dist folder, or a proxy target for SSR. Paths are relative to this file. Targets that aren't built or running yet are reported, not fatal, so the edge server also runs on its own and serves the mock API.",
+  "port": 8080,
+  "fixtures": "fixtures",
+  "targets": [
+    { "prefix": "vue-spa", "type": "static", "root": "../vue-spa/dist" },
+    { "prefix": "vue-ssg", "type": "static", "root": "../vue-ssg/dist" },
+    { "prefix": "vue-ssr", "type": "proxy", "target": "http://127.0.0.1:3001" },
+    { "prefix": "react-spa", "type": "static", "root": "../react-spa/dist" },
+    { "prefix": "react-ssg", "type": "static", "root": "../react-ssg/dist" },
+    { "prefix": "react-ssr", "type": "proxy", "target": "http://127.0.0.1:3002" },
+    { "prefix": "", "type": "static", "root": "../showcase/dist" }
+  ]
+}
