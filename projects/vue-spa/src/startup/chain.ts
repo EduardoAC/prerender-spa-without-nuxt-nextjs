@@ -6,8 +6,8 @@
 //     context from the URL, then the skeleton is painted.
 //  3. Settings handshake with the host. Sequential: nothing after it can start
 //     until the host replies.
-//  4. One parallel group: player, eligibility for the journey, translations.
-//     Flags are static, but still an explicit step.
+//  4. One parallel group: player, eligibility for the journey, and the
+//     locale's translations chunk. Flags are static, but still an explicit step.
 //  5. A new vue-i18n instance from the translations, installed on the app.
 //     Then init the stores, then payments resolution (flags × eligibility),
 //     then the checkout renders HIDDEN under the skeleton.
@@ -21,15 +21,14 @@ import type { App } from 'vue'
 import { applyUrlSettings, assertCompleteSettings, type HostSettings } from '@/contract/handshake'
 import type { MetricsCollector } from '@/contract/metrics'
 import { resolvePayments } from '@/payments/resolve'
-import { api, type Eligibility, type Messages, type Player } from '@/services/api'
+import { api, type Eligibility, type Player } from '@/services/api'
 import { loadFlags, type Flags } from '@/services/flags'
 import type { HostAdapter } from '@/services/host-adapter'
-import { createI18nFor } from '@/services/i18n'
 import { useConfigurationStore } from '@/stores/configuration'
-import { useFoundationsStore } from '@/stores/foundations'
 import { usePaymentsStore } from '@/stores/payments'
 import { useSessionStore } from '@/stores/session'
 import { MARKETS, type RuntimeContext } from './runtime-context'
+import { createI18nFor, type LocaleMessages, loadTranslations } from '@/i18n'
 
 export const mark = (name: string) => {
   if (typeof performance !== 'undefined') performance.mark(`acme:${name}`)
@@ -49,11 +48,11 @@ export async function handshakeStep(adapter: HostAdapter, context: RuntimeContex
 export interface LiveData {
   player: Player
   eligibility: Eligibility
-  messages: Messages
+  messages: LocaleMessages
   flags: Flags
 }
 
-/** Step 4: one parallel group of live calls. */
+/** Step 4: one parallel group: two live calls and the translations chunk. */
 export async function liveDataStep(context: RuntimeContext): Promise<LiveData> {
   mark('live-data:start')
   const { market, locale, journey } = context.page
@@ -61,26 +60,25 @@ export async function liveDataStep(context: RuntimeContext): Promise<LiveData> {
   const [player, eligibility, messages] = await Promise.all([
     api.player(market),
     api.eligibility(market, journey),
-    api.translations(locale),
+    loadTranslations(locale),
   ])
   mark('live-data:end')
   return { player, eligibility, messages, flags }
 }
 
 /**
- * Step 5, first: a new vue-i18n instance from the live translations,
+ * Step 5, first: a new vue-i18n instance from the locale's translations,
  * installed before anything renders text. The skeleton is already on screen,
  * but it has no translated copy; every component that calls useI18n() is
  * created later, under the hidden checkout, so no raw key reaches the screen.
  */
-export function i18nStep(app: App, context: RuntimeContext, messages: Messages) {
+export function i18nStep(app: App, context: RuntimeContext, messages: LocaleMessages) {
   app.use(createI18nFor(context.page.locale, messages))
   mark('i18n')
 }
 
 /** Step 5, then: init the stores, then payments resolution. */
 export function initStoresStep(context: RuntimeContext, data: LiveData, settings: { preselectedMethod?: string }) {
-  useFoundationsStore().setMessages(data.messages, 'live')
   useSessionStore().setSession(data.player, data.eligibility, 'live')
   const resolution = resolvePayments({
     market: MARKETS.markets[context.page.market]!,

@@ -42,6 +42,7 @@
     "vue-i18n": "11.4.23"
   },
   "devDependencies": {
+    "@intlify/unplugin-vue-i18n": "11.2.8",
     "@pandacss/dev": "1.12.3",
     "@types/node": "26.6.10",
     "@vitejs/plugin-vue": "6.0.11",

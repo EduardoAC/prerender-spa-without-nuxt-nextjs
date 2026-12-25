@@ -9,19 +9,19 @@
 //    `mount` clears the container, so the live render REPLACES the
 //    prerendered DOM. The prerendered form stays on screen until then.
 //
-// vue-i18n: a new instance per prerendered page (from the locale's JSON,
-// bundled into the build, no network) and a new one in the browser, built
-// from the translations the upgrade fetched, installed before the mount. The
-// two hold the same file, so the live render draws the prerendered text.
+// vue-i18n: a new instance per prerendered page, from the SPA's own
+// translation file for the locale (bundled into the server build, no network),
+// and a new one in the browser, built from the translations chunk the upgrade
+// loaded, installed before the mount. Both come from the same file in the same
+// build, so the live render draws the prerendered text.
 import '@/index.css'
-import { createPinia, type Pinia } from 'pinia'
-import type { App } from 'vue'
+import { createPinia } from 'pinia'
 import { ViteSSG } from 'vite-ssg'
 import type { RouteRecordRaw } from 'vue-router'
-import { createI18nFor } from '@/services/i18n'
 import { createLogger } from '@/services/logger'
 import { MONITORING_CONFIG, startMonitoring } from '@/services/monitoring'
 import { mark } from '@/startup/chain'
+import { createI18nFor, type LocaleMessages, loadTranslations } from '@/i18n'
 import { useFoundationsStore } from '@/stores/foundations'
 import { usePaymentsStore } from '@/stores/payments'
 import CheckoutPage from './CheckoutPage.vue'
@@ -38,13 +38,6 @@ if (!import.meta.env.SSR) {
 // The browser URL is the versioned file (`/vue-ssg/index-v1.2.0.html?…`),
 // whatever page the edge served, so one catch-all route renders the page;
 // the page model comes from the host and query, never from the route.
-/** A new vue-i18n instance from the page's translations in the store. */
-function installI18n(app: App, pinia: Pinia) {
-  const { context, messages } = useFoundationsStore(pinia)
-  if (!context || !messages) throw new Error('No runtime context or translations to build vue-i18n from')
-  app.use(createI18nFor(context.page.locale, messages))
-}
-
 const routes: RouteRecordRaw[] = [{ path: '/:pathMatch(.*)*', component: CheckoutPage }]
 
 export const createApp = ViteSSG(
@@ -57,9 +50,9 @@ export const createApp = ViteSSG(
     if (import.meta.env.SSR) {
       // vite-ssg also calls this once with no route, only to read the routes.
       if (!routePath) return
-      const { applyStandIns } = await import('./stand-ins')
-      applyStandIns(pinia, routePath)
-      installI18n(app, pinia)
+      const { applyStandIns, standInTranslations } = await import('./stand-ins')
+      const { page } = applyStandIns(pinia, routePath)
+      app.use(createI18nFor(page.locale, standInTranslations(page.locale)))
       initialState.pinia = pinia.state.value
       return
     }
@@ -67,16 +60,20 @@ export const createApp = ViteSSG(
     // Restore the build-time state, so nothing renders from nothing.
     if (initialState.pinia) pinia.state.value = initialState.pinia
     mark('restored')
+    let messages: LocaleMessages | null = null
     try {
-      const { collector } = await triggerClientUpgrade({ pinia, location: window.location, root: document.documentElement })
-      app.provide(READY, () => collector.markReady())
+      const upgrade = await triggerClientUpgrade({ pinia, location: window.location, root: document.documentElement })
+      messages = upgrade.messages
+      app.provide(READY, () => upgrade.collector.markReady())
     } catch (error) {
       createLogger(__ACME_VARIANT__).error('client upgrade failed', error)
       usePaymentsStore(pinia).setError(error instanceof Error ? error.message : String(error))
     }
-    // The translations the upgrade fetched (or, if it failed, the restored
-    // build-time ones), for the locale the URL names. vite-ssg mounts next.
-    installI18n(app, pinia)
+    // The translations the upgrade loaded, for the locale the URL names. If it
+    // failed before they arrived, load them on their own: the error state
+    // still renders inside the translated page. vite-ssg mounts next.
+    const locale = useFoundationsStore(pinia).context!.page.locale
+    app.use(createI18nFor(locale, messages ?? (await loadTranslations(locale).catch(() => ({})))))
   },
   { useHead: false },
 )

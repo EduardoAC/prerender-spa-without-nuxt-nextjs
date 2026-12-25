@@ -28,6 +28,9 @@ const projectRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const pkg: { name: string; version: string } = JSON.parse(readFileSync(join(projectRoot, 'package.json'), 'utf8'))
 export const PREFIX = `/${pkg.name.split('/').pop()}`
 
+/** The build's translations chunks: one per locale, named after the file (`assets/pl-PL-{hash}.js`). */
+const TRANSLATIONS_CHUNK = /\/assets\/[a-z]{2,3}-[A-Z]{2}-[\w-]+\.js$/
+
 const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }
 
 /** If the project carries a copy of the CloudFront Function, run it like the edge does. */
@@ -45,9 +48,9 @@ export function startPreview({
   quiet = false,
 }: { port?: number; latencyMs?: number; quiet?: boolean } = {}): Promise<Preview> {
   const dist = join(projectRoot, 'dist')
-  // Test-only control: GET /__i18n-delay?ms=N slows the translations response from then on.
-  let i18nDelay = 0
-  const api = mockApi(join(projectRoot, 'fixtures'), { latencyMs, i18nDelayMs: () => i18nDelay })
+  // Test-only control: GET /__translations-delay?ms=N slows the translations chunks from then on.
+  let translationsDelay = 0
+  const api = mockApi(join(projectRoot, 'fixtures'), { latencyMs })
   const edge = loadEdgeFunction()
   const log: Preview['log'] = []
   const server = createServer((req, res) => {
@@ -57,8 +60,8 @@ export function startPreview({
       res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' })
       return res.end(JSON.stringify(log))
     }
-    if (url.pathname === '/__i18n-delay') {
-      i18nDelay = Number(url.searchParams.get('ms') ?? 0)
+    if (url.pathname === '/__translations-delay') {
+      translationsDelay = Number(url.searchParams.get('ms') ?? 0)
       res.writeHead(204, { 'access-control-allow-origin': '*' })
       return res.end()
     }
@@ -80,8 +83,12 @@ export function startPreview({
         if (extname(file) && extname(file) !== '.html') return res.writeHead(404).end('not found')
         file = join(dist, 'index.html')
       }
-      res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' })
-      createReadStream(file).pipe(res)
+      const send = () => {
+        res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' })
+        createReadStream(file).pipe(res)
+      }
+      if (TRANSLATIONS_CHUNK.test(uri) && translationsDelay) setTimeout(send, translationsDelay)
+      else send()
     })
   })
   return new Promise((resolve) => {

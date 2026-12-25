@@ -9,7 +9,6 @@ import { useSessionStore } from '../../src/stores/session'
 import { STATIC_FLAGS } from '../../src/services/flags'
 import player from '../../fixtures/player/ro.json'
 import eligibility from '../../fixtures/eligibility/ro-withdrawal.json'
-import messages from '../../fixtures/i18n/ro-RO.json'
 
 const build = { variant: 'vue-spa', entry: 'spa' as const, version: '1.2.0' }
 
@@ -32,7 +31,7 @@ describe('stores and the checkout model', () => {
   test('live session: the real empty state, because this player really has no account', () => {
     const context = resolveRuntimeContext({ host: 'ro.localhost', pathname: '/', search: '?locale=ro-RO&page=withdrawal' }, build)
     useFoundationsStore().setContext(context)
-    initStoresStep(context, { player: player as never, eligibility: eligibility as never, messages, flags: STATIC_FLAGS }, {})
+    initStoresStep(context, { player: player as never, eligibility: eligibility as never, messages: {}, flags: STATIC_FLAGS }, {})
     const model = useCheckoutModel().value!
     expect(model.bankAccount).toEqual({ kind: 'none' })
     expect(model.player).toEqual({ name: 'Ioana Marin', balance: 120 })
@@ -41,8 +40,7 @@ describe('stores and the checkout model', () => {
 
   test('without a live session the bank account is unknown (neutral), never "none"', () => {
     const context = resolveRuntimeContext({ host: 'ro.localhost', pathname: '/', search: '?locale=ro-RO&page=withdrawal' }, build)
-    useFoundationsStore().setContext(context)
-    useFoundationsStore().setMessages(messages, 'stand-in')
+    useFoundationsStore().setContext(context, 'stand-in')
     useSessionStore().setSession(null, eligibility as never, 'stand-in')
     usePaymentsStore().setResolved([{ id: 'bank-transfer', min: 20, max: 10000 }], 'bank-transfer')
     const model = useCheckoutModel().value!

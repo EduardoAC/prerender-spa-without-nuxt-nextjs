@@ -4,10 +4,13 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { clientOnlyStubs } from './scripts/client-only-stubs'
+import markets from './src/contract/markets.json' with { type: 'json' }
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 const VARIANT = 'vue-ssr'
 const startedAt = Date.now()
+// Every locale the markets offer, in markets.json order; the first market's first locale is the page model's default.
+const LOCALES = [...new Set(Object.values(markets.markets).flatMap((market) => market.locales))]
 const dirBytes = (dir: string): number =>
   readdirSync(dir).reduce((total, name) => {
     const path = join(dir, name)
@@ -19,6 +22,25 @@ export default defineNuxtConfig({
   srcDir: 'src/',
   // Components are imported explicitly, exactly as in the SPA.
   components: false,
+  modules: ['@nuxtjs/i18n'],
+  // @nuxtjs/i18n, the standard Nuxt module for vue-i18n, with its defaults
+  // for loading messages. The translation files are i18n/locales/{locale}.json,
+  // the module's own location (synced from the repo's contract/translations).
+  // The page model, not the module, picks the locale: it comes from the query
+  // string, so there are no locale routes, no browser detection and no cookie
+  // (plugins/01.checkout.ts sets it). The server renders with the locale's
+  // messages; the browser loads the same locale once, before hydration, from
+  // the module's hashed /_i18n/{hash}/{locale}/messages.json route.
+  i18n: {
+    strategy: 'no_prefix',
+    detectBrowserLanguage: false,
+    defaultLocale: LOCALES[0],
+    locales: LOCALES.map((code) => ({ code, language: code, file: `${code}.json` })),
+    // Composition API only, no global <i18n-t> component. The message compiler
+    // stays (the module's default): the messages route serves source strings.
+    bundle: { compositionOnly: true, fullInstall: false },
+  },
+
   devtools: { enabled: false },
   telemetry: false,
   app: {
@@ -40,12 +62,8 @@ export default defineNuxtConfig({
       __ACME_VARIANT__: JSON.stringify(VARIANT),
       __ACME_ENTRY__: JSON.stringify('ssr'),
       __APP_VERSION__: JSON.stringify(pkg.version),
-      // vue-i18n build flags, as in the Vue SPA: Composition API only, no <i18n-t>
-      // component, no production devtools, message compiler kept (JSON at runtime).
-      __VUE_I18N_FULL_INSTALL__: 'false',
-      __VUE_I18N_LEGACY_API__: 'false',
+      // The i18n module sets the other vue-i18n build flags (see `i18n.bundle`).
       __INTLIFY_PROD_DEVTOOLS__: 'false',
-      __INTLIFY_DROP_MESSAGE_COMPILER__: 'false',
     },
   },
   nitro: {

@@ -12,13 +12,13 @@
 //    differently in Vue and React. Braces are only for {name} placeholders;
 //  - a key contains `.` or `:`, which both libraries read as separators.
 //
-// Usage: node scripts/check-i18n.ts [dir]   (default: contract/fixtures/i18n)
+// Usage: node scripts/check-i18n.ts [dir]   (default: contract/translations)
 import { readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const dir = process.argv[2] ? resolve(process.argv[2]) : join(root, 'contract/fixtures/i18n')
+const dir = process.argv[2] ? resolve(process.argv[2]) : join(root, 'contract/translations')
 const markets = JSON.parse(readFileSync(join(root, 'contract/fixtures/markets.json'), 'utf8')) as {
   markets: Record<string, { locales: string[] }>
 }

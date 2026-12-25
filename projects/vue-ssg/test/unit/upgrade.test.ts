@@ -26,11 +26,9 @@ function harness(hostSettings: Record<string, unknown>) {
   const events: string[] = []
   vi.stubGlobal('fetch', async (path: string) => {
     events.push(`fetch ${path}`)
-    const file = path.startsWith('/i18n/')
-      ? `fixtures${path}`
-      : path.includes('/player')
-        ? `fixtures/player/${path.split('/')[2]}.json`
-        : `fixtures/eligibility/${path.split('/')[2]}-${new URL(path, 'http://x').searchParams.get('journey')}.json`
+    const file = path.includes('/player')
+      ? `fixtures/player/${path.split('/')[2]}.json`
+      : `fixtures/eligibility/${path.split('/')[2]}-${new URL(path, 'http://x').searchParams.get('journey')}.json`
     return { ok: true, json: async () => readJson(file) }
   })
   const adapter: HostAdapter = {
@@ -64,11 +62,12 @@ describe('client upgrade', () => {
     expect(getMonitor()!.config.tracesSampleRate).toBe(0.01)
   })
 
-  test('order: context → handshake → one parallel group of live calls', async () => {
+  test('order: context → handshake → one parallel group: live calls and the translations chunk', async () => {
     const { events, adapter, root } = harness({ channel: 'web', theme: 'light' })
-    await triggerClientUpgrade({ pinia: restoredPinia(), location: at('?locale=pl-PL&page=deposit'), adapter, root, build })
+    const { messages } = await triggerClientUpgrade({ pinia: restoredPinia(), location: at('?locale=pl-PL&page=deposit'), adapter, root, build })
     expect(events[0]).toBe('handshake')
-    expect(events.slice(1).sort()).toEqual(['fetch /api/pl/eligibility?journey=deposit', 'fetch /api/pl/player', 'fetch /i18n/pl-PL.json'])
+    expect(events.slice(1).sort()).toEqual(['fetch /api/pl/eligibility?journey=deposit', 'fetch /api/pl/player'])
+    expect(JSON.stringify((messages.title as Record<string, unknown>).deposit)).toContain('Zasil swoje konto')
     expect(root.lang).toBe('pl-PL')
     expect(useFoundationsStore().source).toBe('live')
     expect(useSessionStore().source).toBe('live')

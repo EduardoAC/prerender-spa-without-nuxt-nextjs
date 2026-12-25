@@ -3,7 +3,8 @@
 //
 // At build time there is no host, no user and no network. Each store phase
 // gets an honest stand-in, marked `source: 'stand-in'`:
-//  - foundations: the runtime context from the route, translations for the locale
+//  - foundations: the runtime context from the route (the locale's
+//    translations go to vue-i18n, not to the store: standInTranslations)
 //  - configuration: theme only. The host channel can't be known at build time,
 //    so it stays undefined (honest optionality) until the handshake.
 //  - session: no player (the UI shows a neutral placeholder, never an empty
@@ -12,7 +13,8 @@ import type { Pinia } from 'pinia'
 import type { PageModel } from '@/contract/page-model'
 import { pageModelFromCanonicalPath } from '@/contract/page-model'
 import { resolvePayments } from '@/payments/resolve'
-import type { Eligibility, Messages } from '@/services/api'
+import type { Eligibility } from '@/services/api'
+import type { LocaleMessages } from '@/i18n'
 import { STATIC_FLAGS } from '@/services/flags'
 import { MARKETS, type RuntimeContext } from '@/startup/runtime-context'
 import { useConfigurationStore } from '@/stores/configuration'
@@ -20,7 +22,8 @@ import { useFoundationsStore } from '@/stores/foundations'
 import { usePaymentsStore } from '@/stores/payments'
 import { useSessionStore } from '@/stores/session'
 
-const translations = import.meta.glob<Messages>('../../fixtures/i18n/*.json', { eager: true, import: 'default' })
+// The SPA's own translation files, precompiled by the same i18n plugin, bundled into the server build.
+const translations = import.meta.glob<LocaleMessages>('../spa/translations/*.json', { eager: true, import: 'default' })
 const limits = import.meta.glob<Eligibility>('../../fixtures/eligibility/*.json', { eager: true, import: 'default' })
 
 export function buildTimeContext(page: PageModel): RuntimeContext {
@@ -34,16 +37,20 @@ export function standInEligibility(page: Pick<PageModel, 'market' | 'journey'>):
   return { ...published, methods: published.methods.map((method) => ({ ...method, enabled: true })) }
 }
 
+/** The locale's translations, from the build: the text every prerendered page is rendered with. */
+export function standInTranslations(locale: string): LocaleMessages {
+  const messages = translations[`../spa/translations/${locale}.json`]
+  if (!messages) throw new Error(`No translations for ${locale}`)
+  return messages
+}
+
 export function applyStandIns(pinia: Pinia, routePath: string): RuntimeContext {
   const page = pageModelFromCanonicalPath(routePath, MARKETS)
   if (!page) throw new Error(`Not a prerender route: ${routePath}`)
   const context = buildTimeContext(page)
-  const messages = translations[`../../fixtures/i18n/${page.locale}.json`]
-  if (!messages) throw new Error(`No translations for ${page.locale}`)
   const eligibility = standInEligibility(page)
 
-  useFoundationsStore(pinia).setContext(context)
-  useFoundationsStore(pinia).setMessages(messages, 'stand-in')
+  useFoundationsStore(pinia).setContext(context, 'stand-in')
   useConfigurationStore(pinia).setSettings({ theme: 'light' }, 'build', 'stand-in')
   useSessionStore(pinia).setSession(null, eligibility, 'stand-in')
   const resolution = resolvePayments({ market: MARKETS.markets[page.market]!, journey: page.journey, eligibility, flags: STATIC_FLAGS })

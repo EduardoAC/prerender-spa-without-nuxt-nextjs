@@ -7,9 +7,10 @@
 //  1. Runtime context, re-derived from the URL (not the restored build state).
 //  2. The real logger and host adapter. Metrics start here, after the
 //     restore, with the page from the URL. (The vue-i18n instance is built
-//     from the live messages after the upgrade, before the mount: main.ts.)
+//     from the translations below after the upgrade, before the mount: main.ts.)
 //  3. The settings handshake with the host.
-//  4. Translations, player and eligibility (one parallel group).
+//  4. Translations, player and eligibility (one parallel group). The
+//     translations are the SPA's own chunk for the locale, from this build.
 //  5. Re-apply URL settings: the URL wins over the host and over the restored
 //     build-time defaults (preselected method, theme, channel).
 //  6. Payments resolution. The caller then mounts: the live render replaces
@@ -18,6 +19,7 @@ import { type Pinia, setActivePinia } from 'pinia'
 import type { HostSettings } from '@/contract/handshake'
 import { createMetricsCollector, type MetricsCollector } from '@/contract/metrics'
 import { createHostAdapter, type HostAdapter } from '@/services/host-adapter'
+import type { LocaleMessages } from '@/i18n'
 import { createLogger } from '@/services/logger'
 import { getMonitor } from '@/services/monitoring'
 import { handshakeStep, initStoresStep, liveDataStep, mark } from '@/startup/chain'
@@ -36,6 +38,7 @@ export interface UpgradeResult {
   context: RuntimeContext
   settings: HostSettings
   collector: MetricsCollector
+  messages: LocaleMessages
 }
 
 export async function triggerClientUpgrade(deps: UpgradeDeps): Promise<UpgradeResult> {
@@ -65,5 +68,5 @@ export async function triggerClientUpgrade(deps: UpgradeDeps): Promise<UpgradeRe
 
   mark('upgrade:end')
   logger.info('client upgrade done', { channel: settings.channel, source: useFoundationsStore().source })
-  return { context, settings, collector }
+  return { context, settings, collector, messages: data.messages }
 }

@@ -1,11 +1,12 @@
 // Server side, per request: the page model from the host and query, then one
-// parallel group of API calls, then payments resolution. The result is
+// parallel group of API calls, then payments resolution. (The translations
+// aren't an API call: @nuxtjs/i18n loads them from i18n/locales/.) The result is
 // serialised into the Nuxt payload, so the browser makes no API calls.
 import { parseUrlSettings, type UrlSettings } from '~/contract/handshake'
 import markets from '~/contract/markets.json'
 import { type MarketsConfig, type PageModel, resolvePageModel, resolvePageModelOrDefault } from '~/contract/page-model'
 import { type ResolvedMethod, resolvePayments } from '~/payments/resolve'
-import type { Eligibility, Messages, Player } from '~/services/api'
+import type { Eligibility, Player } from '~/services/api'
 import { STATIC_FLAGS } from '~/services/flags'
 
 export const MARKETS = markets as MarketsConfig
@@ -17,7 +18,6 @@ export interface CheckoutData {
   url: UrlSettings
   player: Player
   eligibility: Eligibility
-  messages: Messages
   methods: ResolvedMethod[]
   defaultMethod: string
   /** Server time spent waiting for the API, for Server-Timing. */
@@ -32,10 +32,9 @@ export async function loadCheckout(url: { host: string; pathname: string; search
   const page = resolvePageModelOrDefault(input, MARKETS)
   const urlSettings = parseUrlSettings(url.search)
   const started = performance.now()
-  const [player, eligibility, messages] = await Promise.all([
+  const [player, eligibility] = await Promise.all([
     getJson<Player>(`/api/${page.market}/player`),
     getJson<Eligibility>(`/api/${page.market}/eligibility?journey=${page.journey}`),
-    getJson<Messages>(`/i18n/${page.locale}.json`),
   ])
   const apiMs = performance.now() - started
   const resolution = resolvePayments({
@@ -46,5 +45,5 @@ export async function loadCheckout(url: { host: string; pathname: string; search
     preselected: urlSettings.preselectedMethod,
   })
   if (!resolution.defaultMethod) throw new Error(`No payment method available for ${page.market}/${page.journey}`)
-  return { page, exact, url: urlSettings, player, eligibility, messages, methods: resolution.methods, defaultMethod: resolution.defaultMethod, apiMs }
+  return { page, exact, url: urlSettings, player, eligibility, methods: resolution.methods, defaultMethod: resolution.defaultMethod, apiMs }
 }

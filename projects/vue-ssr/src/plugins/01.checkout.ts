@@ -1,21 +1,21 @@
-// The checkout's data and its vue-i18n instance, once per request.
+// The checkout's data and its locale, once per request.
 //
-//  server:  host + query → page model → player, eligibility, translations (one
-//           parallel group) → payments. Then a NEW vue-i18n instance from
-//           those translations, installed before anything renders. One
-//           instance per request: a shared one would leak one request's
-//           locale into another rendered at the same time.
-//  browser: the same data from the Nuxt payload (no second request, so no
-//           browser call for /i18n/), and a new instance from the same
-//           messages, installed before hydration, so it matches the HTML.
-//
-// A plugin rather than @nuxtjs/i18n: the locale comes from the query string,
-// resolved by the page model, not from the route.
+//  server:  host + query → page model → player and eligibility (one parallel
+//           group) → payments. Then the page's locale is set on this
+//           request's vue-i18n instance, which @nuxtjs/i18n creates per
+//           request (a shared one would leak one request's locale into
+//           another rendered at the same time), with its messages from
+//           i18n/locales/{locale}.json, before anything renders.
+//  browser: the same data from the Nuxt payload (no API calls), and the same
+//           locale, set before hydration. The module has already loaded its
+//           messages (one request, to its cached messages route), so the first
+//           client render matches the server's text.
+import type { Locale } from 'vue-i18n'
 import { type CheckoutData, loadCheckout } from '~/checkout/load'
-import { createI18nFor } from '~/services/i18n'
 
 export default defineNuxtPlugin({
   name: 'acme-checkout',
+  dependsOn: ['i18n:plugin', 'i18n:plugin:route-locale-detect'],
   async setup(nuxtApp) {
     const requestUrl = useRequestURL()
     const event = useRequestEvent()
@@ -37,7 +37,7 @@ export default defineNuxtPlugin({
       return result
     })
 
-    if (data.value) nuxtApp.vueApp.use(createI18nFor(data.value.page.locale, data.value.messages))
+    if (data.value) await nuxtApp.$i18n.setLocale(data.value.page.locale as Locale)
     return { provide: { checkout: { data, error } } }
   },
 })

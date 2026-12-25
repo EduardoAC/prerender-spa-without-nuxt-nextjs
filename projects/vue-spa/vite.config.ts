@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
+import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig, type Plugin } from 'vite'
 import { mockApi } from './scripts/mock-api.ts'
@@ -16,20 +17,32 @@ const devApi = (): Plugin => ({
   },
 })
 
+/**
+ * vue-i18n's recommended build setup: the translation files are precompiled
+ * into syntax trees, so the runtime-only vue-i18n build ships without its
+ * message compiler; Composition API only (legacy: false), no global <i18n-t>
+ * component or v-t directive.
+ */
+const i18n = () =>
+  VueI18nPlugin({
+    include: [fileURLToPath(new URL('./src/translations/**', import.meta.url))],
+    runtimeOnly: true,
+    compositionOnly: true,
+    fullInstall: false,
+    dropMessageCompiler: true,
+    strictMessage: true,
+  })
+
 export default defineConfig({
   base: `/${VARIANT}/`,
-  plugins: [vue(), devApi(), versionedEntry({ variant: VARIANT, version: pkg.version })],
+  plugins: [vue(), i18n(), devApi(), versionedEntry({ variant: VARIANT, version: pkg.version })],
   define: {
     __ACME_VARIANT__: JSON.stringify(VARIANT),
     __ACME_ENTRY__: JSON.stringify('spa'),
     __APP_VERSION__: JSON.stringify(pkg.version),
-    // vue-i18n build flags: Composition API only (legacy: false), no <i18n-t>
-    // component or v-t directive, no production devtools. The message compiler
-    // stays, because the messages arrive as JSON at runtime, not precompiled.
-    __VUE_I18N_FULL_INSTALL__: 'false',
-    __VUE_I18N_LEGACY_API__: 'false',
+    // The i18n plugin sets the other vue-i18n flags; it names this one
+    // __VUE_I18N_PROD_DEVTOOLS__, which vue-i18n doesn't read.
     __INTLIFY_PROD_DEVTOOLS__: 'false',
-    __INTLIFY_DROP_MESSAGE_COMPILER__: 'false',
   },
   resolve: {
     alias: {

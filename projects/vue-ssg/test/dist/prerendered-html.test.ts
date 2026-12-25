@@ -77,6 +77,9 @@ describe.each(allPageModels(MARKETS))('$market/$locale/$journey', (page) => {
     expect(pinia.session).toMatchObject({ player: null, source: 'stand-in' })
     expect(pinia.configuration.settings).toEqual({ theme: 'light' })
     expect(pinia.foundations.context.page).toMatchObject({ market: page.market, locale: page.locale, journey: page.journey })
+    // The text is already in the markup: the translations aren't carried a second time in the state.
+    expect(Object.keys(pinia.foundations).sort()).toEqual(['context', 'source'])
+    expect(pinia.foundations.source).toBe('stand-in')
   })
 
   test.runIf(page.journey === 'withdrawal')('default states: no "no saved bank account" copy for every customer', () => {

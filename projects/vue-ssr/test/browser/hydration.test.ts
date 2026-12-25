@@ -29,19 +29,22 @@ describe('vue-ssr in the browser (built server)', () => {
     expect(message.metrics.readyFromHostStart).toBeGreaterThan(0)
   })
 
-  test('the data came with the HTML: the browser makes no API calls', async () => {
-    host = embed(page('br', 'locale=pt-BR&page=deposit').url)
+  test('the data came with the HTML: the browser makes no API calls, only the translations request', async () => {
+    const { run, url } = page('br', 'locale=pt-BR&page=deposit')
+    host = embed(url)
     const { metrics } = await host.metrics
-    expect(metrics.requests.byType.fetch ?? 0).toBe(0)
+    expect(metrics.requests.byType.fetch ?? 0).toBe(1)
+    expect(await commands.frameEval(run, `performance.getEntriesByType('resource').filter((entry) => entry.name.includes('/api/')).length`)).toBe(0)
   })
 
-  test('hydrates with the translations from the payload: no request for /i18n/, no hydration warning', async () => {
+  test("hydrates with the locale's messages: one request to the module's messages route, no hydration warning", async () => {
     await commands.consoleMessages() // start listening
     for (const [market, locale] of [['pl', 'pl-PL'], ['gr', 'el-GR'], ['gr', 'en-GR']] as const) {
       const { run, url } = page(market, `locale=${locale}&page=deposit`)
       host = embed(url)
       await host.metrics
-      expect(await commands.frameEval(run, `performance.getEntriesByType('resource').filter((entry) => entry.name.includes('/i18n/')).length`)).toBe(0)
+      const translations = await commands.frameEval(run, `performance.getEntriesByType('resource').map((entry) => entry.name).filter((name) => /_i18n|messages\\.json|\\/i18n\\//.test(name))`)
+      expect(translations).toEqual([expect.stringMatching(new RegExp(`/vue-ssr/_i18n/[0-9a-f]{8}/${locale}/messages\\.json$`))])
       expect(await commands.frameEval(run, 'document.documentElement.lang')).toBe(locale)
       // The collector really hears the cross-origin frame, so an empty list below means something.
       await commands.frameEval(run, `console.warn('acme-console-probe ${locale}')`)
@@ -50,6 +53,16 @@ describe('vue-ssr in the browser (built server)', () => {
       host = undefined
     }
     expect((await commands.consoleMessages()).filter((line) => /hydrat|mismatch|i18n|intlify/i.test(line))).toEqual([])
+  })
+
+  test("text the server didn't render is translated too: another method's form, after hydration", async () => {
+    const { run, url } = page('pl', 'locale=pl-PL&page=deposit')
+    host = embed(url)
+    await host.metrics
+    expect(await commands.frameEval(run, `!!document.querySelector('[data-testid="form-card"]')`)).toBe(false)
+    await commands.frameEval(run, `document.querySelector('[data-testid="method-card"]').click()`)
+    await expect.poll(() => commands.frameEval(run, `document.querySelector('[data-testid="form-card"]')?.textContent ?? ''`)).toContain('Dane karty zbiera bezpieczne pole dostawcy kart.')
+    expect(await commands.frameEval(run, 'document.body.textContent')).not.toContain('card.secure')
   })
 
   test('visible before usable: a slow host delays Ready, not LCP', async () => {

@@ -54,16 +54,54 @@
       ]
     },
     {
-      "source": "contract/fixtures",
+      "source": "contract/fixtures/markets.json",
       "copies": [
-        "projects/edge/fixtures",
-        "projects/vue-spa/fixtures",
-        "projects/vue-ssg/fixtures",
-        "projects/vue-ssr/fixtures",
-        "projects/react-spa/fixtures",
-        "projects/react-ssg/fixtures",
-        "projects/react-ssr/fixtures",
-        "projects/infra/fixtures"
+        "projects/edge/fixtures/markets.json",
+        "projects/vue-spa/fixtures/markets.json",
+        "projects/vue-ssg/fixtures/markets.json",
+        "projects/vue-ssr/fixtures/markets.json",
+        "projects/react-spa/fixtures/markets.json",
+        "projects/react-ssg/fixtures/markets.json",
+        "projects/react-ssr/fixtures/markets.json",
+        "projects/infra/fixtures/markets.json"
+      ]
+    },
+    {
+      "source": "contract/fixtures/player",
+      "copies": [
+        "projects/edge/fixtures/player",
+        "projects/vue-spa/fixtures/player",
+        "projects/vue-ssg/fixtures/player",
+        "projects/vue-ssr/fixtures/player",
+        "projects/react-spa/fixtures/player",
+        "projects/react-ssg/fixtures/player",
+        "projects/react-ssr/fixtures/player",
+        "projects/infra/fixtures/player"
+      ]
+    },
+    {
+      "source": "contract/fixtures/eligibility",
+      "copies": [
+        "projects/edge/fixtures/eligibility",
+        "projects/vue-spa/fixtures/eligibility",
+        "projects/vue-ssg/fixtures/eligibility",
+        "projects/vue-ssr/fixtures/eligibility",
+        "projects/react-spa/fixtures/eligibility",
+        "projects/react-ssg/fixtures/eligibility",
+        "projects/react-ssr/fixtures/eligibility",
+        "projects/infra/fixtures/eligibility"
+      ]
+    },
+    {
+      "source": "contract/translations",
+      "copies": [
+        "projects/vue-spa/src/translations",
+        "projects/vue-ssr/i18n/locales",
+        "projects/edge/fixtures/i18n",
+        "projects/react-spa/fixtures/i18n",
+        "projects/react-ssg/fixtures/i18n",
+        "projects/react-ssr/fixtures/i18n",
+        "projects/infra/fixtures/i18n"
       ]
     },
     {

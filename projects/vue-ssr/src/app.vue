@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // SSR start-up:
-//  server: host + query → page model → player, eligibility, i18n (parallel)
-//          → payments → vue-i18n (plugins/01.checkout.ts) → render the form
-//          with live data → Server-Timing
-//  browser: monitoring (plugin) → payload → vue-i18n → hydrate → settings
-//           handshake → Ready
+//  server: host + query → page model → player, eligibility (parallel)
+//          → payments → the page's locale on @nuxtjs/i18n
+//          (plugins/01.checkout.ts) → render the form with live data
+//          → Server-Timing
+//  browser: monitoring (plugin) → payload → the same locale and its messages
+//           (@nuxtjs/i18n) → hydrate → settings handshake → Ready
 // Ready waits for both the hydrated default method AND the handshake.
 import { computed, onMounted, ref } from 'vue'
 import { Container } from 'styled-system/jsx'
@@ -17,8 +18,9 @@ import { createMetricsCollector, type MetricsCollector } from '~/contract/metric
 import { createHostAdapter } from '~/services/host-adapter'
 import { createLogger } from '~/services/logger'
 
+
 const logger = createLogger(__ACME_VARIANT__)
-// Loaded once per request by plugins/01.checkout.ts, which also installed vue-i18n.
+// Loaded once per request by plugins/01.checkout.ts, which also set the locale.
 const { data, error } = useNuxtApp().$checkout
 
 const selected = ref(data.value?.defaultMethod ?? '')

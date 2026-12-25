@@ -2,29 +2,26 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { loadCheckout } from '../../src/checkout/load'
 import { buildCheckoutModel } from '../../src/checkout/model'
-import { createI18nFor } from '../../src/services/i18n'
 
 const fixtures = new URL('../../fixtures/', import.meta.url)
 const calls: string[] = []
 const getJson = async <T,>(path: string): Promise<T> => {
   calls.push(path)
   const url = new URL(path, 'http://x')
-  const file = path.startsWith('/i18n/')
-    ? `i18n${path.slice(5)}`
-    : path.includes('/player')
-      ? `player/${path.split('/')[2]}.json`
-      : `eligibility/${path.split('/')[2]}-${url.searchParams.get('journey')}.json`
+  const file = path.includes('/player')
+    ? `player/${path.split('/')[2]}.json`
+    : `eligibility/${path.split('/')[2]}-${url.searchParams.get('journey')}.json`
   return JSON.parse(readFileSync(new URL(file, fixtures), 'utf8')) as T
 }
 const at = (host: string, search: string) => ({ host, pathname: '/vue-ssr/index-v1.2.0.html', search })
 
 describe('server-side loading', () => {
-  test('page model from the host and query; three API calls; payments resolved', async () => {
+  test('page model from the host and query; two API calls (the translations are files of the app); payments resolved', async () => {
     calls.length = 0
     const data = await loadCheckout(at('cashier.acme-pay.com.br', '?locale=pt-BR&page=deposit'), getJson)
     expect(data.page).toEqual({ market: 'br', locale: 'pt-BR', journey: 'deposit', version: '1.2.0' })
     expect(data.exact).toBe(true)
-    expect(calls.sort()).toEqual(['/api/br/eligibility?journey=deposit', '/api/br/player', '/i18n/pt-BR.json'])
+    expect(calls.sort()).toEqual(['/api/br/eligibility?journey=deposit', '/api/br/player'])
     expect(data.methods.map((m) => m.id)).toEqual(['instant-transfer', 'card'])
     expect(data.defaultMethod).toBe('instant-transfer')
     expect(data.apiMs).toBeGreaterThanOrEqual(0)
@@ -51,7 +48,5 @@ describe('view model', () => {
     const model = buildCheckoutModel(pl, 'bank-transfer')
     expect(model.bankAccount).toEqual({ kind: 'saved', label: 'PL •• 1234' })
     expect(model.player).toEqual({ name: 'Jan Nowak', balance: 480.5 })
-    // The request's own translations, through a vue-i18n instance made for it.
-    expect(createI18nFor(pl.page.locale, pl.messages).global.t('submit.withdrawal')).toBe('Wypłać teraz')
   })
 })

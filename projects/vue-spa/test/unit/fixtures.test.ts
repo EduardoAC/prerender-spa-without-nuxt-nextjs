@@ -8,9 +8,10 @@ const json = (path: string) => JSON.parse(readFileSync(new URL(path, dir), 'utf8
 test('every locale has the same translation keys', () => {
   const keys = (obj: object, prefix = ''): string[] =>
     Object.entries(obj).flatMap(([k, v]) => (v && typeof v === 'object' ? keys(v, `${prefix}${k}.`) : [`${prefix}${k}`]))
-  const files = readdirSync(new URL('i18n/', dir))
-  const reference = keys(json('i18n/en-GR.json')).sort()
-  for (const file of files) expect(keys(json(`i18n/${file}`)).sort(), file).toEqual(reference)
+  const translations = new URL('../../src/translations/', import.meta.url)
+  const read = (file: string) => JSON.parse(readFileSync(new URL(file, translations), 'utf8'))
+  const reference = keys(read('en-GR.json')).sort()
+  for (const file of readdirSync(translations)) expect(keys(read(file)).sort(), file).toEqual(reference)
 })
 
 test('every market × journey has eligibility for exactly its configured methods', () => {
