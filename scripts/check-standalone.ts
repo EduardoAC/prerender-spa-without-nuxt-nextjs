@@ -3,9 +3,10 @@
 // of the repo into a temp directory, then run `pnpm install`, `pnpm run build`
 // and `pnpm test` there, with no access to the root node_modules.
 //
-// The copy gets a pnpm-workspace.yaml made from the root one without its
-// `packages` list, so the same supply-chain settings (the 30-day
-// minimumReleaseAge, the build-script allow-list) apply outside the repo.
+// The copy gets a pnpm-workspace.yaml made from the root one, with its
+// `packages` list narrowed to the project itself, so the same supply-chain
+// settings (the 30-day minimumReleaseAge, the build-script allow-list) apply
+// outside the repo. pnpm 12 refuses a workspace file with no `packages` list.
 //
 //   node scripts/check-standalone.ts              every project
 //   node scripts/check-standalone.ts edge vue-spa only these
@@ -21,19 +22,28 @@ const projectsDir = join(root, 'projects')
 // Build output and installs at the top of a project. Only the top level: test/dist/ holds tests.
 const SKIP = new Set(['node_modules', 'dist', 'styled-system', '.nuxt', '.output', '.next', 'cdk.out', 'test-results', 'playwright-report', 'results'])
 
-/** The root pnpm-workspace.yaml minus its `packages` list: the settings every standalone copy keeps. */
+/**
+ * The root pnpm-workspace.yaml with its `packages` list narrowed to the copy
+ * itself (`- .`): the settings every standalone copy keeps. pnpm 12 fails an
+ * install whose workspace file has no `packages` list ("packages field missing
+ * or empty"), so the list can't simply be dropped.
+ */
 function standaloneSettings(workspaceYaml: string): string {
   const lines = workspaceYaml.split('\n')
   const kept: string[] = []
+  let replaced = false
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? ''
     if (/^packages:/.test(line)) {
       while (/^\s+\S/.test(lines[i + 1] ?? '')) i++
+      kept.push('packages:', '  - .')
+      replaced = true
       continue
     }
     kept.push(line)
   }
-  return kept.join('\n').replace(/^\n+/, '')
+  if (!replaced) kept.unshift('packages:', '  - .', '')
+  return kept.join('\n')
 }
 const settings = standaloneSettings(readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8'))
 

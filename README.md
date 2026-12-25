@@ -147,11 +147,11 @@ pnpm -C projects/vue-ssg test
 pnpm -C projects/vue-ssg run test:browser   # Vitest Browser Mode against the build (pnpm -C projects/vue-ssg exec playwright install chromium, once)
 ```
 
-To take one out of the repo, copy its folder anywhere. It has its own dependencies, configs, fixtures and README. Also copy the root `pnpm-workspace.yaml` without its `packages` list, so the same supply-chain settings apply:
+To take one out of the repo, copy its folder anywhere. It has its own dependencies, configs, fixtures and README. Also copy the root `pnpm-workspace.yaml`, with its `packages` list narrowed to the project itself (`- .`), so the same supply-chain settings apply. pnpm 12 refuses a workspace file with no `packages` list at all:
 
 ```bash
 cp -r projects/react-ssg ~/somewhere/react-ssg
-grep -v -e '^packages:' -e '^  - projects/' pnpm-workspace.yaml > ~/somewhere/react-ssg/pnpm-workspace.yaml
+sed 's#^  - projects/\*$#  - .#' pnpm-workspace.yaml > ~/somewhere/react-ssg/pnpm-workspace.yaml
 cd ~/somewhere/react-ssg && pnpm install && pnpm run build && pnpm test && pnpm run dev
 ```
 

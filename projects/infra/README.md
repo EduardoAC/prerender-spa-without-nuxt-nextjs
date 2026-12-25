@@ -44,7 +44,7 @@ pnpm test                 # synthesises the stack in memory and asserts on the t
 pnpm exec cdk synth       # the CloudFormation template in cdk.out/ (no AWS credentials)
 ```
 
-`pnpm exec cdk synth` deploys whatever is built: build the four static projects first (`pnpm run build` at the repo root). A variant that isn't built is skipped with a warning, so synth always works. `distRoot` in [`cdk.json`](cdk.json) says where the projects are (`..` in this repo); outside it, pass `-c distRoot=/path/to/projects`. Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
+`pnpm exec cdk synth` deploys whatever is built: build the four static projects first (`pnpm run build` at the repo root). A variant that isn't built is skipped with a warning, so synth always works. `distRoot` in [`cdk.json`](cdk.json) says where the projects are (`..` in this repo); outside it, pass `-c distRoot=/path/to/projects`. Outside the repo, also copy the root `pnpm-workspace.yaml` with its `packages` list narrowed to the project itself (`- .`), so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 
 To deploy to your own AWS account (credentials needed, and charges apply):
 

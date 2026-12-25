@@ -85,7 +85,7 @@ pnpm run test:browser   # Vitest Browser Mode against the built dist/
 
 Open `http://pl.localhost:4173/react-spa/v1.2.0/deposit?locale=pl-PL`. URL settings: `&method=card`, `&channel=ios`, `&theme=dark`.
 
-Inside the monorepo, use `pnpm -C projects/react-spa run build` and `pnpm -C projects/react-spa test`. Copied out of the repo, it still installs, builds and tests on its own. Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
+Inside the monorepo, use `pnpm -C projects/react-spa run build` and `pnpm -C projects/react-spa test`. Copied out of the repo, it still installs, builds and tests on its own. Outside the repo, also copy the root `pnpm-workspace.yaml` with its `packages` list narrowed to the project itself (`- .`), so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 
 ## Tests
 
