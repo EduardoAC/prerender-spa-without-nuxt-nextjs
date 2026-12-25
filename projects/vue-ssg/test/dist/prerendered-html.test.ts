@@ -36,6 +36,17 @@ describe.each(allPageModels(MARKETS))('$market/$locale/$journey', (page) => {
     expect(read(`${canonicalPath(page)}index.html`)).toBe(html)
   })
 
+  test('nothing in the prerendered form works before Ready: it sits in a disabled, busy fieldset', () => {
+    const app = appHtml(html)
+    const open = app.match(/<fieldset[^>]*data-testid="checkout-fieldset"[^>]*>/)?.[0] ?? ''
+    expect(open).toMatch(/\sdisabled(=""|\s|>)/)
+    expect(open).toContain('aria-busy="true"')
+    // The whole checkout is inside it, so a click, a key or a submit does nothing until the live render.
+    const start = app.indexOf(open)
+    expect(app.indexOf('data-testid="checkout"')).toBeGreaterThan(start)
+    expect(app.lastIndexOf('</fieldset>')).toBeGreaterThan(app.lastIndexOf(`data-testid="form-${defaultMethod}"`))
+  })
+
   test('the form is in the HTML before JS runs', () => {
     const app = appHtml(html)
     expect(html).toContain(`<html lang="${page.locale}">`)

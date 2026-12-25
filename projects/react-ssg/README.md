@@ -43,6 +43,8 @@ React SPAs have no `"use client"` boundary outside Next.js, so the wrapper adds 
 
 **Default states, designed on purpose.** Withdrawal pages render "checking your saved bank account" (`data-state="unknown"`), never "no saved bank account". A test checks every prerendered page for this.
 
+**Visible is not usable, and the page says so.** Until Ready, the prerendered form has no listeners: a click does nothing, and a submit would send a plain `GET` that drops the page's settings. So the build render wraps the checkout in a disabled `<fieldset aria-busy="true">` ([`CheckoutPage`](src/ssg/CheckoutPage.tsx)). Every control is inert, Park UI's own disabled styles show it, and assistive technology hears that the form is still loading. The live render draws the same fieldset, enabled, so nothing moves when it replaces the prerendered one (no layout shift). The SPA's own code is unchanged: only the wrapper's page does this. A dist test checks the fieldset on every page, and a browser test checks that a click and a submit do nothing before Ready and work after.
+
 ## In the browser: the client upgrade, then `createRoot` (no hydration)
 
 [`entry-client.tsx`](src/ssg/entry-client.tsx) runs in this order:

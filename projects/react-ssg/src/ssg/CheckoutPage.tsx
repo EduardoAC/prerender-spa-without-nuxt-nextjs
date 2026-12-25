@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Container } from 'styled-system/jsx'
+import { Container, styled } from 'styled-system/jsx'
 import { useCheckoutModel } from '@/checkout/model'
 import { CheckoutView } from '@/components/checkout/CheckoutView'
 import { Alert } from '@/components/ui'
@@ -10,7 +10,14 @@ import { eagerMethods } from './eager-methods'
 // The same CheckoutView as the SPA, with every method imported eagerly. No
 // skeleton and no hidden wrapper: the build render IS the first paint, and the
 // live render after the upgrade draws the same markup with live data.
-export function CheckoutPage({ onReady }: { onReady?: () => void }) {
+//
+// Until Ready, the prerendered form looks like the form but nothing in it
+// works: React hasn't attached a listener, and a submit would send a plain GET
+// that drops the page's settings. So the build render (`prerendering`) wraps
+// it in a disabled fieldset: every control is inert, Park UI's own disabled
+// styles apply, and aria-busy tells assistive technology it's still loading.
+// The live render draws the same fieldset, enabled, so nothing moves.
+export function CheckoutPage({ onReady, prerendering = false }: { onReady?: () => void; prerendering?: boolean }) {
   const store = useAppStore()
   const { payments } = useAppState()
   const model = useCheckoutModel()
@@ -42,5 +49,10 @@ export function CheckoutPage({ onReady }: { onReady?: () => void }) {
       </Container>
     )
   }
-  return model ? <CheckoutView model={model} methodComponents={eagerMethods} onReady={() => setMounted(true)} onSelect={store.select} /> : null
+  if (!model) return null
+  return (
+    <styled.fieldset minW="0" disabled={prerendering || undefined} aria-busy={prerendering || undefined} data-testid="checkout-fieldset">
+      <CheckoutView model={model} methodComponents={eagerMethods} onReady={() => setMounted(true)} onSelect={store.select} />
+    </styled.fieldset>
+  )
 }

@@ -36,6 +36,32 @@ describe('react-ssg in the browser (built output, through the edge function)', (
     expect(message.metrics.lcp).toBeLessThan(message.metrics.ready - 1000)
   })
 
+  test('until Ready the prerendered form is inert: a click or a submit does nothing, and nothing moves when it comes alive', async () => {
+    const { run, url } = page('pl', 'deposit', 'locale=pl-PL')
+    host = embed(url, { channel: 'web', theme: 'light' }, 1500)
+    await expect.poll(() => commands.frameEval(run, `!!document.querySelector('#root[data-server-rendered] [data-testid="submit"]')`), { timeout: 5000 }).toBe(true)
+    const state = `(() => {
+      const fieldset = document.querySelector('[data-testid="checkout-fieldset"]')
+      const amount = document.querySelector('[data-testid="form-instant-transfer"] input')
+      const submit = document.querySelector('[data-testid="submit"]')
+      const box = document.querySelector('[data-testid="checkout"]').getBoundingClientRect()
+      return { disabled: fieldset.disabled, busy: fieldset.getAttribute('aria-busy'), amount: amount.matches(':disabled'), submit: submit.matches(':disabled'), left: box.left, top: box.top, width: box.width }
+    })()`
+    const before = await commands.frameEval(run, state)
+    expect(before).toMatchObject({ disabled: true, busy: 'true', amount: true, submit: true })
+    // Before Ready, the early submit used to send a plain GET that dropped the page's settings. Now it can't start.
+    const href = await commands.frameEval(run, 'location.href')
+    await commands.frameEval(run, `document.querySelector('[data-testid="form-instant-transfer"] input').focus(); document.querySelector('[data-testid="submit"]').click()`)
+    expect(await commands.frameEval(run, `document.activeElement?.tagName`)).not.toBe('INPUT')
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(await commands.frameEval(run, 'location.href')).toBe(href)
+    await host.metrics
+    const after = await commands.frameEval(run, state)
+    expect(after).toMatchObject({ disabled: false, busy: null, amount: false, submit: false })
+    // The live render draws the same fieldset, enabled: the form keeps its place and width.
+    expect([after.left, after.top, after.width]).toEqual([before.left, before.top, before.width])
+  })
+
   test.each([
     ['pl', 'pl-PL', 'deposit'],
     ['gr', 'el-GR', 'withdrawal'],

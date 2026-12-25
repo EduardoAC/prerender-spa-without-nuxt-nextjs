@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { inject, nextTick } from 'vue'
-import { Container } from 'styled-system/jsx'
+import { Box, Container } from 'styled-system/jsx'
 import { useCheckoutModel } from '@/checkout/model'
 import CheckoutView from '@/components/checkout/CheckoutView.vue'
 import { Alert } from '@/components/ui'
@@ -12,6 +12,14 @@ import { READY } from './keys'
 // The same CheckoutView as the SPA, with every method imported eagerly. No
 // skeleton and no hidden wrapper: the build render IS the first paint, and
 // the live render after the upgrade draws the same markup with live data.
+//
+// Until Ready, the prerendered form looks like the form but nothing in it
+// works: no listeners are attached, and a submit would send a plain GET that
+// drops the page's settings. So the build render wraps it in a disabled
+// fieldset: every control is inert, Park UI's own disabled styles apply, and
+// aria-busy tells assistive technology it's still loading. The live render
+// draws the same fieldset, enabled, so nothing moves when it replaces it.
+const prerendering = import.meta.env.SSR
 const payments = usePaymentsStore()
 const model = useCheckoutModel()
 const onReady = inject(READY, () => {})
@@ -39,5 +47,7 @@ async function onCheckoutReady() {
       </Alert.Content>
     </Alert.Root>
   </Container>
-  <CheckoutView v-else-if="model" :model="model" :method-components="eagerMethods" @ready="onCheckoutReady" @select="payments.select" />
+  <Box v-else-if="model" as="fieldset" minW="0" :disabled="prerendering || undefined" :aria-busy="prerendering || undefined" data-testid="checkout-fieldset">
+    <CheckoutView :model="model" :method-components="eagerMethods" @ready="onCheckoutReady" @select="payments.select" />
+  </Box>
 </template>
