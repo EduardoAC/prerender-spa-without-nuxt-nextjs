@@ -57,5 +57,6 @@ Served by the edge server locally, uploaded as JSON files by the infra stack.
 ## Ready and metrics
 
 - `{ type: 'acme:ready' }` is sent **once**, when the default method's form is mounted with live data and handlers attached.
-- At Ready + 500 ms (or on `visibilitychange`) the app posts `{ type: 'acme:metrics', variant, runId, page, metrics }` with TTFB, FCP, LCP, Ready, Ready since the host start time, request counts and bytes by type, HTML and JS size, and the SSR `Server-Timing` render duration where there is one.
+- At Ready + 500 ms (or on `visibilitychange`) the app posts `{ type: 'acme:metrics', variant, entry, runId, page, metrics }` with TTFB, FCP, LCP, Ready, Ready since the host start time, request counts and bytes by type, HTML and JS size, and the SSR `Server-Timing` render duration where there is one.
+- `entry` is `spa`, `ssg` or `ssr`: an SSG project ships its SPA entry too, and the SPA is the fallback, so the host can see which one answered.
 - The collector does nothing without `window`, so a build-time render never counts as a visit.

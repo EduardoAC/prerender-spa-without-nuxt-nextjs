@@ -37,9 +37,13 @@ export interface PageRef {
   journey: string
 }
 
+export type Entry = 'spa' | 'ssg' | 'ssr'
+
 export interface MetricsMessage {
   type: 'acme:metrics'
   variant: string
+  /** Which entry produced the page: an SSG project can also serve its SPA fallback. */
+  entry?: Entry
   runId: string | null
   page: PageRef
   metrics: MetricsPayload
@@ -47,6 +51,7 @@ export interface MetricsMessage {
 
 export interface CollectorOptions {
   variant: string
+  entry?: Entry
   page: PageRef
   /** Defaults to the `run` query parameter the showcase adds. */
   runId?: string | null
@@ -72,10 +77,12 @@ export function classifyResource(entry: { name: string; initiatorType: string })
   if (entry.initiatorType === 'fetch' || entry.initiatorType === 'xmlhttprequest' || entry.initiatorType === 'beacon') {
     return 'fetch'
   }
-  if (/\.(m?js)$/.test(path) || entry.initiatorType === 'script') return 'script'
-  if (/\.css$/.test(path) || entry.initiatorType === 'css') return 'css'
+  if (/\.(m?js)$/.test(path)) return 'script'
+  if (/\.css$/.test(path)) return 'css'
   if (/\.(woff2?|ttf|otf)$/.test(path)) return 'font'
-  if (/\.(png|jpe?g|gif|svg|webp|avif|ico)$/.test(path) || entry.initiatorType === 'img') return 'img'
+  if (/\.(png|jpe?g|gif|svg|webp|avif|ico)$/.test(path)) return 'img'
+  if (entry.initiatorType === 'script') return 'script'
+  if (entry.initiatorType === 'img') return 'img'
   return 'other'
 }
 
@@ -178,6 +185,7 @@ export function createMetricsCollector(options: CollectorOptions): MetricsCollec
     const message: MetricsMessage = {
       type: 'acme:metrics',
       variant: options.variant,
+      entry: options.entry,
       runId,
       page: options.page,
       metrics: snapshotMetrics(readyAt, hostStartTime, lcp),
@@ -193,7 +201,7 @@ export function createMetricsCollector(options: CollectorOptions): MetricsCollec
       readyCount += 1
       if (readyAt !== null) return
       readyAt = performance.now()
-      send({ type: 'acme:ready', variant: options.variant })
+      send({ type: 'acme:ready', variant: options.variant, entry: options.entry })
       setTimeout(finalise, settleMs)
       document.addEventListener('visibilitychange', finalise, { once: true })
     },

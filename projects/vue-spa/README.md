@@ -1,0 +1,131 @@
+# Vue 3 SPA checkout with runtime market resolution: the baseline before adding SSG
+
+A Vue 3 + Vite + Pinia single-page app (SPA) that decides everything at runtime: the market from the hostname, the locale and journey from the query string, and the payment methods from an eligibility API. It runs an explicit, measurable start-up chain.
+
+**When to use this:** it's the "before" picture. Use it to see what a client-rendered SPA serialises at start-up, and as the unchanged app that [`vue-ssg`](../vue-ssg) wraps with static site generation, without Nuxt.
+
+## What it demonstrates
+
+**One build for every market.** The HTML is an empty `#app`, so nothing from the checkout can paint until a **serial start-up chain** has finished. Every stage costs at least one round trip, and a high-latency market pays each one again.
+
+| # | Stage | Where |
+|---|---|---|
+| 1 | **HTML:** an empty `#app`. The frame is blank. | [`index.html`](index.html) |
+| 2 | **Bootstrap:** entry JS and CSS, error monitoring first, the runtime context from the URL (market from the host, locale, journey and theme from the query), then the **skeleton** is painted. | [`src/main.ts`](src/main.ts), [`src/startup/runtime-context.ts`](src/startup/runtime-context.ts) |
+| 3 | **Settings handshake** with the host over `postMessage`. Sequential: nothing after it starts until the host replies (10 s timeout). | [`handshakeStep`](src/startup/chain.ts) |
+| 4 | **One parallel group** (`Promise.all`): player, eligibility for the journey, translations. Flags are static, but still an explicit step. | [`liveDataStep`](src/startup/chain.ts) |
+| 5 | **Init the stores**, then **payments resolution** (flags × eligibility), then the checkout renders **hidden** under the skeleton. | [`initStoresStep`](src/startup/chain.ts), [`src/payments/resolve.ts`](src/payments/resolve.ts), [`src/App.vue`](src/App.vue) |
+| 6 | **Each enabled method is its own async chunk** (`defineAsyncComponent`), requested only now: one more round trip. | [`src/methods/lazy.ts`](src/methods/lazy.ts) |
+| 7 | **Ready** when the default method mounts: the skeleton goes, and the form is visible and usable in the same frame. | [`src/App.vue`](src/App.vue) |
+
+Each stage leaves a `performance.mark('acme:…')`, so the DevTools Performance panel shows the chain directly.
+
+**What to look for** (directional, never tuned):
+
+- **TTFB is low:** the HTML is a static file from the CDN.
+- **FCP is the skeleton.**
+- **LCP ≈ Ready:** the form appears already usable, because it's revealed at Ready.
+- **Method chunks are requested only after the live calls.** The browser test asserts this order.
+- **Under the high-latency profile, every serial stage gets worse.** Latency isn't the root cause; it's a tax on the serialisation.
+
+### Store phases, typed honestly
+
+State is split into the three phases the prerender handoff needs later:
+
+- **foundations:** runtime context and translations;
+- **configuration:** host settings and start time;
+- **session:** player and eligibility.
+
+Each phase is `null` until the lifecycle really produces it, and carries a `source` of `stand-in` or `live`. The UI is presentational ([`src/components/checkout`](src/components/checkout)) and handles "no session yet" on purpose:
+
+- a neutral player placeholder;
+- "checking your saved bank account", never "no saved bank account".
+
+The SPA itself never shows these states, but the prerendered page does.
+
+### A client-only SDK on purpose
+
+[`src/sdk/card-sdk.ts`](src/sdk/card-sdk.ts) is a pretend card SDK that touches `window` as soon as it's imported, like many real ones. That's harmless in an SPA, and it breaks a build-time render. The SSG wrapper swaps it for a stub.
+
+## Run it
+
+```bash
+npm install
+npm run dev            # http://localhost:5173/vue-spa/?locale=pl-PL&page=deposit (mock API included)
+npm run build          # dist/index-v1.2.0.html + dist/index.html (alias) + dist/build-report.json
+npm run preview        # serves dist/ and the mock API on :4173
+npm test               # unit tests (Vitest)
+npx playwright install chromium   # once
+npm run test:browser   # Vitest Browser Mode against the built dist/
+```
+
+Open `http://pl.localhost:4173/vue-spa/index-v1.2.0.html?locale=pl-PL&page=deposit`. The market comes from the host: try `br.`, `ro.` or `gr.localhost` with a matching locale. URL settings: `&method=card`, `&channel=ios`, `&theme=dark`. `PREVIEW_LATENCY_MS=100 npm run preview` adds latency to the API.
+
+Inside the monorepo: `npm run build -w projects/vue-spa`, `npm test -w projects/vue-spa`. `npm start` at the root runs it with the other variants behind the edge server, and in the showcase. Copied anywhere else, it still installs, builds and tests on its own (`scripts/check-standalone.mjs` proves it).
+
+## Tests
+
+- **Unit** ([`test/unit`](test/unit)):
+  - the page model (normalise → split → validate → canonical);
+  - the handshake rules: the URL wins, and a missing channel fails loudly;
+  - payments resolution;
+  - the stores and the checkout model, including the default-state rules;
+  - the metrics side-effect guard;
+  - fixture consistency.
+- **Browser mode** ([`test/browser`](test/browser)): the test page plays the host. It embeds the **built** checkout in an iframe, answers the handshake, and checks that:
+  - Ready fires exactly once;
+  - the metrics message arrives;
+  - the order of requests is hello → settings → API calls → method chunk;
+  - a slow host delays Ready by its reply delay.
+
+<!-- links:browser-tests-reading -->
+Related reading on testing customer journeys from the outside in:
+
+- [Outside-in testing: building confidence for continuous deployment](https://eduardoac.dev/blog/outside-in-testing-strategy-building-confidence-for-continuous-deployment?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [Testing payment flows with outside-in testing (part 2)](https://eduardoac.dev/blog/testing-payment-flows-with-outside-in-testing-part-2?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [Outside-in testing for customer journeys and system boundaries](https://eduardoac.dev/speaker/outside-in-testing-strategy-for-customer-journeys-and-system-boundaries?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+<!-- /links:browser-tests-reading -->
+
+## Styling: Park UI for Vue
+
+The UI uses Park UI's theme and recipes on **Ark UI Vue** components, the same theme and recipes as the React variants.
+
+- Park UI's CLI and registry serve React and Solid components only, so the theme and recipes were added with the Park UI CLI. Each `@ark-ui/react/anatomy` import in the recipes was rewritten to `@ark-ui/vue/anatomy`, the same transform the upstream registry applies for Solid.
+- The Vue wrappers in [`src/components/ui`](src/components/ui) apply each recipe to its Ark UI part with Panda's own Vue runtime (`styled`, `createStyleContext`).
+- There is no custom CSS.
+
+Version notes, pinned exactly in `package.json`:
+
+- **Panda CSS 1.12.3**, not 2.x. Panda 2 removes `createStyleContext`, which every Park UI component uses, and stops injecting presets. Upstream Park UI is built on Panda 1.8.1, and 1.12.3 is the newest 1.x.
+- **TypeScript 6.0.3**, not 7.x. TypeScript 7 is the native compiler, and it no longer exposes the compiler API that `vue-tsc` relies on.
+- **Ark UI 5.40.3.** It works with the Park UI recipes; upstream pins 5.30.0.
+- **Typing workaround:** Panda's generated Vue types reject valid props under vue-tsc. Each wrapper is cast to a loose component type in [`park.ts`](src/components/ui/park.ts), and the runtime is unchanged.
+- **Controlled radio group:** Panda's Vue `styled()` keeps `modelValue` for native inputs only. So the method picker uses Ark's `useRadioGroup` with `RootProvider`.
+- **`staticCss: { recipes: '*' }`:** Panda's extractor can't see variants applied through `RootProvider`, so every recipe variant is emitted. That's about 18 KB more CSS, the same in every variant.
+- **The Park UI CLI was pointed at the upstream registry files.** park-ui.com was unreachable during the build, so the CLI 1.0.1 read the registry JSON committed in the MIT-licensed upstream repo (`cschroeter/park-ui`, `website/public/registry`).
+- **The `canvas` token and the `l1`–`l3` radii** were added to `panda.config.ts` by hand. They have the same values as the upstream preset.
+
+## How it compares
+
+| | This SPA | [`vue-ssg`](../vue-ssg) | [`vue-ssr`](../vue-ssr) |
+|---|---|---|---|
+| First HTML | Empty `#app` | The form, prerendered per market × locale × journey | The form, rendered per request |
+| LCP | ≈ Ready | Much earlier | Early |
+| Ready | After the whole chain | ≈ SPA (the same live calls gate it) | After hydration + handshake |
+| Infrastructure | A CDN | The same CDN, more files | A server on every request |
+
+The React equivalent is [`react-spa`](../react-spa). [`showcase`](../showcase) runs all six side by side, and [`edge`](../edge) explains the URL resolution.
+
+<!-- links:further-reading -->
+## Further reading
+
+- [Read the full write-up on eduardoac.dev](https://eduardoac.dev/projects?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [Optimising a payment frontend's critical path](https://eduardoac.dev/speaker/optimising-payment-frontend-critical-path-from-16s-to-under-3s?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [Wrapping your SPA with SSG (talk page)](https://eduardoac.dev/speaker?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+<!-- /links:further-reading -->
+
+<!-- links:author -->
+## About the author
+
+Created by [Eduardo Aparicio Cardenes](https://eduardoac.dev/?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs). More talks, articles and the full write-up at [eduardoac.dev](https://eduardoac.dev/?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs).
+<!-- /links:author -->

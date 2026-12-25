@@ -1,0 +1,18 @@
+{
+  "market": "gr",
+  "journey": "deposit",
+  "methods": [
+    {
+      "id": "card",
+      "enabled": true,
+      "min": 10,
+      "max": 2000
+    },
+    {
+      "id": "bank-transfer",
+      "enabled": true,
+      "min": 20,
+      "max": 10000
+    }
+  ]
+}
