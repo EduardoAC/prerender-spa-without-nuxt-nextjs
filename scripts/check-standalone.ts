@@ -13,11 +13,12 @@
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, dirname, join } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const projectsDir = join(root, 'projects')
+// Build output and installs at the top of a project. Only the top level: test/dist/ holds tests.
 const SKIP = new Set(['node_modules', 'dist', 'styled-system', '.nuxt', '.output', '.next', 'cdk.out', 'test-results', 'playwright-report', 'results'])
 
 /** The root pnpm-workspace.yaml minus its `packages` list: the settings every standalone copy keeps. */
@@ -65,7 +66,8 @@ for (const name of projects) {
   const scripts: Record<string, string> = JSON.parse(readFileSync(join(projectsDir, name, 'package.json'), 'utf8')).scripts ?? {}
   const temp = mkdtempSync(join(tmpdir(), `standalone-${name}-`))
   const target = join(temp, name)
-  cpSync(join(projectsDir, name), target, { recursive: true, filter: (path) => !SKIP.has(basename(path)) })
+  const source = join(projectsDir, name)
+  cpSync(source, target, { recursive: true, filter: (path) => !SKIP.has(relative(source, path).split(sep)[0] ?? '') })
   writeFileSync(join(target, 'pnpm-workspace.yaml'), settings)
   // No lockfile travels with the copy, so the install resolves (CI would otherwise freeze it).
   const steps: string[][] = [['install', '--no-frozen-lockfile'], ...['build', 'test'].filter((s) => scripts[s]).map((s) => ['run', s])]
