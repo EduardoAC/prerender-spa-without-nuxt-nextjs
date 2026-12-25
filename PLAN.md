@@ -164,8 +164,12 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - `test:browser`: `pnpm -r --workspace-concurrency=1 --if-present run test:browser`
   - `start`: `node scripts/start-all.ts`. It builds the static variants, starts the edge server (8080), the Nuxt server (3001) and the Next server (3002), and serves the showcase at `/`.
   - `measure`: `pnpm --filter @prerender-pay/showcase run measure`
-  - `check`: `node scripts/check-sync.ts && node scripts/check-standalone.ts && node scripts/check-links.ts && node scripts/check-leaks.ts`
-  - `verify`: `pnpm run build && pnpm run test && pnpm run check`
+  - `parity`: `pnpm --filter @prerender-pay/showcase run parity`. The same text, `<html lang>` and translations requests in all six variants, on every page.
+  - `links`: `node scripts/readme-links.ts`. Rewrites every README's link blocks from `links.json` (`--check` only reports stale ones).
+  - `setup:domains`: `pnpm --filter @prerender-pay/edge run setup:domains`. Checks the optional HTTPS setup for the production host names and prints what's missing (`--certs` makes the certificate with mkcert).
+  - `typecheck`: `tsc -p tsconfig.json`, for the root scripts.
+  - `check`: `node scripts/check-sync.ts && node scripts/check-i18n.ts && node scripts/check-standalone.ts && node scripts/check-links.ts && node scripts/check-leaks.ts`
+  - `verify`: `pnpm run typecheck && pnpm run build && pnpm run test && pnpm run check`
 - `scripts/start-all.ts` must tolerate projects that don't exist yet, so every commit stays runnable.
 - `scripts/check-standalone.ts` runs each project outside the repo, as described in `CLAUDE.md` Rule 1.
 - `scripts/check-leaks.ts` scans tracked files for the names in `.context/talk-baseline.md`. It reads that list from `.context/leak-terms.txt`, a local-only file that already exists, with one case-insensitive regex per line. It ignores matches only inside the exact URL of `articles.continuousDeployment` from `links.json`. When the file is missing (for example in CI or a fresh clone), it falls back to generic patterns and **never prints the terms**.
