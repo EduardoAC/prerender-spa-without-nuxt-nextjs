@@ -1,0 +1,30 @@
+{
+  "brand": "Acme Pay",
+  "market": { "br": "Brasil", "pl": "Polônia", "ro": "Romênia", "gr": "Grécia" },
+  "journey": { "deposit": "Depósito", "withdrawal": "Saque" },
+  "title": { "deposit": "Adicione fundos à sua conta", "withdrawal": "Saque da sua conta" },
+  "player": { "balance": "Saldo disponível", "placeholder": "Carregando sua conta" },
+  "methods": {
+    "label": "Forma de pagamento",
+    "instant-transfer": "Transferência instantânea",
+    "card": "Cartão de débito ou crédito",
+    "e-wallet": "Carteira digital",
+    "bank-transfer": "Transferência bancária"
+  },
+  "hints": {
+    "instant-transfer": "Normalmente chega em segundos",
+    "card": "Pague com um cartão salvo ou novo",
+    "e-wallet": "Confirme no app da sua carteira",
+    "bank-transfer": "Leva de 1 a 3 dias úteis"
+  },
+  "amount": { "label": "Valor", "helper": "Entre {min} e {max}" },
+  "submit": { "deposit": "Depositar agora", "withdrawal": "Sacar agora" },
+  "card": { "secure": "Os dados do cartão são coletados pelo campo seguro do provedor." },
+  "bankAccount": {
+    "title": "Conta bancária salva",
+    "checking": "Verificando sua conta bancária salva",
+    "empty": "Nenhuma conta bancária salva",
+    "emptyHint": "Adicione uma conta bancária para sacar."
+  },
+  "status": { "sent": "Solicitação enviada" }
+}

@@ -1,0 +1,30 @@
+{
+  "brand": "Acme Pay",
+  "market": { "br": "Brazil", "pl": "Poland", "ro": "Romania", "gr": "Greece" },
+  "journey": { "deposit": "Deposit", "withdrawal": "Withdrawal" },
+  "title": { "deposit": "Add funds to your account", "withdrawal": "Withdraw from your account" },
+  "player": { "balance": "Available balance", "placeholder": "Loading your account" },
+  "methods": {
+    "label": "Payment method",
+    "instant-transfer": "Instant transfer",
+    "card": "Debit or credit card",
+    "e-wallet": "E-wallet",
+    "bank-transfer": "Bank transfer"
+  },
+  "hints": {
+    "instant-transfer": "Usually arrives in seconds",
+    "card": "Pay with a saved or new card",
+    "e-wallet": "Confirm in your wallet app",
+    "bank-transfer": "Takes 1 to 3 business days"
+  },
+  "amount": { "label": "Amount", "helper": "Between {min} and {max}" },
+  "submit": { "deposit": "Deposit now", "withdrawal": "Withdraw now" },
+  "card": { "secure": "Card details are collected by the card provider's secure field." },
+  "bankAccount": {
+    "title": "Saved bank account",
+    "checking": "Checking your saved bank account",
+    "empty": "No saved bank account",
+    "emptyHint": "Add a bank account to withdraw."
+  },
+  "status": { "sent": "Request sent" }
+}

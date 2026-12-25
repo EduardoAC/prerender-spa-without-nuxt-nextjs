@@ -27,3 +27,5 @@ next-env.d.ts
 .env.*
 .vite-ssg-temp/
 .prerender-temp/
+.next/
+next-env.d.ts
