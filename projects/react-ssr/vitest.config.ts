@@ -26,7 +26,14 @@ export default defineConfig({
   define: { __ACME_VARIANT__: '"react-ssr"', __ACME_ENTRY__: '"ssr"', __APP_VERSION__: '"1.2.0"' },
   test: {
     projects: [
-      { extends: true, test: { name: 'unit', include: ['test/unit/**/*.test.ts'], environment: 'node' } },
+      {
+        extends: true,
+        // Unit tests run the server modules in plain Node, outside React's server
+        // environment, so server-only resolves to its no-op file, as Next.js
+        // resolves it on the server.
+        resolve: { alias: { 'server-only': fileURLToPath(new URL('./node_modules/server-only/empty.js', import.meta.url)) } },
+        test: { name: 'unit', include: ['test/unit/**/*.test.ts'], environment: 'node' },
+      },
       // The built app (.next/): run `pnpm run build` first.
       { extends: true, test: { name: 'server', include: ['test/server/**/*.test.ts'], environment: 'node', testTimeout: 20_000, hookTimeout: 30_000 } },
       {

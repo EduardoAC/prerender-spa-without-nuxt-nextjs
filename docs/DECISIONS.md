@@ -19,6 +19,7 @@ Every project pins exact versions. Each pin is the newest release that's at leas
 | `react` 19.3.1, `next` 16.4.6 | ≥ 30 days old | Next.js builds with Turbopack. |
 | `vue-i18n` | 11.4.23 | The newest release at least 30 days old. 11.6.0 was on npm but too new for the gate. |
 | `@intlify/unplugin-vue-i18n` | 11.2.8 | The newest release at least 30 days old; 11.2.10 was too new. It names the devtools flag `__VUE_I18N_PROD_DEVTOOLS__`, which vue-i18n 11 doesn't read, so the projects define `__INTLIFY_PROD_DEVTOOLS__` themselves. |
+| `server-only` | 0.0.1 | The only release (2022). Next.js resolves it to a no-op on the server and fails the build when a Client Component imports it. |
 | `@nuxtjs/i18n` | 10.6.0 | The newest release at least 30 days old; 10.8.0 was too new. |
 | `i18next` 27.2.9, `react-i18next` 18.0.3 | ≥ 30 days old | i18next 27.2.17 and react-i18next 18.0.5 were on npm but too new for the gate. |
 | `vite` 8.3.8, `vitest` 5.1.2, `playwright` 1.65.1 | ≥ 30 days old | Browser Mode (`@vitest/browser-playwright`) runs against each built output. |
@@ -96,6 +97,7 @@ Every project pins exact versions. Each pin is the newest release that's at leas
 | Nuxt: the module's default message delivery | `dropMessageCompiler` breaks it, because that route serves source strings that the browser compiles (the hydration mismatch it caused is how this was found). `experimental.preload` doesn't remove the request in 10.6. |
 | Next.js: translations imported on the server, then passed to the client checkout in its props | The App Router pattern for translations: the server component loads the locale's file in the same `Promise.all` as the API calls, and only that locale reaches the browser, in the RSC payload. The checkout makes its i18next instance from its props: once per request on the server, and from the same messages in the browser, so hydration matches with no translations request. No routing library, because the locale isn't in the path. |
 | Typed translation keys: the reference locale's file is the schema | vue-i18n (`DefineLocaleMessage`, declared by hand in Nuxt too, because the module generates it only under `nuxt dev`) and i18next (`CustomTypeOptions`), as their docs recommend. i18next then rejects unknown keys at compile time. vue-i18n's `t()` accepts any string, so a unit test in the Vue SPA checks every key the components use. |
+| Next.js: `import 'server-only'` in the translations loader | The Next.js docs recommend it for a dictionary loader. It found a client import of the loader that had put every locale into the client build. |
 | `scripts/check-i18n.ts` rejects `@`, `\|` and stray braces | vue-i18n reads `@` as a linked message and `\|` as plural forms, while i18next doesn't. Either would make the same file render differently in Vue and React. It also checks keys, empty values and placeholders across locales. |
 | Text only | Money stays on `Intl.NumberFormat` in every variant, unchanged. |
 | vue-i18n build flags: no legacy API, no `<i18n-t>` component, no production devtools, and no message compiler in the SPA and SSG | Smaller bundles. Nuxt keeps the compiler, for the reason above. |

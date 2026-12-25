@@ -1,6 +1,7 @@
 import type { BankAccountState, CheckoutModel, MarketId } from '@/components/checkout/types'
 import { createMoneyFormatter } from '@/services/money'
-import { type CheckoutData, MARKETS } from './load'
+import type { CheckoutData } from './load'
+import { MARKETS } from './markets'
 
 /** The same view model the SPA builds from its stores, here from the server's data. Text comes from i18next (CheckoutClient). */
 export function buildCheckoutModel(data: CheckoutData, selected: string): CheckoutModel {

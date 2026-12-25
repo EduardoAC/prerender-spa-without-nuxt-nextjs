@@ -4,6 +4,10 @@
 // imports them: no network, the same text as the build. The page passes the
 // messages to the client checkout in its props, so the browser gets them in
 // the RSC payload with the HTML and never requests them.
+//
+// Server only: Next.js fails the build if a Client Component imports this
+// module, so the translation files can't end up in the client bundle by mistake.
+import 'server-only'
 import markets from '@/contract/markets.json'
 import type { Messages } from '@/services/i18n'
 

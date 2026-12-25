@@ -4,7 +4,7 @@ import { headers } from 'next/headers'
 import type { ReactNode } from 'react'
 import { parseUrlSettings } from '@/contract/handshake'
 import { resolvePageModelOrDefault } from '@/contract/page-model'
-import { MARKETS } from '@/checkout/load'
+import { MARKETS } from '@/checkout/markets'
 
 export const metadata: Metadata = {
   title: 'Acme Pay checkout',

@@ -4,15 +4,14 @@
 // client checkout in its props (the RSC payload), so the browser makes no API
 // calls and no translations request.
 import { parseUrlSettings, type UrlSettings } from '@/contract/handshake'
-import markets from '@/contract/markets.json'
-import { type MarketsConfig, type PageModel, resolvePageModel, resolvePageModelOrDefault } from '@/contract/page-model'
+import { type PageModel, resolvePageModel, resolvePageModelOrDefault } from '@/contract/page-model'
 import { type ResolvedMethod, resolvePayments } from '@/payments/resolve'
 import type { Eligibility, Player } from '@/services/api'
 import { STATIC_FLAGS } from '@/services/flags'
 import type { Messages } from '@/services/i18n'
+import { MARKETS } from './markets'
 import { loadTranslations } from './translations'
 
-export const MARKETS = markets as MarketsConfig
 
 export interface CheckoutData {
   page: PageModel
