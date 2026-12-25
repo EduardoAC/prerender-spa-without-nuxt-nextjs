@@ -101,7 +101,7 @@ describe('deployments', () => {
   test('invalidation is scoped to the stable aliases: never /*', () => {
     expect(invalidationPaths('vue-spa', markets)).toEqual(['/vue-spa/index.html', '/vue-spa/build-report.json'])
     const ssg = invalidationPaths('react-ssg', markets)
-    expect(ssg).toHaveLength(2 + 10)
+    expect(ssg).toHaveLength(2 + 26)
     expect(ssg).toContain('/react-ssg/ssg/gr/en-GR/withdrawal/index.html')
     expect(ssg.some((path) => path.includes('*'))).toBe(false)
   })

@@ -45,9 +45,9 @@ describe('page model: normalise → split → validate → canonical', () => {
     expect(resolvePageModelOrDefault({ host: 'gr.localhost', pathname: '/', search: '' }, config)).toEqual({ market: 'gr', locale: 'el-GR', journey: 'deposit', version: null })
   })
 
-  test('routes are the dimensions: 10 pages, and paths round-trip', () => {
+  test('routes are the dimensions: 26 pages, and paths round-trip', () => {
     const pages = allPageModels(config)
-    expect(pages).toHaveLength(10)
+    expect(pages).toHaveLength(26)
     for (const page of pages) {
       expect(pageModelFromCanonicalPath(`/ssg/${page.market}/${page.locale}/${page.journey}/`, config)).toEqual({ ...page, version: null })
     }

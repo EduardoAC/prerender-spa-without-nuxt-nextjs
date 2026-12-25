@@ -37,11 +37,11 @@ TTFB is 151 ms for every variant under this network. SSR server time is 3 to 5 m
    - Next.js splits this page's client JS to about half the React SPA's (177 KB against 343 KB), so under a 4× CPU slowdown its Ready comes about 1.3 s earlier.
    - Nuxt ships more than the Vue SPA, and its Ready matches the SPA's.
 5. **On a fast CPU with high latency, the pattern holds.** In the showcase, with the edge's high-latency profile and no CPU throttling, the SPAs show the form at 248 ms and the wrappers at about 130 ms, with Ready about 235 ms for both. When the host's settings reply is slow (1000 ms), the Vue SPA paints at about 1460 ms and the wrapper at about 230 ms, while Ready stays close: 1442 ms against 1337 ms.
-6. **Every combination works.** The showcase measured all 180 frames (3 network profiles × 10 pages × 6 variants) with no console errors.
+6. **Every combination works.** The showcase measured all 180 frames (3 network profiles × 10 pages × 6 variants, before en-GB and es-ES were added) with no console errors.
 
 ## What the i18n libraries cost
 
-The checkout first used a small hand-rolled translator: a dot-path lookup with `{name}` replacement. Every variant now uses a standard library instead: vue-i18n 11.4.23 in the Vue variants, and i18next 27.2.9 with react-i18next 18.0.3 in the React ones. The messages and the text are the same. `pnpm run parity` checks that all six variants show identical text on all 10 pages.
+The checkout first used a small hand-rolled translator: a dot-path lookup with `{name}` replacement. Every variant now uses a standard library instead: vue-i18n 11.4.23 in the Vue variants, and i18next 27.2.9 with react-i18next 18.0.3 in the React ones. The messages and the text are the same. `pnpm run parity` checks that all six variants show identical text on all 26 pages.
 
 Both runs use the same settings: 5 cold runs × 4 pages (one deposit page per market) per variant, so 20 loads each, with no failures, 4× CPU slowdown and slow 4G. Before: [`2026-12-25T1253.md`](../projects/showcase/results/2026-12-25T1253.md). After: [`2026-12-25T1313.md`](../projects/showcase/results/2026-12-25T1313.md). Medians:
 
@@ -118,7 +118,7 @@ The trade-offs behind these choices are in the [root README](../README.md#the-op
 pnpm install
 pnpm start                      # the demo on http://localhost:8080
 pnpm run measure                # in another terminal: writes projects/showcase/results/{date}.json and .md
-pnpm run parity                 # the same text in all six variants, on all 10 pages
+pnpm run parity                 # the same text in all six variants, on all 26 pages
 ```
 
 Your numbers will differ by machine; the shape shouldn't. If it does, that's a finding worth reporting.

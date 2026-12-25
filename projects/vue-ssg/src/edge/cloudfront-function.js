@@ -32,7 +32,7 @@
 // scripts/check-sync.ts).
 
 // BEGIN ALLOW-LIST (generated from markets.json by scripts/generate-edge-allowlist.ts)
-var MARKET_LOCALES = { br: ['pt-BR'], pl: ['pl-PL'], ro: ['ro-RO'], gr: ['el-GR', 'en-GR'] };
+var MARKET_LOCALES = { br: ['pt-BR', 'en-GB', 'es-ES'], pl: ['pl-PL', 'en-GB', 'es-ES'], ro: ['ro-RO', 'en-GB', 'es-ES'], gr: ['el-GR', 'en-GR', 'en-GB', 'es-ES'] };
 var TLD_TO_MARKET = { pl: 'pl', ro: 'ro', gr: 'gr', 'com.br': 'br' };
 var PRODUCTION_HOST = /^cashier\.[a-z0-9-]+\.(pl|ro|gr|com\.br)$/;
 var LOCAL_HOST = /^(br|pl|ro|gr)\.localhost$/;

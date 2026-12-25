@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Text parity across the six variants, through the real edge. Every variant
-// × page (all 10 market × locale × journey pages) loads top-level in
+// × page (all 26 market × locale × journey pages) loads top-level in
 // Playwright Chromium. After Ready and the metrics message, it reads the
 // checkout's text, `<html lang>` and the translations requests. It fails unless:
 //

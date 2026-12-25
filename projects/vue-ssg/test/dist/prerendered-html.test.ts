@@ -107,7 +107,7 @@ describe('the rest of dist/', () => {
 
   test('the build report counts pages and reports both entries\' JS', () => {
     const report = readJson('dist/build-report.json')
-    expect(report).toMatchObject({ variant: 'vue-ssg', version, strategy: 'ssg', pages: 10 })
+    expect(report).toMatchObject({ variant: 'vue-ssg', version, strategy: 'ssg', pages: 26 })
     expect(report.buildMs).toBeGreaterThan(0)
     expect(report.jsBytes.spa).toBeGreaterThan(0)
     expect(report.jsBytes.ssg).toBeGreaterThan(0)

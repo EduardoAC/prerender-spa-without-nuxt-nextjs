@@ -18,12 +18,12 @@ The canonical copy of everything the projects share. Each project keeps its **ow
 
 | Market | Locales | Currency | Deposit methods (default first) | Withdrawal methods |
 |---|---|---|---|---|
-| `br` | `pt-BR` | BRL | instant-transfer, card | instant-transfer |
-| `pl` | `pl-PL` | PLN | instant-transfer, card, e-wallet | bank-transfer |
-| `ro` | `ro-RO` | RON | card, e-wallet | bank-transfer |
-| `gr` | `el-GR`, `en-GR` | EUR | card, bank-transfer | bank-transfer |
+| `br` | `pt-BR`, `en-GB`, `es-ES` | BRL | instant-transfer, card | instant-transfer |
+| `pl` | `pl-PL`, `en-GB`, `es-ES` | PLN | instant-transfer, card, e-wallet | bank-transfer |
+| `ro` | `ro-RO`, `en-GB`, `es-ES` | RON | card, e-wallet | bank-transfer |
+| `gr` | `el-GR`, `en-GR`, `en-GB`, `es-ES` | EUR | card, bank-transfer | bank-transfer |
 
-5 market × locale pairs × 2 journeys = **10 prerendered pages** per SSG project. Everything here is fictional: the brand is **Acme Pay**, and payment methods are generic.
+13 market × locale pairs × 2 journeys = **26 prerendered pages** per SSG project. English (`en-GB`) and Spanish (`es-ES`) are offered in every market, after its own language. Everything here is fictional: the brand is **Acme Pay**, and payment methods are generic.
 
 ## Translation files
 

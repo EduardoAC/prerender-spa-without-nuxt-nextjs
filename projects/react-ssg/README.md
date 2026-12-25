@@ -39,7 +39,7 @@ React SPAs have no `"use client"` boundary outside Next.js, so the wrapper adds 
    `assertCompleteSettings` fails loudly if the channel is still missing after the handshake.
 4. **Side-effect guards.** Monitoring and metrics live in the client entry only, and `renderToString` runs no effects, so the card SDK isn't mounted and Ready isn't reported at build time.
 
-**Translations are baked in.** [`entry-server.tsx`](src/ssg/entry-server.tsx) makes a new i18next instance for each page from the SPA's own translation file for the locale (`src/spa/translations`, bundled into the server build, no network) and renders inside `<I18nextProvider>`. The SPA's components call `useTranslation()` exactly as they do in the SPA, so all 10 pages carry translated text and the right `<html lang>` before any JS runs. Pages rendered one after another in the same loop never share an instance, and a unit test alternates locales to prove it.
+**Translations are baked in.** [`entry-server.tsx`](src/ssg/entry-server.tsx) makes a new i18next instance for each page from the SPA's own translation file for the locale (`src/spa/translations`, bundled into the server build, no network) and renders inside `<I18nextProvider>`. The SPA's components call `useTranslation()` exactly as they do in the SPA, so all 26 pages carry translated text and the right `<html lang>` before any JS runs. Pages rendered one after another in the same loop never share an instance, and a unit test alternates locales to prove it.
 
 **Default states, designed on purpose.** Withdrawal pages render "checking your saved bank account" (`data-state="unknown"`), never "no saved bank account". A test checks every prerendered page for this.
 
@@ -134,7 +134,7 @@ Related reading on testing customer journeys from the outside in:
 | First HTML | Empty `#root` | The form, per market × locale × journey | The form, per request |
 | LCP | ≈ Ready | At the first response | At the first response |
 | Ready | After the whole chain | ≈ SPA: the same live calls gate it | After hydration + handshake |
-| Infrastructure | A CDN | The same CDN, 10 more pages | A server on every request |
+| Infrastructure | A CDN | The same CDN, 26 more pages | A server on every request |
 | Source changes to the SPA | — | None (`src/spa` is byte-identical) | A migration to Next.js |
 
 The Vue equivalent is [`vue-ssg`](../vue-ssg) (vite-ssg). [`showcase`](../showcase) runs all six variants side by side.

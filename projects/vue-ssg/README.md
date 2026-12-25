@@ -9,7 +9,7 @@ This project prerenders an existing Vue 3 + Vite + Pinia SPA into one static HTM
 ```
 build time (Node)                          the browser
 ─────────────────                          ───────────
-markets.json → 10 routes                   edge: host + ?locale&page → /vue-ssg/ssg/pl/pl-PL/deposit/index-v1.2.0.html
+markets.json → 26 routes                   edge: host + ?locale&page → /vue-ssg/ssg/pl/pl-PL/deposit/index-v1.2.0.html
 stand-ins fill the stores                  HTML arrives WITH the form            ← LCP
 render each route → HTML + Pinia state     monitoring → restore Pinia → client upgrade
                                            (handshake, live calls, URL settings)
@@ -44,7 +44,7 @@ Plain Vue has no `<ClientOnly>` for modules, and no `"use client"`. The wrapper 
    These stay `undefined` until the handshake, and `assertCompleteSettings` fails loudly if they're still missing after it.
 4. **Side-effect guards.** Monitoring and metrics only start under `!import.meta.env.SSR`, so a prerender never counts as a visit.
 
-**Translations are baked in.** Each page gets a new vue-i18n instance before it renders ([`src/ssg/main.ts`](src/ssg/main.ts)). It's built from the SPA's own translation file for the locale (`src/spa/translations`), precompiled and bundled into the prerender build, so there's no network call. The SPA's components call `useI18n()` exactly as they do in the SPA, so all 10 pages carry translated text and the right `<html lang>` before any JS runs.
+**Translations are baked in.** Each page gets a new vue-i18n instance before it renders ([`src/ssg/main.ts`](src/ssg/main.ts)). It's built from the SPA's own translation file for the locale (`src/spa/translations`), precompiled and bundled into the prerender build, so there's no network call. The SPA's components call `useI18n()` exactly as they do in the SPA, so all 26 pages carry translated text and the right `<html lang>` before any JS runs.
 
 **Default states, designed on purpose.** With no session at build time, a withdrawal page would render "no saved bank account" to every customer. Instead, the bank account section renders a neutral "checking your saved bank account" state (`data-state="unknown"`). A test checks every prerendered page for the empty-state copy.
 
@@ -156,7 +156,7 @@ vite-ssg 28.3.0, vue-router 5.5.1 (a vite-ssg peer dependency), vue-i18n 11.4.23
 | First HTML | Empty `#app` | The form, per market × locale × journey | The form, per request |
 | LCP | ≈ Ready | At the first response | At the first response |
 | Ready | After the whole chain | ≈ SPA: the same live calls gate it | After hydration + handshake |
-| Infrastructure | A CDN | The same CDN, 10 more pages | A server on every request |
+| Infrastructure | A CDN | The same CDN, 26 more pages | A server on every request |
 | Source changes to the SPA | — | None (`src/spa` is byte-identical) | A migration to Nuxt |
 
 The React equivalent is [`react-ssg`](../react-ssg). [`edge`](../edge) explains the CloudFront Function rewrite. [`showcase`](../showcase) runs all six variants side by side.

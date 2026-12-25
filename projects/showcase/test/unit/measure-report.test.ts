@@ -20,7 +20,7 @@ describe('measurement options', () => {
 describe('pages', () => {
   test('one deposit page per market, every page, or an explicit list', () => {
     expect(pageList('markets', markets)).toHaveLength(4)
-    expect(pageList('all', markets)).toHaveLength(10)
+    expect(pageList('all', markets)).toHaveLength(26)
     expect(pageList('gr/en-GR/withdrawal', markets)).toEqual([{ market: 'gr', locale: 'en-GR', journey: 'withdrawal' }])
     expect(() => pageList('pl/pt-BR/deposit', markets)).toThrow(/Not a page/)
   })

@@ -6,22 +6,22 @@
   "journeys": ["deposit", "withdrawal"],
   "markets": {
     "br": {
-      "locales": ["pt-BR"],
+      "locales": ["pt-BR", "en-GB", "es-ES"],
       "currency": "BRL",
       "methods": { "deposit": ["instant-transfer", "card"], "withdrawal": ["instant-transfer"] }
     },
     "pl": {
-      "locales": ["pl-PL"],
+      "locales": ["pl-PL", "en-GB", "es-ES"],
       "currency": "PLN",
       "methods": { "deposit": ["instant-transfer", "card", "e-wallet"], "withdrawal": ["bank-transfer"] }
     },
     "ro": {
-      "locales": ["ro-RO"],
+      "locales": ["ro-RO", "en-GB", "es-ES"],
       "currency": "RON",
       "methods": { "deposit": ["card", "e-wallet"], "withdrawal": ["bank-transfer"] }
     },
     "gr": {
-      "locales": ["el-GR", "en-GR"],
+      "locales": ["el-GR", "en-GR", "en-GB", "es-ES"],
       "currency": "EUR",
       "methods": { "deposit": ["card", "bank-transfer"], "withdrawal": ["bank-transfer"] }
     }

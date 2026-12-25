@@ -16,7 +16,7 @@ beforeEach(() => setActivePinia(createPinia()))
 describe('routes are the dimensions', () => {
   test('one route per market × locale × journey, each a valid page model', () => {
     const routes = prerenderRoutes()
-    expect(routes).toHaveLength(10)
+    expect(routes).toHaveLength(26)
     expect(routes).toContain('/pl/pl-PL/deposit/')
     for (const route of routes) expect(pageModelFromCanonicalPath(route, markets as MarketsConfig)).not.toBeNull()
   })

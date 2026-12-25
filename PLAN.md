@@ -12,13 +12,13 @@ These are canonical in `contract/`, and copied into each project that needs them
 
 | Market | Locales | Currency | Deposit methods (default first) | Withdrawal methods |
 |---|---|---|---|---|
-| `br` | `pt-BR` | BRL | instant-transfer, card | instant-transfer |
-| `pl` | `pl-PL` | PLN | instant-transfer, card, e-wallet | bank-transfer |
-| `ro` | `ro-RO` | RON | card, e-wallet | bank-transfer |
-| `gr` | `el-GR`, `en-GR` | EUR | card, bank-transfer | bank-transfer |
+| `br` | `pt-BR`, `en-GB`, `es-ES` | BRL | instant-transfer, card | instant-transfer |
+| `pl` | `pl-PL`, `en-GB`, `es-ES` | PLN | instant-transfer, card, e-wallet | bank-transfer |
+| `ro` | `ro-RO`, `en-GB`, `es-ES` | RON | card, e-wallet | bank-transfer |
+| `gr` | `el-GR`, `en-GR`, `en-GB`, `es-ES` | EUR | card, bank-transfer | bank-transfer |
 
 - Journeys are `deposit` and `withdrawal`.
-- That gives 5 market × locale pairs × 2 journeys = **10 prerendered pages per SSG project**.
+- That gives 13 market × locale pairs × 2 journeys = **26 prerendered pages per SSG project**. English (`en-GB`) and Spanish (`es-ES`) are offered in every market, after its own language.
 - `contract/fixtures/` also holds:
   - `player/{market}.json` (name, balance, currency, saved bank account or none)
   - `eligibility/{market}-{journey}.json`

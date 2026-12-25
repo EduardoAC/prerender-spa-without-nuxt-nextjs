@@ -9,7 +9,7 @@ import { applyStandIns, standInEligibility } from '../../src/ssg/stand-ins'
 
 describe('routes are the dimensions', () => {
   test('one page per market × locale × journey', () => {
-    expect(pages()).toHaveLength(10)
+    expect(pages()).toHaveLength(26)
     expect(pages()).toContainEqual({ market: 'pl', locale: 'pl-PL', journey: 'deposit' })
   })
 })

@@ -22,7 +22,7 @@ describe('checkout URLs, shaped like production', () => {
 
   test('six variants, and locales filtered to the market', () => {
     expect(VARIANTS.map((v) => v.id)).toEqual(['vue-spa', 'vue-ssg', 'vue-ssr', 'react-spa', 'react-ssg', 'react-ssr'])
-    expect(localesFor('gr')).toEqual(['el-GR', 'en-GR'])
+    expect(localesFor('gr')).toEqual(['el-GR', 'en-GR', 'en-GB', 'es-ES'])
   })
 })
 

@@ -72,7 +72,7 @@ The checkouts load top-level, with no host, so they use their default settings i
 
 ## Same text in every variant: `pnpm run parity`
 
-[`scripts/parity.ts`](scripts/parity.ts) loads every variant on all 10 pages through the edge, in Playwright Chromium, and waits for Ready. It fails unless:
+[`scripts/parity.ts`](scripts/parity.ts) loads every variant on all 26 pages through the edge, in Playwright Chromium, and waits for Ready. It fails unless:
 - all six show the same checkout text for each page;
 - `<html lang>` is the page's locale;
 - no raw translation key or unfilled `{placeholder}` appears;

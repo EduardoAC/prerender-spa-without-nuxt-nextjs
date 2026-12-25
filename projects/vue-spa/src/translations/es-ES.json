@@ -1,0 +1,30 @@
+{
+  "brand": "Acme Pay",
+  "market": { "br": "Brasil", "pl": "Polonia", "ro": "Rumanía", "gr": "Grecia" },
+  "journey": { "deposit": "Depósito", "withdrawal": "Retirada" },
+  "title": { "deposit": "Añade fondos a tu cuenta", "withdrawal": "Retira fondos de tu cuenta" },
+  "player": { "balance": "Saldo disponible", "placeholder": "Cargando tu cuenta" },
+  "methods": {
+    "label": "Método de pago",
+    "instant-transfer": "Transferencia instantánea",
+    "card": "Tarjeta de débito o crédito",
+    "e-wallet": "Monedero electrónico",
+    "bank-transfer": "Transferencia bancaria"
+  },
+  "hints": {
+    "instant-transfer": "Suele llegar en segundos",
+    "card": "Paga con una tarjeta guardada o nueva",
+    "e-wallet": "Confirma en la app de tu monedero",
+    "bank-transfer": "Tarda de 1 a 3 días hábiles"
+  },
+  "amount": { "label": "Importe", "helper": "Entre {min} y {max}" },
+  "submit": { "deposit": "Depositar ahora", "withdrawal": "Retirar ahora" },
+  "card": { "secure": "Los datos de la tarjeta los recoge el campo seguro del proveedor de tarjetas." },
+  "bankAccount": {
+    "title": "Cuenta bancaria guardada",
+    "checking": "Comprobando tu cuenta bancaria guardada",
+    "empty": "No hay ninguna cuenta bancaria guardada",
+    "emptyHint": "Añade una cuenta bancaria para retirar fondos."
+  },
+  "status": { "sent": "Solicitud enviada" }
+}
