@@ -67,6 +67,11 @@ const formatDate = (iso: string): string =>
 const blocks: Record<string, (project: string) => string> = {
   'author-line': () => `By ${link('author.site', 'readme', links.author.name)}`,
   cta: () => `**${link('project.page', 'readme', 'Read the full write-up on eduardoac.dev →')}**`,
+  // The GitHub Pages copy: a link once it's deployed (pending: false), a pointer to the section until then.
+  demo: () =>
+    getEntry('project.demo').pending
+      ? 'A static copy of the showcase and the four static variants can run on GitHub Pages: see [The static demo on GitHub Pages](#the-static-demo-on-github-pages).'
+      : `${link('project.demo', null, 'Try the static demo on GitHub Pages →')}: the showcase and the four static variants, over your own network. The SSR variants and the network controls run locally.`,
   'talk-callout': () =>
     [
       `> **Talk:** *${links.talk.title}*, ${links.talk.event}, ${formatDate(links.talk.date)}.`,

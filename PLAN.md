@@ -390,6 +390,16 @@ These are pre-answered so the build can run in one go. The maintainer can overri
    - the screenshots or recordings produced for the talk (`.context/talk-baseline.md`, "How the demo should map onto the deck");
    - what's left as stretch goals.
 
+### M12 — The static demo on GitHub Pages
+
+- `scripts/build-pages.ts` (`pnpm run pages:build`) builds the four static variants and the showcase for the site's path (`SITE_BASE`, read by each Vite config), and assembles `_site/`:
+  - the showcase at the root, built with `VITE_STATIC_SITE=pages`: the static variants only, no network, cache or start-up controls, no lab;
+  - each variant under its prefix, with its SPA entry copied to `/{prefix}/{journey}/index.html`, where the CloudFront Function would have served it;
+  - the mock API as JSON files, in the AWS layout, named by `<meta name="prerender-pay:api">` in every checkout page. The SPAs' API client reads it; without it, the routes stay dynamic.
+- `scripts/preview-pages.ts` (`pnpm run pages:preview`) serves `_site/` as Pages does: no rewrites, query ignored, 301 to a folder's trailing slash.
+- `.github/workflows/pages.yml` deploys it on every push to `main`. The SSR variants, the network profiles and the lab stay local.
+- Commit: `Add a static GitHub Pages demo of the showcase and the four static variants`.
+
 ## Stretch goals (only after M11)
 
 - Hydrate vs replace toggle in both SSG projects.

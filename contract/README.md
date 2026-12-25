@@ -54,7 +54,7 @@ The browser URL never changes, so every app derives its page model from the URL 
 
 ## Mock API
 
-Served by the edge server locally, uploaded as JSON files by the infra stack.
+Served by the edge server locally, uploaded as JSON files by the infra stack, and written as the same JSON files by the GitHub Pages build (`scripts/build-pages.ts`). A static host can't read a query string, so the pages it serves name the files' folder in `<meta name="prerender-pay:api">`, and the API client asks for `{folder}{market}/player.json` and `{folder}{market}/eligibility/{journey}.json` instead.
 
 - `GET /api/{market}/player`
 - `GET /api/{market}/eligibility?journey={journey}`

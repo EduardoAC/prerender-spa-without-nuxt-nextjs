@@ -110,7 +110,7 @@ pnpm run test:browser   # Vitest Browser Mode against the built dist/
 
 Open `http://pl.localhost:4173/react-ssg/v1.2.0/deposit?locale=pl-PL`, and add `&method=card&theme=dark` to see URL settings win. `PREVIEW_LATENCY_MS=300 pnpm run preview` makes the wait before Ready visible.
 
-Inside the monorepo, use `pnpm -C projects/react-ssg run build` and `pnpm -C projects/react-ssg test`. Copied out of the repo, it still installs, builds and tests on its own. Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
+Inside the monorepo, use `pnpm -C projects/react-ssg run build` and `pnpm -C projects/react-ssg test`. Copied out of the repo, it still installs, builds and tests on its own. Outside the repo, also copy the root `pnpm-workspace.yaml` with its `packages` list narrowed to the project itself (`- .`), so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 
 ## Tests
 

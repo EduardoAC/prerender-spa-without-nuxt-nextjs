@@ -20,6 +20,21 @@ export default defineConfig({
   exclude: [],
   jsxFramework: 'react',
   outdir: 'styled-system',
+  hooks: {
+    // Panda 1.12.3 bug: generating jsx/is-valid-prop.mjs without memoisation,
+    // it strips `memo(` but keeps its `/* @__PURE__ */`, which then sits in
+    // front of a bare arrow function. Rolldown warns (INVALID_ANNOTATION) on
+    // every build. The comment does nothing there, so drop it from the
+    // generated code instead of turning the check off for our own code too.
+    'codegen:prepare': ({ artifacts }) => {
+      for (const artifact of artifacts) {
+        for (const file of artifact.files) {
+          if (file.code) file.code = file.code.replace('= /* @__PURE__ */ ((prop) =>', '= ((prop) =>')
+        }
+      }
+      return artifacts
+    },
+  },
   // The showcase isn't measured, so it lists the recipes it uses, with every
   // variant: some are chosen at runtime (badge colours, button states).
   staticCss: {

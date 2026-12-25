@@ -45,6 +45,8 @@
     "compare": "pnpm --filter @prerender-pay/showcase run compare",
     "parity": "pnpm --filter @prerender-pay/showcase run parity",
     "links": "node scripts/readme-links.ts",
+    "pages:build": "node scripts/build-pages.ts",
+    "pages:preview": "node scripts/preview-pages.ts",
     "setup:domains": "pnpm --filter @prerender-pay/edge run setup:domains",
     "typecheck": "tsc -p tsconfig.json",
     "check": "node scripts/check-sync.ts && node scripts/check-i18n.ts && node scripts/check-standalone.ts && node scripts/check-links.ts && node scripts/check-leaks.ts",

@@ -134,7 +134,7 @@ Open `http://pl.localhost:4174/vue-ssg/v1.2.0/deposit?locale=pl-PL`.
 - Use `locale=pt-BR` on `pl.localhost` to get the SPA fallback.
 - `PREVIEW_LATENCY_MS=300 pnpm run preview` slows down the API, so the prerendered form visibly waits before it becomes usable.
 
-Inside the monorepo, run `pnpm -C projects/vue-ssg run build` or `pnpm -C projects/vue-ssg test`, and `pnpm start` at the root. Copied out of the repo, the project still installs, builds and tests on its own. Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
+Inside the monorepo, run `pnpm -C projects/vue-ssg run build` or `pnpm -C projects/vue-ssg test`, and `pnpm start` at the root. Copied out of the repo, the project still installs, builds and tests on its own. Outside the repo, also copy the root `pnpm-workspace.yaml` with its `packages` list narrowed to the project itself (`- .`), so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 
 ## Tests
 

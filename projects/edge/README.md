@@ -113,7 +113,7 @@ curl -H 'host: pl.localhost:8080' 'http://127.0.0.1:8080/vue-ssg/v1.2.0/deposit?
 curl 'http://127.0.0.1:8080/api/pl/eligibility?journey=deposit'
 ```
 
-Copied out of the repo, the project still works: the function, the fixtures and the config come with it. Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
+Copied out of the repo, the project still works: the function, the fixtures and the config come with it. Outside the repo, also copy the root `pnpm-workspace.yaml` with its `packages` list narrowed to the project itself (`- .`), so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 
 ## How it compares
 

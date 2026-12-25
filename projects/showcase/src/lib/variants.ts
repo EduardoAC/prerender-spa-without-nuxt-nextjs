@@ -1,6 +1,6 @@
 // The six measured variants, and how to address one through the edge.
 import markets from '../contract/markets.json'
-import type { Journey, MarketsConfig } from '../contract/page-model'
+import { canonicalPath, type Journey, type MarketsConfig } from '../contract/page-model'
 import type { StartupScenario } from '../contract/startup'
 
 export const MARKETS = markets as MarketsConfig
@@ -71,5 +71,23 @@ export function checkoutUrl(edge: URL, variant: string, page: PageChoice, run: s
   if (entry === 'spa' && variantById(variant).strategy === 'ssg') url.searchParams.set('entry', 'spa')
   // The opt-in start-up scenario (contract/startup.ts). The SPAs and SSG wrappers read it; SSR ignores it.
   if (startup !== 'default') url.searchParams.set('startup', startup)
+  return url.toString()
+}
+
+/**
+ * The checkout URL on a static host (the GitHub Pages build). Nothing rewrites
+ * a request there, so the showcase asks for the file the CloudFront Function
+ * would have picked: an SSG project's prerendered page
+ * (`/vue-ssg/ssg/pl/pl-PL/deposit/`), or for an SPA, and for an SSG project's SPA
+ * fallback, the copy of the SPA entry at the page path (`/vue-spa/deposit/`).
+ * One host serves every market, so the market goes in the query, as on a
+ * CloudFront default domain. The current release answers: there's no pinned one.
+ */
+export function staticCheckoutUrl(site: URL, variant: string, page: PageChoice, run: string, entry: 'ssg' | 'spa' = 'ssg'): string {
+  const prerendered = variantById(variant).strategy === 'ssg' && entry === 'ssg'
+  const url = new URL(prerendered ? `${variant}/${canonicalPath(page)}` : `${variant}/${page.journey}/`, site)
+  url.searchParams.set('market', page.market)
+  url.searchParams.set('locale', page.locale)
+  url.searchParams.set('run', run)
   return url.toString()
 }

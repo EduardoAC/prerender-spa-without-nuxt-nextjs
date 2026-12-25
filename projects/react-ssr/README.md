@@ -74,7 +74,7 @@ pnpm run test:browser     # Vitest Browser Mode against the built app
 
 The market comes from the host: open `http://pl.localhost:3002/react-ssr/v1.2.0/deposit?locale=pl-PL`. `API_BASE=http://127.0.0.1:8080 pnpm start` sends the server-side calls to the edge's mock API. That's what the root `pnpm start` does, with this app on port 3002 behind the edge on 8080.
 
-Inside the monorepo, use `pnpm -C projects/react-ssr run build` and `pnpm -C projects/react-ssr test`. Copied out of the repo, it still installs, builds and tests on its own. Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
+Inside the monorepo, use `pnpm -C projects/react-ssr run build` and `pnpm -C projects/react-ssr test`. Copied out of the repo, it still installs, builds and tests on its own. Outside the repo, also copy the root `pnpm-workspace.yaml` with its `packages` list narrowed to the project itself (`- .`), so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 
 ## Tests
 

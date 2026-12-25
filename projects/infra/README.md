@@ -33,7 +33,7 @@ viewer ─▶ CloudFront ─▶ CloudFront Function (viewer request) ─▶ cach
 - **Scoped invalidation.** Only the stable aliases are invalidated: `/{variant}/index.html`, `/{variant}/build-report.json`, and each prerendered page's `index.html`. That's 12 paths for an SSG variant and never `/*`. Versioned entries and hashed assets don't need it.
 - **The mock API** goes out as JSON files with `no-store`.
 
-**Out of scope: the SSR variants.** `vue-ssr` (Nuxt) and `react-ssr` (Next.js) need a server on every request, such as Lambda, containers or a managed Next.js host. They run locally behind the edge server; this stack covers the static variants. The showcase isn't deployed either: it drives the local edge server's control API.
+**Out of scope: the SSR variants.** `vue-ssr` (Nuxt) and `react-ssr` (Next.js) need a server on every request, such as Lambda, containers or a managed Next.js host. They run locally behind the edge server; this stack covers the static variants. The showcase isn't deployed either: it drives the local edge server's control API. A static copy of the showcase and the four static variants runs on GitHub Pages instead (see the root README, "The static demo on GitHub Pages").
 
 ## Run it
 
@@ -44,7 +44,7 @@ pnpm test                 # synthesises the stack in memory and asserts on the t
 pnpm exec cdk synth       # the CloudFormation template in cdk.out/ (no AWS credentials)
 ```
 
-`pnpm exec cdk synth` deploys whatever is built: build the four static projects first (`pnpm run build` at the repo root). A variant that isn't built is skipped with a warning, so synth always works. `distRoot` in [`cdk.json`](cdk.json) says where the projects are (`..` in this repo); outside it, pass `-c distRoot=/path/to/projects`. Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
+`pnpm exec cdk synth` deploys whatever is built: build the four static projects first (`pnpm run build` at the repo root). A variant that isn't built is skipped with a warning, so synth always works. `distRoot` in [`cdk.json`](cdk.json) says where the projects are (`..` in this repo); outside it, pass `-c distRoot=/path/to/projects`. Outside the repo, also copy the root `pnpm-workspace.yaml` with its `packages` list narrowed to the project itself (`- .`), so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 
 To deploy to your own AWS account (credentials needed, and charges apply):
 

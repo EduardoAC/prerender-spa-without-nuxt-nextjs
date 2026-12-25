@@ -19,9 +19,15 @@ import { createHost } from '@/lib/host'
 import { link } from '@/lib/links'
 import { runPlan, scenarioFor, withTimeout } from '@/lib/runner'
 import { resultKey, type RunResult, summarise, toCsv } from '@/lib/stats'
-import { checkoutUrl, type Framework, localesFor, MARKETS, type Strategy, VARIANTS, variantById } from '@/lib/variants'
+import { siteRoot, STATIC_SITE, variantsFor } from '@/lib/site'
+import { checkoutUrl, type Framework, localesFor, MARKETS, staticCheckoutUrl, type Strategy, variantById } from '@/lib/variants'
 
 const edge = edgeOrigin(window.location, import.meta.env.DEV)
+// On GitHub Pages the site lives under the repository's path, and there's no edge.
+const site = STATIC_SITE ? siteRoot(window.location) : edge
+const VARIANTS = variantsFor(STATIC_SITE)
+/** What the results call the network when nothing adds latency: the reader's own. */
+const STATIC_NETWORK = 'GitHub Pages, your own network'
 const FALLBACK_PROFILES: Record<string, Profile> = { none: { edge: 0, origin: 0, server: 0, label: 'No added latency' } }
 const TIMEOUT_MS = 20_000
 
@@ -77,8 +83,8 @@ export function App() {
   useEffect(() => host.setOptions({ delayMs: Number(hostDelay) }), [host, hostDelay])
 
   useEffect(() => {
-    getProfiles(edge).then(setProfiles, () => setProblem(`The edge server isn't answering at ${edge.origin}. Start the whole demo with pnpm start at the repo root.`))
-    Promise.all(VARIANTS.map(async (v) => [v.id, await getBuildReport(edge, v.id)] as const)).then((entries) => setReports(Object.fromEntries(entries)))
+    if (!STATIC_SITE) getProfiles(edge).then(setProfiles, () => setProblem(`The edge server isn't answering at ${edge.origin}. Start the whole demo with pnpm start at the repo root.`))
+    Promise.all(VARIANTS.map(async (v) => [v.id, await getBuildReport(site, v.id)] as const)).then((entries) => setReports(Object.fromEntries(entries)))
   }, [])
 
   const visible = VARIANTS.filter((v) => framework === 'both' || v.framework === framework)
@@ -102,7 +108,8 @@ export function App() {
       // Chrome doesn't render off-screen cross-origin frames (and a hidden tab
       // doesn't paint at all), so the frame being measured is brought into view.
       frame.scrollIntoView({ block: 'center' })
-      frame.src = checkoutUrl(edge, variant, { market, locale, journey }, runId, entry, scenarioFor(variant, startup))
+      const page = { market, locale, journey }
+      frame.src = STATIC_SITE ? staticCheckoutUrl(site, variant, page, runId, entry) : checkoutUrl(edge, variant, page, runId, entry, scenarioFor(variant, startup))
       return withTimeout(metrics, TIMEOUT_MS).then((message) => {
         if (!message) setFrames((current) => ({ ...current, [variant]: { ...current[variant], status: 'timeout' } }))
         return message
@@ -120,8 +127,8 @@ export function App() {
     try {
       // A slow flags service only matters to the chains that call it.
       const flagsWait = startup === 'default' ? 'usual' : flags
-      await setEdgeSession(edge, edgeSession(profile, cache, latency, bandwidth, flagsWait))
-      const network = networkLabel(profile, latency, bandwidth, flagsWait)
+      if (!STATIC_SITE) await setEdgeSession(edge, edgeSession(profile, cache, latency, bandwidth, flagsWait))
+      const network = STATIC_SITE ? STATIC_NETWORK : networkLabel(profile, latency, bandwidth, flagsWait)
       await runPlan({ variants: active, runs: Number(runs), profile: network, cache, hostDelayMs: Number(hostDelay), entry, startup }, load, (result) => setResults((current) => [...current, result]))
     } catch (failure) {
       setProblem(failure instanceof Error ? failure.message : String(failure))
@@ -156,6 +163,7 @@ export function App() {
     else frameRefs.current.delete(id)
   }
   const writeUp = link('project.page')
+  const repo = link('project.repo')
 
   return (
     <Container maxW="8xl" py="8" px="4">
@@ -165,8 +173,9 @@ export function App() {
             SPA vs SSG vs SSR, side by side
           </Heading>
           <Text color="fg.muted" maxW="3xl">
-            The same fictional checkout in six variants: a Vue and a React SPA, an SSG wrapper that prerenders each SPA without Nuxt or Next.js, and the same checkout in Nuxt and Next.js.
-            Pick a page and a network profile, press Run, and compare when each one becomes visible and when it becomes usable.
+            {STATIC_SITE
+              ? 'The same fictional checkout as a Vue and a React SPA, and as an SSG wrapper that prerenders each SPA without Nuxt or Next.js. Pick a page, press Run, and compare when each one becomes visible and when it becomes usable, on your own network.'
+              : 'The same fictional checkout in six variants: a Vue and a React SPA, an SSG wrapper that prerenders each SPA without Nuxt or Next.js, and the same checkout in Nuxt and Next.js. Pick a page and a network profile, press Run, and compare when each one becomes visible and when it becomes usable.'}
           </Text>
           <HStack gap="2">
             <Button asChild>
@@ -181,6 +190,25 @@ export function App() {
             <Alert.Content>
               <Alert.Title>Can't run</Alert.Title>
               <Alert.Description>{problem}</Alert.Description>
+            </Alert.Content>
+          </Alert.Root>
+        )}
+
+        {STATIC_SITE && (
+          <Alert.Root status="info" data-testid="static-site">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>The static half of the demo, on GitHub Pages</Alert.Title>
+              <Alert.Description>
+                Pages serves files and runs no code, so this copy has no edge server: no added latency or bandwidth limits, no cold cache, no Nuxt or Next.js variants and no CPU lab.
+                Each checkout loads over your own network from the Pages CDN. Pages can't rewrite a request either, so each frame asks for the file the CloudFront Function would have
+                picked, with the market in the query. For all six variants and the network controls, clone the repository and run pnpm start.
+              </Alert.Description>
+              <HStack>
+                <Button asChild variant="plain" size="sm">
+                  <a href={repo.href}>{repo.title}</a>
+                </Button>
+              </HStack>
             </Alert.Content>
           </Alert.Root>
         )}
@@ -201,7 +229,9 @@ export function App() {
           <Card.Header>
             <Card.Title>Controls</Card.Title>
             <Card.Description>
-              Variants run one at a time, so they don't compete for the same CPU and network. The latency, bandwidth and cache mode are applied by the edge server, to every request a checkout makes.
+              {STATIC_SITE
+                ? "Variants run one at a time, so they don't compete for the same CPU and network. Every request goes to the GitHub Pages CDN over your network, as it is."
+                : "Variants run one at a time, so they don't compete for the same CPU and network. The latency, bandwidth and cache mode are applied by the edge server, to every request a checkout makes."}
             </Card.Description>
           </Card.Header>
           <Card.Body>
@@ -226,30 +256,34 @@ export function App() {
                 items={[{ value: 'ssg', label: `Prerendered in ${market.toUpperCase()}` }, { value: 'spa', label: 'SPA fallback' }]}
               />
               <Choice label="Journey" value={journey} onChange={(value) => setJourney(value as Journey)} items={MARKETS.journeys.map((j) => ({ value: j, label: j }))} />
-              <NetworkControls
-                profiles={profiles}
-                profile={profile}
-                onProfile={setProfile}
-                custom={custom}
-                onCustom={setCustom}
-                bandwidth={bandwidth}
-                onBandwidth={setBandwidth}
-                latency={latency}
-                disabled={running}
-              />
-              <Choice label="Cache" value={cache} onChange={(value) => setCache(value as 'warm' | 'cold')} items={[{ value: 'warm', label: 'Warm' }, { value: 'cold', label: 'Cold (no-store)' }]} />
-              <Choice
-                label="Start-up chain"
-                value={startup}
-                onChange={(value) => setStartup(value as StartupScenario)}
-                items={[
-                  { value: 'default', label: 'As shipped' },
-                  { value: 'serial', label: 'Serial: remote flags, then config' },
-                  { value: 'fixed', label: 'Fixed: local flags, config in parallel' },
-                ]}
-              />
-              {startup !== 'default' && (
-                <Choice label="Flags service" value={flags} onChange={setFlags} items={FLAGS_WAITS.map(({ value, label }) => ({ value, label }))} />
+              {!STATIC_SITE && (
+                <>
+                  <NetworkControls
+                    profiles={profiles}
+                    profile={profile}
+                    onProfile={setProfile}
+                    custom={custom}
+                    onCustom={setCustom}
+                    bandwidth={bandwidth}
+                    onBandwidth={setBandwidth}
+                    latency={latency}
+                    disabled={running}
+                  />
+                  <Choice label="Cache" value={cache} onChange={(value) => setCache(value as 'warm' | 'cold')} items={[{ value: 'warm', label: 'Warm' }, { value: 'cold', label: 'Cold (no-store)' }]} />
+                  <Choice
+                    label="Start-up chain"
+                    value={startup}
+                    onChange={(value) => setStartup(value as StartupScenario)}
+                    items={[
+                      { value: 'default', label: 'As shipped' },
+                      { value: 'serial', label: 'Serial: remote flags, then config' },
+                      { value: 'fixed', label: 'Fixed: local flags, config in parallel' },
+                    ]}
+                  />
+                  {startup !== 'default' && (
+                    <Choice label="Flags service" value={flags} onChange={setFlags} items={FLAGS_WAITS.map(({ value, label }) => ({ value, label }))} />
+                  )}
+                </>
               )}
               <Choice label="Host reply" value={hostDelay} onChange={setHostDelay} items={['0', '300', '1000', '3000'].map((value) => ({ value, label: `${value} ms` }))} />
               <Choice label="Runs" value={runs} onChange={setRuns} items={['1', '5', '10'].map((value) => ({ value, label: value }))} />
@@ -305,7 +339,16 @@ export function App() {
           </Tabs.Content>
         </Tabs.Root>
 
-        <LabPanel variants={active} page={{ market, locale, journey }} startup={startup} session={latency ? edgeSession(profile, 'cold', latency, bandwidth, startup === 'default' ? 'usual' : flags) : null} blocked={running} onRunning={setLabRunning} />
+        {!STATIC_SITE && (
+          <LabPanel
+            variants={active}
+            page={{ market, locale, journey }}
+            startup={startup}
+            session={latency ? edgeSession(profile, 'cold', latency, bandwidth, startup === 'default' ? 'usual' : flags) : null}
+            blocked={running}
+            onRunning={setLabRunning}
+          />
+        )}
 
         <ResultsTables summaries={summaries} reports={reports} onExport={onExport} />
         <CostsPanel costs={costs} />

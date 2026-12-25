@@ -86,7 +86,7 @@ pnpm run test:browser   # Vitest Browser Mode against the built dist/
 
 Open `http://pl.localhost:4173/vue-spa/v1.2.0/deposit?locale=pl-PL`. The market comes from the host: try `br.`, `ro.` or `gr.localhost` with a matching locale. URL settings: `&method=card`, `&channel=ios`, `&theme=dark`. `PREVIEW_LATENCY_MS=100 pnpm run preview` adds latency to the API.
 
-Inside the monorepo: `pnpm -C projects/vue-spa run build`, `pnpm -C projects/vue-spa test`. `pnpm start` at the root runs it with the other variants behind the edge server, and in the showcase. Copied anywhere else, it still installs, builds and tests on its own (`scripts/check-standalone.ts` proves it). Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
+Inside the monorepo: `pnpm -C projects/vue-spa run build`, `pnpm -C projects/vue-spa test`. `pnpm start` at the root runs it with the other variants behind the edge server, and in the showcase. Copied anywhere else, it still installs, builds and tests on its own (`scripts/check-standalone.ts` proves it). Outside the repo, also copy the root `pnpm-workspace.yaml` with its `packages` list narrowed to the project itself (`- .`), so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 
 ## Tests
 
