@@ -1,0 +1,123 @@
+// Medians and P90s per variant, and the CSV export.
+import type { ByType, MetricsMessage } from '../contract/metrics'
+
+export interface RunResult {
+  variant: string
+  run: number
+  runId: string
+  /** The edge's network profile and cache mode for this run. */
+  profile: string
+  cache: 'warm' | 'cold'
+  hostDelayMs: number
+  /** null when the checkout never reported (timeout). */
+  message: MetricsMessage | null
+}
+
+/** Nearest-rank percentile, so every reported value is one that was measured. */
+export function percentile(values: number[], p: number): number | null {
+  const sorted = values.filter((value) => Number.isFinite(value)).sort((a, b) => a - b)
+  if (sorted.length === 0) return null
+  const rank = Math.ceil((p / 100) * sorted.length)
+  return sorted[Math.min(sorted.length, Math.max(1, rank)) - 1]!
+}
+
+export const median = (values: number[]) => percentile(values, 50)
+export const p90 = (values: number[]) => percentile(values, 90)
+
+export const TIMINGS = ['ttfb', 'fcp', 'lcp', 'ready'] as const
+export type Timing = (typeof TIMINGS)[number]
+
+/** The table's columns: what a reader recognises, mapped from the collector's types. */
+export const GROUPS = {
+  html: ['document'],
+  js: ['script'],
+  css: ['css'],
+  json: ['fetch'],
+  other: ['font', 'img', 'other'],
+} as const satisfies Record<string, Array<keyof ByType>>
+export type Group = keyof typeof GROUPS
+
+const sumGroup = (byType: ByType, group: Group) => GROUPS[group].reduce((sum, type) => sum + (byType[type] ?? 0), 0)
+
+export interface VariantSummary {
+  variant: string
+  runs: number
+  failed: number
+  timings: Record<Timing, { median: number | null; p90: number | null }>
+  /** Medians across runs. */
+  requests: Record<Group | 'total', number | null>
+  transferKb: Record<Group | 'total', number | null>
+  serverTimingMs: number | null
+  /** Median gap between the checkout being visible (LCP) and usable (Ready). */
+  visibleToUsableMs: number | null
+}
+
+export function summarise(variant: string, results: RunResult[]): VariantSummary {
+  const own = results.filter((result) => result.variant === variant)
+  const metrics = own.flatMap((result) => (result.message ? [result.message.metrics] : []))
+  const pick = (read: (m: (typeof metrics)[number]) => number | null | undefined) => metrics.map(read).filter((v): v is number => typeof v === 'number')
+  const timings = Object.fromEntries(TIMINGS.map((timing) => [timing, { median: median(pick((m) => m[timing])), p90: p90(pick((m) => m[timing])) }])) as VariantSummary['timings']
+  const groups = [...(Object.keys(GROUPS) as Group[]), 'total'] as const
+  const requests = Object.fromEntries(groups.map((g) => [g, median(pick((m) => (g === 'total' ? m.requests.total : sumGroup(m.requests.byType, g))))])) as VariantSummary['requests']
+  const transferKb = Object.fromEntries(
+    groups.map((g) => {
+      const bytes = median(pick((m) => (g === 'total' ? m.transferBytes.total : sumGroup(m.transferBytes.byType, g))))
+      return [g, bytes === null ? null : Math.round(bytes / 102.4) / 10]
+    }),
+  ) as VariantSummary['transferKb']
+  return {
+    variant,
+    runs: own.length,
+    failed: own.length - metrics.length,
+    timings,
+    requests,
+    transferKb,
+    serverTimingMs: median(pick((m) => m.serverTimingMs)),
+    visibleToUsableMs: median(pick((m) => (m.lcp === null ? null : Math.max(0, m.ready - m.lcp)))),
+  }
+}
+
+const CSV_COLUMNS = [
+  'variant', 'run', 'profile', 'cache', 'hostDelayMs', 'market', 'locale', 'journey',
+  'ttfb', 'fcp', 'lcp', 'ready', 'readyFromHostStart', 'serverTimingMs',
+  'requests', 'requestsJs', 'transferBytes', 'transferBytesJs', 'htmlBytes', 'jsFiles', 'jsBytes',
+] as const
+
+const cell = (value: unknown) => {
+  if (value === null || value === undefined) return ''
+  const text = typeof value === 'number' ? String(Math.round(value * 10) / 10) : String(value)
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+}
+
+/** One row per run, raw values, for a spreadsheet. */
+export function toCsv(results: RunResult[]): string {
+  const rows = results.map((result) => {
+    const m = result.message?.metrics
+    const page = result.message?.page
+    const values: Record<(typeof CSV_COLUMNS)[number], unknown> = {
+      variant: result.variant,
+      run: result.run,
+      profile: result.profile,
+      cache: result.cache,
+      hostDelayMs: result.hostDelayMs,
+      market: page?.market,
+      locale: page?.locale,
+      journey: page?.journey,
+      ttfb: m?.ttfb,
+      fcp: m?.fcp,
+      lcp: m?.lcp,
+      ready: m?.ready,
+      readyFromHostStart: m?.readyFromHostStart,
+      serverTimingMs: m?.serverTimingMs,
+      requests: m?.requests.total,
+      requestsJs: m?.requests.byType.script,
+      transferBytes: m?.transferBytes.total,
+      transferBytesJs: m?.transferBytes.byType.script,
+      htmlBytes: m?.htmlBytes,
+      jsFiles: m?.jsFiles,
+      jsBytes: m?.jsBytes,
+    }
+    return CSV_COLUMNS.map((column) => cell(values[column])).join(',')
+  })
+  return `${[CSV_COLUMNS.join(','), ...rows].join('\n')}\n`
+}

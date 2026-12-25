@@ -1,0 +1,53 @@
+import { forwardRef } from 'react'
+import { Box, HStack } from 'styled-system/jsx'
+import { Badge, Card, Spinner, Text } from '@/components/ui'
+import type { Variant } from '@/lib/variants'
+
+export interface FrameState {
+  status: 'idle' | 'loading' | 'ready' | 'measured' | 'timeout'
+  /** ms since the host started the frame, live, from `acme:ready`. */
+  readyAt?: number
+  /** From the metrics message, ms since the frame's navigation start. */
+  lcp?: number | null
+  ready?: number
+}
+
+/** undefined: not known yet. null: measured, but the browser reported no paint (a hidden tab). */
+const ms = (value: number | null | undefined) => (value === undefined ? '…' : value === null ? 'n/a' : `${Math.round(value)} ms`)
+
+/** One checkout in its iframe, with live "visible" and "usable" badges. */
+export const VariantFrame = forwardRef<HTMLIFrameElement, { variant: Variant; state: FrameState; tall?: boolean }>(function VariantFrame({ variant, state, tall }, ref) {
+  const usable = state.status === 'measured' ? state.ready : state.readyAt
+  return (
+    <Card.Root data-testid={`frame-${variant.id}`} data-status={state.status}>
+      <Card.Header>
+        <HStack gap="2" justify="space-between" flexWrap="wrap">
+          <Card.Title>{variant.label}</Card.Title>
+          <HStack gap="2">
+            {state.status === 'loading' && <Spinner size="sm" />}
+            <Badge colorPalette={state.status === 'measured' ? 'green' : 'neutral'} variant="subtle" data-testid="badge-visible">
+              Visible {ms(state.status === 'measured' ? state.lcp : undefined)}
+            </Badge>
+            <Badge colorPalette={usable === undefined ? 'neutral' : 'green'} variant={usable === undefined ? 'subtle' : 'solid'} data-testid="badge-usable">
+              Usable {ms(usable)}
+            </Badge>
+            {state.status === 'timeout' && (
+              <Badge colorPalette="red" variant="solid">
+                No Ready
+              </Badge>
+            )}
+          </HStack>
+        </HStack>
+        <Card.Description>{variant.how}</Card.Description>
+      </Card.Header>
+      <Card.Body>
+        <Box as="iframe" ref={ref} title={`${variant.label} checkout`} w="full" h={tall ? '4xl' : '3xl'} borderRadius="l2" bg="canvas" />
+        {state.status === 'idle' && (
+          <Text textStyle="sm" color="fg.muted">
+            Not loaded yet: press Run.
+          </Text>
+        )}
+      </Card.Body>
+    </Card.Root>
+  )
+})

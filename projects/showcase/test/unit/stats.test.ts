@@ -1,0 +1,66 @@
+import { describe, expect, test } from 'vitest'
+import type { MetricsMessage } from '../../src/contract/metrics'
+import { median, p90, percentile, type RunResult, summarise, toCsv } from '../../src/lib/stats'
+
+const byType = (script: number, fetch = 0) => ({ document: 1000, script, css: 500, fetch, font: 0, img: 0, other: 0 })
+function message(variant: string, ready: number, lcp: number | null, extra: Partial<MetricsMessage['metrics']> = {}): MetricsMessage {
+  return {
+    type: 'acme:metrics',
+    variant,
+    runId: 'r',
+    page: { market: 'pl', locale: 'pl-PL', journey: 'deposit' },
+    metrics: {
+      ttfb: 10, fcp: 20, lcp, ready, readyFromHostStart: ready + 5,
+      requests: { total: 6, byType: { document: 1, script: 3, css: 1, fetch: 1, font: 0, img: 0, other: 0 } },
+      transferBytes: { total: 1500 + 2048, byType: byType(2048) },
+      decodedBytes: { total: 0, byType: byType(0) },
+      htmlBytes: 1000, jsFiles: 3, jsBytes: 2048, ...extra,
+    },
+  }
+}
+const result = (variant: string, run: number, m: MetricsMessage | null): RunResult => ({ variant, run, runId: `${variant}-${run}`, profile: 'none', cache: 'warm', hostDelayMs: 0, message: m })
+
+describe('percentiles (nearest rank: every value reported was measured)', () => {
+  test('median and P90', () => {
+    const values = [5, 1, 4, 2, 3, 10, 9, 8, 7, 6]
+    expect(median(values)).toBe(5)
+    expect(p90(values)).toBe(9)
+    expect(percentile([42], 90)).toBe(42)
+    expect(median([])).toBeNull()
+  })
+})
+
+describe('per-variant summary', () => {
+  test('timings, the visible → usable gap, server time, failed runs', () => {
+    const results = [
+      result('vue-ssg', 1, message('vue-ssg', 300, 100)),
+      result('vue-ssg', 2, message('vue-ssg', 500, 120)),
+      result('vue-ssg', 3, null),
+      result('vue-ssr', 1, message('vue-ssr', 200, 150, { serverTimingMs: 40 })),
+    ]
+    const ssg = summarise('vue-ssg', results)
+    expect(ssg).toMatchObject({ runs: 3, failed: 1, visibleToUsableMs: 200, serverTimingMs: null })
+    expect(ssg.timings.ready).toEqual({ median: 300, p90: 500 })
+    expect(ssg.requests).toMatchObject({ total: 6, js: 3, json: 1, html: 1 })
+    expect(ssg.transferKb.js).toBe(2)
+    expect(summarise('vue-ssr', results).serverTimingMs).toBe(40)
+  })
+
+  test('an SPA that is usable before its LCP has no gap, not a negative one', () => {
+    expect(summarise('vue-spa', [result('vue-spa', 1, message('vue-spa', 300, 320))]).visibleToUsableMs).toBe(0)
+  })
+
+  test('no LCP (a hidden tab) leaves the gap unknown', () => {
+    expect(summarise('vue-spa', [result('vue-spa', 1, message('vue-spa', 300, null))]).visibleToUsableMs).toBeNull()
+  })
+})
+
+describe('CSV export', () => {
+  test('one row per run, with a header, and empty cells for a failed run', () => {
+    const csv = toCsv([result('react-ssg', 1, message('react-ssg', 300.456, 100)), result('react-ssg', 2, null)])
+    const [header, first, second] = csv.trim().split('\n')
+    expect(header!.split(',').slice(0, 4)).toEqual(['variant', 'run', 'profile', 'cache'])
+    expect(first).toContain('react-ssg,1,none,warm,0,pl,pl-PL,deposit,10,20,100,300.5')
+    expect(second).toBe('react-ssg,2,none,warm,0' + ','.repeat(16))
+  })
+})

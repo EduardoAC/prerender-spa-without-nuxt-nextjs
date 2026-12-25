@@ -1,0 +1,57 @@
+// The six measured variants, and how to address one through the edge.
+import markets from '../contract/markets.json'
+import type { Journey, MarketsConfig } from '../contract/page-model'
+
+export const MARKETS = markets as MarketsConfig
+/** Every variant ships the same version (see each project's package.json). */
+export const CHECKOUT_VERSION = '1.2.0'
+
+export type Framework = 'vue' | 'react'
+export type Strategy = 'spa' | 'ssg' | 'ssr'
+
+export interface Variant {
+  id: string
+  framework: Framework
+  strategy: Strategy
+  label: string
+  /** How it's built, in a few words. */
+  how: string
+}
+
+export const VARIANTS: Variant[] = [
+  { id: 'vue-spa', framework: 'vue', strategy: 'spa', label: 'Vue SPA', how: 'Vite, runtime start-up chain' },
+  { id: 'vue-ssg', framework: 'vue', strategy: 'ssg', label: 'Vue SSG wrapper', how: 'vite-ssg around the unchanged SPA' },
+  { id: 'vue-ssr', framework: 'vue', strategy: 'ssr', label: 'Vue SSR (Nuxt)', how: 'Nuxt 4, rendered per request' },
+  { id: 'react-spa', framework: 'react', strategy: 'spa', label: 'React SPA', how: 'Vite, runtime start-up chain' },
+  { id: 'react-ssg', framework: 'react', strategy: 'ssg', label: 'React SSG wrapper', how: 'prerender script around the unchanged SPA' },
+  { id: 'react-ssr', framework: 'react', strategy: 'ssr', label: 'React SSR (Next.js)', how: 'Next.js App Router, rendered per request' },
+]
+
+export const variantById = (id: string): Variant => {
+  const variant = VARIANTS.find((candidate) => candidate.id === id)
+  if (!variant) throw new Error(`Unknown variant ${id}`)
+  return variant
+}
+
+export interface PageChoice {
+  market: string
+  locale: string
+  journey: Journey
+}
+
+/** The locales a market allows, for the locale control. */
+export const localesFor = (market: string): string[] => MARKETS.markets[market]?.locales ?? []
+
+/**
+ * The checkout URL, shaped like production: the market is in the host
+ * ({market}.localhost), locale and journey in the query, and the edge decides
+ * which file answers. `run` tags the run, so stale metrics can be ignored.
+ */
+export function checkoutUrl(edge: URL, variant: string, page: PageChoice, run: string): string {
+  const url = new URL(`/${variant}/index-v${CHECKOUT_VERSION}.html`, edge)
+  url.hostname = `${page.market}.${edge.hostname}`
+  url.searchParams.set('locale', page.locale)
+  url.searchParams.set('page', page.journey)
+  url.searchParams.set('run', run)
+  return url.toString()
+}

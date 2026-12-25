@@ -1,0 +1,60 @@
+// The built showcase, embedded in the test page, against a fake edge whose
+// checkouts speak the real protocol. It drives the showcase like a visitor.
+import { afterEach, describe, expect, inject, test } from 'vitest'
+import { commands } from 'vitest/browser'
+
+declare module 'vitest/browser' {
+  interface BrowserCommands {
+    frameEval(urlPart: string, expression: string): Promise<any>
+  }
+}
+
+const origin = `http://localhost:${inject('edgePort')}/`
+let frame: HTMLIFrameElement | undefined
+afterEach(() => frame?.remove())
+
+async function openShowcase() {
+  frame = document.createElement('iframe')
+  frame.width = '1600'
+  frame.height = '1000'
+  frame.src = origin
+  document.body.append(frame)
+  await expect.poll(() => commands.frameEval(origin, `!!document.querySelector('[data-testid="run"]')`), { timeout: 10_000 }).toBe(true)
+}
+const evalIn = (expression: string) => commands.frameEval(origin, expression)
+const clickText = (text: string) => evalIn(`[...document.querySelectorAll('button, label')].find((el) => el.textContent.trim() === ${JSON.stringify(text)}).click()`)
+
+describe('showcase (built) as the host', () => {
+  test('runs all six variants, one at a time, and fills the results with every variant', async () => {
+    await openShowcase()
+    await evalIn(`document.querySelector('[data-testid="run"]').click()`)
+    await expect.poll(() => evalIn(`document.querySelectorAll('[data-testid="timings"] tbody tr').length`), { timeout: 20_000 }).toBe(6)
+    const statuses = await evalIn(`[...document.querySelectorAll('[data-testid^="frame-"]')].map((f) => f.dataset.status)`)
+    expect(statuses).toEqual(Array(6).fill('measured'))
+    const ssr = await evalIn(`document.querySelector('[data-testid="timings"] tr[data-variant="vue-ssr"]').innerText`)
+    expect(ssr).toContain('15') // SSR server time from the metrics
+    const costs = await evalIn(`document.querySelector('[data-testid="costs"] [data-strategy="ssg"]').innerText`)
+    expect(costs).toContain('vue: 10 · react: 10') // pages, from the build reports
+  })
+
+  test('the host reply delay delays Ready, and the network profile and cache mode go to the edge', async () => {
+    await openShowcase()
+    await clickText('React')
+    await clickText('1000 ms')
+    await clickText('Cold (no-store)')
+    await evalIn(`document.querySelector('[data-testid="run"]').click()`)
+    await expect.poll(() => evalIn(`document.querySelectorAll('[data-testid="timings"] tbody tr').length`), { timeout: 20_000 }).toBe(3)
+    const usable = await evalIn(`document.querySelector('[data-testid="frame-react-ssg"] [data-testid="badge-usable"]').textContent`)
+    expect(Number(usable.match(/(\d+) ms/)[1])).toBeGreaterThanOrEqual(1000)
+    const variants = await evalIn(`[...document.querySelectorAll('[data-testid^="frame-"]')].map((f) => f.dataset.testid)`)
+    expect(variants).toEqual(['frame-react-spa', 'frame-react-ssg', 'frame-react-ssr'])
+  })
+
+  test('attribution: footer, call to action and About panel', async () => {
+    await openShowcase()
+    expect(await evalIn(`document.querySelector('[data-testid="footer"]').innerText.replace(/\\s+/g, ' ').trim()`)).toBe('Created by Eduardo Aparicio Cardenes · eduardoac.dev')
+    const cta = await evalIn(`[...document.querySelectorAll('a')].find((a) => a.textContent === 'Read the full write-up on eduardoac.dev').href`)
+    expect(cta).toMatch(/^https:\/\/eduardoac\.dev\/projects.*utm_medium=showcase/)
+    expect(await evalIn(`document.querySelector('[data-testid="about"]').innerText`)).toContain('About this demo')
+  })
+})

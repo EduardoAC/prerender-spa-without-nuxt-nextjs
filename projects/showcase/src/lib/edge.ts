@@ -1,0 +1,47 @@
+// The edge server's control API: the network profile and cache mode are
+// server-wide, because cookies set on localhost don't reach {market}.localhost.
+export interface EdgeSession {
+  profile: string
+  cache: 'warm' | 'cold'
+}
+
+export interface Profile {
+  client: number
+  server: number
+  label: string
+}
+
+/** Where the edge is: this origin when the edge serves the showcase, :8080 in `vite dev`. */
+export const edgeOrigin = (location: { origin: string; port: string }, dev: boolean): URL =>
+  new URL(dev ? 'http://localhost:8080' : location.origin)
+
+export async function setEdgeSession(edge: URL, session: EdgeSession): Promise<EdgeSession> {
+  const response = await fetch(new URL('/__edge/session', edge), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(session) })
+  if (!response.ok) throw new Error(`The edge refused the session (${response.status})`)
+  return (await response.json()) as EdgeSession
+}
+
+export async function getProfiles(edge: URL): Promise<Record<string, Profile>> {
+  const response = await fetch(new URL('/__edge/profiles', edge))
+  if (!response.ok) throw new Error(`No profiles from the edge (${response.status})`)
+  return (await response.json()) as Record<string, Profile>
+}
+
+export interface BuildReport {
+  variant: string
+  version: string
+  strategy: 'spa' | 'ssg' | 'ssr'
+  pages: number
+  buildMs: number
+  distBytes: number
+  builtAt: string
+}
+
+export async function getBuildReport(edge: URL, variant: string): Promise<BuildReport | null> {
+  try {
+    const response = await fetch(new URL(`/${variant}/build-report.json`, edge), { cache: 'no-store' })
+    return response.ok ? ((await response.json()) as BuildReport) : null
+  } catch {
+    return null
+  }
+}

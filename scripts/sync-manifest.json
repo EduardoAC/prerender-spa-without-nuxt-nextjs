@@ -108,7 +108,8 @@
     {
       "source": "projects/react-spa/src/theme",
       "copies": [
-        "projects/react-ssr/src/theme"
+        "projects/react-ssr/src/theme",
+        "projects/showcase/src/theme"
       ]
     },
     {
@@ -145,6 +146,12 @@
       "source": "projects/react-spa/src/sdk",
       "copies": [
         "projects/react-ssr/src/sdk"
+      ]
+    },
+    {
+      "source": "projects/react-spa/src/components/ui",
+      "copies": [
+        "projects/showcase/src/components/ui"
       ]
     }
   ]

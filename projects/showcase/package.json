@@ -1,0 +1,60 @@
+{
+  "name": "@acme-demo/showcase",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Compare SPA, SSG and SSR side by side: a host app that embeds the Vue and React checkout variants, answers their handshake, and measures TTFB, FCP, LCP, Ready, requests and bytes per variant, with medians, P90s and a \"what it costs\" panel.",
+  "keywords": [
+    "spa-vs-ssg-vs-ssr",
+    "ssg",
+    "ssr",
+    "spa",
+    "prerendering",
+    "web-performance",
+    "core-web-vitals",
+    "lcp",
+    "ttfb",
+    "vue",
+    "react",
+    "nuxt",
+    "nextjs",
+    "benchmark",
+    "park-ui"
+  ],
+  "author": {
+    "name": "Eduardo Aparicio Cardenes",
+    "url": "https://eduardoac.dev"
+  },
+  "homepage": "https://eduardoac.dev/projects/prerender-spa-without-nuxt-nextjs",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "prepare": "panda codegen",
+    "dev": "panda codegen && vite",
+    "build": "panda codegen && tsc --noEmit && vite build",
+    "preview": "vite preview --port 4180",
+    "test": "vitest run --project unit --project dist",
+    "test:browser": "vitest run --project browser"
+  },
+  "dependencies": {
+    "@ark-ui/react": "5.40.3",
+    "lucide-react": "1.96.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@pandacss/dev": "1.12.3",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "@vitest/browser-playwright": "5.1.2",
+    "playwright": "1.66.1",
+    "postcss": "8.5.35",
+    "typescript": "6.0.3",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

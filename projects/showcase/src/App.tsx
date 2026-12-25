@@ -1,0 +1,249 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Container, Grid, HStack, Stack } from 'styled-system/jsx'
+import { AboutPanel } from '@/components/showcase/AboutPanel'
+import { Choice } from '@/components/showcase/Choice'
+import { CostsPanel } from '@/components/showcase/CostsPanel'
+import { Footer } from '@/components/showcase/Footer'
+import { ResultsTables } from '@/components/showcase/ResultsTables'
+import { type FrameState, VariantFrame } from '@/components/showcase/VariantFrame'
+import { Alert, Button, Card, Heading, Tabs, Text } from '@/components/ui'
+import type { Journey } from '@/contract/page-model'
+import type { MetricsMessage } from '@/contract/metrics'
+import { strategyCosts } from '@/lib/costs'
+import { type BuildReport, edgeOrigin, getBuildReport, getProfiles, type Profile, setEdgeSession } from '@/lib/edge'
+import { createHost } from '@/lib/host'
+import { link } from '@/lib/links'
+import { runPlan, withTimeout } from '@/lib/runner'
+import { type RunResult, summarise, toCsv } from '@/lib/stats'
+import { checkoutUrl, type Framework, localesFor, MARKETS, type Strategy, VARIANTS, variantById } from '@/lib/variants'
+
+const edge = edgeOrigin(window.location, import.meta.env.DEV)
+const FALLBACK_PROFILES: Record<string, Profile> = { none: { client: 0, server: 0, label: 'No added latency' } }
+const TIMEOUT_MS = 20_000
+
+const byStrategy = (ids: string[]): Record<Strategy, string[]> => ({
+  spa: ids.filter((id) => variantById(id).strategy === 'spa'),
+  ssg: ids.filter((id) => variantById(id).strategy === 'ssg'),
+  ssr: ids.filter((id) => variantById(id).strategy === 'ssr'),
+})
+
+function download(name: string, type: string, body: string) {
+  const url = URL.createObjectURL(new Blob([body], { type }))
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = name
+  anchor.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export function App() {
+  const [framework, setFramework] = useState<Framework | 'both'>('both')
+  const [selected, setSelected] = useState<string[]>(VARIANTS.map((v) => v.id))
+  const [market, setMarket] = useState('pl')
+  const [locale, setLocale] = useState(localesFor('pl')[0]!)
+  const [journey, setJourney] = useState<Journey>('deposit')
+  const [profiles, setProfiles] = useState<Record<string, Profile>>(FALLBACK_PROFILES)
+  const [profile, setProfile] = useState('none')
+  const [cache, setCache] = useState<'warm' | 'cold'>('warm')
+  const [runs, setRuns] = useState('1')
+  const [hostDelay, setHostDelay] = useState('0')
+  const [view, setView] = useState<'grid' | 'single'>('grid')
+  const [focus, setFocus] = useState('vue-ssg')
+  const [frames, setFrames] = useState<Record<string, FrameState>>({})
+  const [results, setResults] = useState<RunResult[]>([])
+  const [reports, setReports] = useState<Record<string, BuildReport | null>>({})
+  const [running, setRunning] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const [hiddenDuringRun, setHiddenDuringRun] = useState(false)
+
+  const frameRefs = useRef(new Map<string, HTMLIFrameElement>())
+  const host = useMemo(() => createHost(window, { delayMs: 0, channel: 'web', theme: 'light' }), [])
+  useEffect(() => () => host.dispose(), [host])
+  useEffect(() => host.setOptions({ delayMs: Number(hostDelay) }), [host, hostDelay])
+
+  useEffect(() => {
+    getProfiles(edge).then(setProfiles, () => setProblem(`The edge server isn't answering at ${edge.origin}. Start the whole demo with npm start at the repo root.`))
+    Promise.all(VARIANTS.map(async (v) => [v.id, await getBuildReport(edge, v.id)] as const)).then((entries) => setReports(Object.fromEntries(entries)))
+  }, [])
+
+  const visible = VARIANTS.filter((v) => framework === 'both' || v.framework === framework)
+  const active = view === 'single' ? [focus] : selected.filter((id) => visible.some((v) => v.id === id))
+  const setFrame = useCallback((id: string, next: FrameState) => setFrames((current) => ({ ...current, [id]: next })), [])
+
+  const load = useCallback(
+    (variant: string, runId: string) => {
+      const frame = frameRefs.current.get(variant)
+      if (!frame) return Promise.resolve(null)
+      setFrame(variant, { status: 'loading' })
+      const metrics = new Promise<MetricsMessage>((resolve) => {
+        host.start(variant, () => frame.contentWindow, runId, {
+          onReady: (at) => setFrames((current) => ({ ...current, [variant]: { ...current[variant], status: 'ready', readyAt: at } })),
+          onMetrics: (message) => {
+            setFrame(variant, { status: 'measured', lcp: message.metrics.lcp, ready: message.metrics.ready })
+            resolve(message)
+          },
+        })
+      })
+      // Chrome doesn't render off-screen cross-origin frames (and a hidden tab
+      // doesn't paint at all), so the frame being measured is brought into view.
+      frame.scrollIntoView({ block: 'center' })
+      frame.src = checkoutUrl(edge, variant, { market, locale, journey }, runId)
+      return withTimeout(metrics, TIMEOUT_MS).then((message) => {
+        if (!message) setFrames((current) => ({ ...current, [variant]: { ...current[variant], status: 'timeout' } }))
+        return message
+      })
+    },
+    [host, market, locale, journey, setFrame],
+  )
+
+  const run = useCallback(async () => {
+    setRunning(true)
+    setProblem(null)
+    setHiddenDuringRun(document.hidden)
+    const onVisibility = () => document.hidden && setHiddenDuringRun(true)
+    document.addEventListener('visibilitychange', onVisibility)
+    try {
+      await setEdgeSession(edge, { profile, cache })
+      await runPlan({ variants: active, runs: Number(runs), profile, cache, hostDelayMs: Number(hostDelay) }, load, (result) => setResults((current) => [...current, result]))
+    } catch (failure) {
+      setProblem(failure instanceof Error ? failure.message : String(failure))
+    } finally {
+      document.removeEventListener('visibilitychange', onVisibility)
+      setRunning(false)
+    }
+  }, [active, runs, profile, cache, hostDelay, load])
+
+  const summaries = useMemo(() => [...new Set(results.map((r) => r.variant))].map((id) => summarise(id, results)), [results])
+  const summaryById = useMemo(() => Object.fromEntries(summaries.map((s) => [s.variant, s])), [summaries])
+  const costs = useMemo(() => strategyCosts(summaryById, reports, byStrategy(VARIANTS.map((v) => v.id))), [summaryById, reports])
+
+  const onExport = (kind: 'json' | 'csv') => {
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+    if (kind === 'csv') download(`acme-checkout-runs-${stamp}.csv`, 'text/csv', toCsv(results))
+    else download(`acme-checkout-runs-${stamp}.json`, 'application/json', `${JSON.stringify({ exportedAt: new Date().toISOString(), summaries, buildReports: reports, runs: results }, null, 2)}\n`)
+  }
+
+  const toggle = (id: string) => setSelected((current) => (current.includes(id) ? current.filter((v) => v !== id) : [...current, id]))
+  const chooseFramework = (value: string) => {
+    const next = value as Framework | 'both'
+    setFramework(next)
+    setSelected(VARIANTS.filter((v) => next === 'both' || v.framework === next).map((v) => v.id))
+  }
+  const chooseMarket = (value: string) => {
+    setMarket(value)
+    setLocale(localesFor(value)[0]!)
+  }
+  const frameRef = (id: string) => (element: HTMLIFrameElement | null) => {
+    if (element) frameRefs.current.set(id, element)
+    else frameRefs.current.delete(id)
+  }
+  const writeUp = link('project.page')
+
+  return (
+    <Container maxW="8xl" py="8" px="4">
+      <Stack gap="8">
+        <Stack gap="3">
+          <Heading as="h1" textStyle="3xl">
+            SPA vs SSG vs SSR, side by side
+          </Heading>
+          <Text color="fg.muted" maxW="3xl">
+            The same fictional checkout in six variants: a Vue and a React SPA, an SSG wrapper that prerenders each SPA without Nuxt or Next.js, and the same checkout in Nuxt and Next.js.
+            Pick a page and a network profile, press Run, and compare when each one becomes visible and when it becomes usable.
+          </Text>
+          <HStack gap="2">
+            <Button asChild>
+              <a href={writeUp.href}>Read the full write-up on eduardoac.dev</a>
+            </Button>
+          </HStack>
+        </Stack>
+
+        {problem && (
+          <Alert.Root status="error" data-testid="problem">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>Can't run</Alert.Title>
+              <Alert.Description>{problem}</Alert.Description>
+            </Alert.Content>
+          </Alert.Root>
+        )}
+
+        {hiddenDuringRun && (
+          <Alert.Root status="warning" data-testid="hidden-warning">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>This tab was hidden during the run</Alert.Title>
+              <Alert.Description>
+                A hidden tab doesn't paint, so FCP and LCP are missing and streamed SSR content may never be revealed. Keep the tab visible and run again.
+              </Alert.Description>
+            </Alert.Content>
+          </Alert.Root>
+        )}
+
+        <Card.Root>
+          <Card.Header>
+            <Card.Title>Controls</Card.Title>
+            <Card.Description>
+              Variants run one at a time, so they don't compete for the same CPU and network. The network profile and cache mode apply to the whole edge server.
+            </Card.Description>
+          </Card.Header>
+          <Card.Body>
+            <Stack gap="3">
+              <Choice label="Framework" value={framework} onChange={chooseFramework} items={[{ value: 'both', label: 'Both' }, { value: 'vue', label: 'Vue' }, { value: 'react', label: 'React' }]} />
+              <HStack gap="3" flexWrap="wrap">
+                <Text textStyle="sm" fontWeight="medium" minW="24">
+                  Variants
+                </Text>
+                {visible.map((v) => (
+                  <Button key={v.id} size="sm" variant={selected.includes(v.id) ? 'solid' : 'outline'} aria-pressed={selected.includes(v.id)} onClick={() => toggle(v.id)} data-testid={`toggle-${v.id}`}>
+                    {v.label}
+                  </Button>
+                ))}
+              </HStack>
+              <Choice label="Market" value={market} onChange={chooseMarket} items={Object.keys(MARKETS.markets).map((m) => ({ value: m, label: m.toUpperCase() }))} />
+              <Choice label="Locale" value={locale} onChange={setLocale} items={localesFor(market).map((l) => ({ value: l, label: l }))} />
+              <Choice label="Journey" value={journey} onChange={(value) => setJourney(value as Journey)} items={MARKETS.journeys.map((j) => ({ value: j, label: j }))} />
+              <Choice label="Network" value={profile} onChange={setProfile} items={Object.entries(profiles).map(([value, p]) => ({ value, label: p.label }))} />
+              <Choice label="Cache" value={cache} onChange={(value) => setCache(value as 'warm' | 'cold')} items={[{ value: 'warm', label: 'Warm' }, { value: 'cold', label: 'Cold (no-store)' }]} />
+              <Choice label="Host reply" value={hostDelay} onChange={setHostDelay} items={['0', '300', '1000', '3000'].map((value) => ({ value, label: `${value} ms` }))} />
+              <Choice label="Runs" value={runs} onChange={setRuns} items={['1', '5', '10'].map((value) => ({ value, label: value }))} />
+              <HStack gap="2">
+                <Button onClick={run} loading={running} disabled={running || active.length === 0} data-testid="run">
+                  Run {active.length} variant{active.length === 1 ? '' : 's'} × {runs}
+                </Button>
+                <Button variant="outline" onClick={() => setResults([])} disabled={running || results.length === 0}>
+                  Clear results
+                </Button>
+              </HStack>
+            </Stack>
+          </Card.Body>
+        </Card.Root>
+
+        <Tabs.Root value={view} onValueChange={(details) => setView(details.value as 'grid' | 'single')}>
+          <Tabs.List>
+            <Tabs.Trigger value="grid">Side by side</Tabs.Trigger>
+            <Tabs.Trigger value="single">Single variant</Tabs.Trigger>
+            <Tabs.Indicator />
+          </Tabs.List>
+          <Tabs.Content value="grid">
+            <Grid columns={{ base: 1, md: 2, xl: 3 }} gap="4">
+              {VARIANTS.filter((v) => active.includes(v.id)).map((v) => (
+                <VariantFrame key={v.id} ref={frameRef(v.id)} variant={v} state={frames[v.id] ?? { status: 'idle' }} />
+              ))}
+            </Grid>
+          </Tabs.Content>
+          <Tabs.Content value="single">
+            <Stack gap="4">
+              <Choice label="Variant" value={focus} onChange={setFocus} items={VARIANTS.map((v) => ({ value: v.id, label: v.label }))} />
+              {view === 'single' && <VariantFrame ref={frameRef(focus)} variant={variantById(focus)} state={frames[focus] ?? { status: 'idle' }} tall />}
+            </Stack>
+          </Tabs.Content>
+        </Tabs.Root>
+
+        <ResultsTables summaries={summaries} reports={reports} onExport={onExport} />
+        <CostsPanel costs={costs} />
+        <AboutPanel />
+        <Footer />
+      </Stack>
+    </Container>
+  )
+}
