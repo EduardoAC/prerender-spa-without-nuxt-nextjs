@@ -57,18 +57,18 @@ Server-Timing: render;dur=…, api;dur=…
 ## Run it
 
 ```bash
-npm install
-npm run build            # panda codegen + tsc + next build (Turbopack) → .next/ + build report
-npm start                # http://localhost:3002/react-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit
-npm run dev              # next dev on :3002 (no Server-Timing)
-npm test                 # unit tests + tests against the built app
-npx playwright install chromium   # once
-npm run test:browser     # Vitest Browser Mode against the built app
+pnpm install
+pnpm run build            # panda codegen + tsc + next build (Turbopack) → .next/ + build report
+pnpm start                # http://localhost:3002/react-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit
+pnpm run dev              # next dev on :3002 (no Server-Timing)
+pnpm test                 # unit tests + tests against the built app
+pnpm exec playwright install chromium   # once
+pnpm run test:browser     # Vitest Browser Mode against the built app
 ```
 
-The market comes from the host: open `http://pl.localhost:3002/react-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit`. `API_BASE=http://127.0.0.1:8080 npm start` sends the server-side calls to the edge's mock API. That's what the root `npm start` does, with this app on port 3002 behind the edge on 8080.
+The market comes from the host: open `http://pl.localhost:3002/react-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit`. `API_BASE=http://127.0.0.1:8080 pnpm start` sends the server-side calls to the edge's mock API. That's what the root `pnpm start` does, with this app on port 3002 behind the edge on 8080.
 
-Inside the monorepo, use `npm run build -w projects/react-ssr` and `npm test -w projects/react-ssr`. Copied out of the repo, it still installs, builds and tests on its own.
+Inside the monorepo, use `pnpm -C projects/react-ssr run build` and `pnpm -C projects/react-ssr test`. Copied out of the repo, it still installs, builds and tests on its own. Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 
 ## Tests
 
@@ -102,7 +102,7 @@ Related reading on testing customer journeys from the outside in:
 
 ## Versions
 
-Next.js 16.5.3 with Turbopack (the default bundler), React 19.3.1, and the same Panda CSS 1.12.3, Ark UI 5.40.3 and TypeScript 6.0.3 pins as [`react-spa`](../react-spa#styling-park-ui-for-react).
+Next.js 16.4.6 with Turbopack (the default bundler), React 19.3.1, and the same Panda CSS 1.12.3, Ark UI 5.40.1 and TypeScript 6.0.3 pins as [`react-spa`](../react-spa#styling-park-ui-for-react).
 
 - **React version.** The App Router renders with the React build that ships inside Next.js, not the `react` package in `package.json`, which Next.js uses for its peer check.
 - **Panda** runs through Next's PostCSS support (`postcss.config.cjs`).

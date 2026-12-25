@@ -26,26 +26,31 @@ The message to protect: **every option is valid and none is free.** The SSG wrap
 
 Read `PLAN.md` for milestones, contracts and acceptance criteria. This file holds the rules that apply to every change.
 
-## Rule 1: npm workspaces, every project self-contained
+## Rule 1: pnpm workspaces, every project self-contained
 
-The repo is an **npm workspaces** monorepo, so the whole demo installs and runs with one command. **Every project is still self-contained** and works on its own.
+The repo is a **pnpm workspaces** monorepo, so the whole demo installs and runs with one command. **Every project is still self-contained** and works on its own.
 
 - **The root `package.json`:**
-  - is `"private": true`, with `"workspaces": ["projects/*"]`;
+  - is `"private": true` and pins pnpm in `"packageManager"`. The workspace list (`projects/*`) and the install settings live in `pnpm-workspace.yaml`;
   - holds orchestration scripts only (see `PLAN.md` M0);
   - has no runtime dependencies. The root orchestration scripts are plain Node (`scripts/*.mjs`), with no dependencies.
-  - There's one root `package-lock.json`.
-- **As a whole:** `npm install`, then `npm run build`, `npm test`, `npm start`. These run every workspace (`--workspaces --if-present`) and start the full demo on `http://localhost:8080`.
+  - There's one root `pnpm-lock.yaml`.
+- **Supply-chain gate:** `pnpm-workspace.yaml` sets `minimumReleaseAge: 43200` (30 days, in minutes). Setting it explicitly makes it strict: an install that needs a version published less than 30 days ago fails. This covers transitive dependencies too.
+  - When you add or upgrade a dependency, pick the newest version that's at least 30 days old.
+  - Don't add `minimumReleaseAgeExclude` entries without a reason written in the project README.
+  - Dependency build scripts are blocked unless they're listed in `allowBuilds`.
+  - `check-standalone` copies these settings into each standalone copy, so the gate holds outside the repo too.
+- **As a whole:** `pnpm install`, then `pnpm run build`, `pnpm test`, `pnpm start`. These run every workspace (`pnpm -r --if-present`, one project at a time) and start the full demo on `http://localhost:8080`.
 - **Independently, inside the repo:**
-  - `npm run dev -w projects/vue-ssg`
-  - `npm run build -w projects/vue-ssg`
-  - `npm test -w projects/vue-ssg`
-- **Independently, outside the repo:** copy `projects/<name>` anywhere, then run `npm install && npm run build && npm test && npm run dev`. `scripts/check-standalone.mjs` proves this for every project: it copies each one to a temp directory and runs install, build and test there. It runs in `npm run verify` and in CI.
+  - `pnpm -C projects/vue-ssg run dev`
+  - `pnpm -C projects/vue-ssg run build`
+  - `pnpm -C projects/vue-ssg test`
+- **Independently, outside the repo:** copy `projects/<name>` anywhere, then run `pnpm install && pnpm run build && pnpm test && pnpm run dev`. `scripts/check-standalone.mjs` proves this for every project: it copies each one to a temp directory and runs install, build and test there. It runs in `pnpm run verify` and in CI.
 - **No cross-project dependencies.**
   - No project lists another project in its dependencies.
   - No relative imports outside the project folder, and no TS path aliases or Vite aliases that point outside it.
   - Never rely on a package that's hoisted to the root `node_modules`. Every package a project imports must be declared in **its own** `package.json`.
-  - Each project has its own `tsconfig`, Panda config (generating its own `styled-system/`), test config, README and npm scripts: `dev`, `build`, `test`, `test:browser`, `preview` where they apply.
+  - Each project has its own `tsconfig`, Panda config (generating its own `styled-system/`), test config, README and package scripts: `dev`, `build`, `test`, `test:browser`, `preview` where they apply.
 - **Unique package names:** `@acme-demo/vue-spa`, `@acme-demo/vue-ssg` and so on, all `"private": true`.
 - **Duplication is intentional.** The fixtures, contracts and edge resolver are copied into each project that needs them.
   - Each copy lives in a clearly named folder inside the project (`src/contract/`, `fixtures/`).
@@ -56,7 +61,7 @@ The repo is an **npm workspaces** monorepo, so the whole demo installs and runs 
 ## Rule 2: commits
 
 - Commit messages are **one line**, imperative, with no prefix noise. For example: `Add Vue SPA checkout with runtime market resolution`.
-- **Every commit is a working state.** Before each commit, the touched project must pass `npm run build -w <project>` and `npm test -w <project>`, and `node scripts/check-sync.mjs` must pass.
+- **Every commit is a working state.** Before each commit, the touched project must pass `pnpm -C <project> run build` and `pnpm -C <project> test`, and `node scripts/check-sync.mjs` must pass.
   - Never commit partial logic, TODO stubs that break a flow, failing tests or skipped tests.
 - Build **one project at a time**, in the order of `PLAN.md`, **in a single continuous run**. Don't stop between milestones for approval. Finish a project, meaning it's green, its README is written and it's committed, then start the next.
 - **Keep `.context/PROGRESS.md` up to date (local only).** After every commit, record the milestone, its status, the commit hash, and any deviations and why. If a session ends or the context is reset, resume from this file and `git log`.
@@ -69,7 +74,7 @@ The repo is an **npm workspaces** monorepo, so the whole demo installs and runs 
 - UI comes from **Park UI** (built on Ark UI, using Panda CSS) and its theme.
   - **No custom CSS files, no inline `style`, no ad-hoc `css({...})` for look and feel.**
   - Layout is allowed only through Panda patterns (`Stack`, `HStack`, `Grid`, `Container`, `Box` with token props). Every value must be a token, never a raw px or hex value.
-- **React:** add components with the Park UI CLI (`npx @park-ui/cli init`, then `npx @park-ui/cli add button field input radio-card-group card heading text badge skeleton spinner alert table tabs segment-group`). Components are copied into `src/components/ui`. Commit them as generated.
+- **React:** add components with the Park UI CLI (`pnpm dlx @park-ui/cli init`, then `pnpm dlx @park-ui/cli add button field input radio-card-group card heading text badge skeleton spinner alert table tabs segment-group`). Components are copied into `src/components/ui`. Commit them as generated.
 - **Vue:** as of 25 Dec 2026 the upstream Park UI repo ships almost no Vue components (only `badge`), and the CLI registry serves React and Solid only.
   - Use **Ark UI Vue** components styled by the **Park UI Panda recipes and theme**.
   - Bring in the theme and recipes with the CLI `init` (or copy them from the MIT-licensed upstream `packages/preset`, with attribution in the project README).
@@ -123,17 +128,17 @@ This repo builds the author's authority on the topic. Every surface points reade
 - **Analytics:** links from READMEs and the showcase carry `?utm_source=github&utm_medium=<readme|showcase>&utm_campaign=prerender-spa-without-nuxt-nextjs`, so traffic is attributable in GA4. The `author` and `homepage` fields and `CITATION.cff` use clean URLs.
 - **No dead links:** `scripts/check-links.mjs` requests every URL in `links.json` and fails on non-200 responses. URLs marked `"pending": true` are skipped, and the README links to their `fallback` instead until the page exists. Run it in CI.
 
-## Versions verified on npm (25 Dec 2026)
+## Versions pinned (25 Dec 2026, each at least 30 days old)
 
-`vue 3.5.48`, `vue-router 5.7.7`, `pinia 4.1.1`, `vite 8.4.6`, `vite-ssg 29.1.0`, `nuxt 4.7.1`, `react 19.3.1`, `react-router 8.5.5`, `next 16.5.3`, `vitest 5.1.2` (with `@vitest/browser-playwright`), `playwright 1.66.1`, `@ark-ui/vue` / `@ark-ui/react 5.40.3`, `@pandacss/dev 2.8.0`, `@park-ui/cli 1.0.1`, `aws-cdk-lib 2.279.0`.
+`pnpm 12.23.0`, `vue 3.5.46`, `vue-router 5.5.1`, `pinia 4.1.0`, `vite 8.3.8`, `vite-ssg 28.3.0`, `nuxt 4.7.0`, `react 19.3.1`, `next 16.4.6`, `vitest 5.1.2` (with `@vitest/browser-playwright`), `playwright 1.65.1`, `@ark-ui/vue` / `@ark-ui/react 5.40.1`, `@pandacss/dev 1.12.3`, `aws-cdk-lib 2.278.0`, `aws-cdk 2.1149.0`.
 
-- Use the latest at the time you install, and pin exact versions in each project.
+- Use the newest version that's at least 30 days old at the time you install, and pin exact versions in each project. `minimumReleaseAge` enforces this.
 - If a newer major breaks something, pin the last working version and say why in that project's README.
 
 ## Verification
 
-- For each project: `npm run build -w projects/<name> && npm test -w projects/<name>`. Use `npm run test:browser -w projects/<name>` for browser-mode suites (Vitest Browser Mode with Playwright Chromium, run against the **built** output). Install the browser once with `npx playwright install chromium`.
-- At the root, `npm run verify` runs:
+- For each project: `pnpm -C projects/<name> run build && pnpm -C projects/<name> test`. Use `pnpm -C projects/<name> run test:browser` for browser-mode suites (Vitest Browser Mode with Playwright Chromium, run against the **built** output). Install the browser once with `pnpm -C projects/vue-spa exec playwright install chromium`.
+- At the root, `pnpm run verify` runs:
   - every workspace's build and tests;
   - `check-sync`, `check-standalone` and `check-links`;
   - the leak scan from `.context/talk-baseline.md`.

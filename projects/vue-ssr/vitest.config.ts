@@ -18,7 +18,7 @@ export default defineConfig({
   test: {
     projects: [
       { extends: true, test: { name: 'unit', include: ['test/unit/**/*.test.ts'], environment: 'node' } },
-      // The built server (.output/): run `npm run build` first.
+      // The built server (.output/): run `pnpm run build` first.
       { extends: true, test: { name: 'server', include: ['test/server/**/*.test.ts'], environment: 'node', testTimeout: 20_000, hookTimeout: 20_000 } },
       {
         extends: true,

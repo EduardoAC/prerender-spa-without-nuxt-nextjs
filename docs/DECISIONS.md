@@ -6,18 +6,20 @@ Recorded on 25 December 2026, when the repository was built.
 
 ## Version pins
 
-Every project pins exact versions. Where the latest release broke something, the last working one is pinned.
+Every project pins exact versions. Each pin is the newest release that's at least 30 days old: `minimumReleaseAge` in `pnpm-workspace.yaml` enforces it, for transitive dependencies too. Where that release broke something, the last working one is pinned.
 
 | Package | Pinned | Why |
 |---|---|---|
 | `@pandacss/dev` | 1.12.3 | Panda 2.x removes `createStyleContext`, which every generated Park UI component uses, and stops injecting presets automatically. 1.12.3 is the latest 1.x. Upstream Park UI pins 1.8.1. |
 | `typescript` | 6.0.3 | TypeScript 7.x is the native port. It no longer exposes the classic compiler API that `vue-tsc`, Next.js type checking and the Park UI CLI (through ts-morph) rely on. |
-| `@ark-ui/vue`, `@ark-ui/react` | 5.40.3 | The latest release; it typechecks clean with the Park UI components. |
-| `vue` 3.5.48, `vue-router` 5.7.7, `pinia` 4.1.1, `vite-ssg` 29.1.0, `nuxt` 4.7.1 | latest | |
-| `react` 19.3.1, `next` 16.5.3 | latest | Next.js builds with Turbopack. |
-| `vite` 8.4.6, `vitest` 5.1.2, `playwright` 1.66.1 | latest | Browser Mode (`@vitest/browser-playwright`) runs against each built output. |
-| `aws-cdk-lib` 2.279.0, `aws-cdk` 2.1152.0, `constructs` 10.8.1 | latest | |
-| `esbuild` 0.28.2 (vue-ssr only) | direct dev dependency | Without it, a standalone install hits `ERESOLVE`: Panda's esbuild 0.25 is hoisted, while Vite 8 wants `^0.27 \|\| ^0.28`. |
+| pnpm | 12.23.0 (`packageManager`) | The newest pnpm at least 30 days old. pnpm 12 reads `minimumReleaseAge` and `allowBuilds` from `pnpm-workspace.yaml`, not from `.npmrc`. |
+| `@ark-ui/vue`, `@ark-ui/react` | 5.40.1 | It typechecks clean with the Park UI components. |
+| `vue` 3.5.46, `vue-router` 5.5.1, `pinia` 4.1.0, `nuxt` 4.7.0 | ≥ 30 days old | |
+| `vite-ssg` | 28.3.0 | vite-ssg 29 is less than 30 days old. 28.3.0 supports Vite 8 and vue-router 5, and mounts the same way (`createApp` unless `hydration: true`). |
+| `react` 19.3.1, `next` 16.4.6 | ≥ 30 days old | Next.js builds with Turbopack. |
+| `vite` 8.3.8, `vitest` 5.1.2, `playwright` 1.65.1 | ≥ 30 days old | Browser Mode (`@vitest/browser-playwright`) runs against each built output. |
+| `aws-cdk-lib` 2.278.0, `aws-cdk` 2.1149.0, `constructs` 10.8.1 | ≥ 30 days old | |
+| `esbuild` 0.28.2, `vite` 8.3.8 (vue-ssr only) | direct dev dependencies | esbuild is Vite 8's optional peer (`^0.27 \|\| ^0.28`), apart from Panda's esbuild 0.25. `scripts/client-only-stubs.ts` imports Vite's types. pnpm's strict `node_modules` doesn't hoist either one. |
 | Node | 24 (`.nvmrc`) | Node 24 runs TypeScript files directly (type stripping). The measure script, the Vite config helpers and the CDK app rely on it. |
 
 `@park-ui/panda-preset` 0.43.1 is broken on npm (its postinstall runs `bun`), so it's not used.
@@ -26,7 +28,8 @@ Every project pins exact versions. Where the latest release broke something, the
 
 | Decision | Why |
 |---|---|
-| npm workspaces, and every project self-contained | `npm install && npm start` runs the whole demo. Any project can also be copied out of the repo and still install, build and test. `scripts/check-standalone.mjs` proves it, and CI runs it per project. |
+| pnpm workspaces, and every project self-contained | `pnpm install && pnpm start` runs the whole demo. Any project can also be copied out of the repo and still install, build and test. `scripts/check-standalone.mjs` proves it, and CI runs it per project. |
+| pnpm, with a 30-day `minimumReleaseAge` and build scripts blocked except esbuild's | A compromised release has a month to be caught before it can land here. Strict `node_modules` makes "declare every package you import" a hard failure rather than a convention, and it caught two undeclared imports in vue-ssr. `check-standalone` writes the same settings into each standalone copy. |
 | Contracts, fixtures, links and the edge function copied into each project that needs them | No cross-project imports, yet one canonical source in `contract/`. `scripts/check-sync.mjs` fails on any drift. |
 | The SSG projects keep a byte-identical copy of their SPA's `src/` in `src/spa/` | The "no rewrite" claim becomes a test. A change to the SPA must be synced, or CI fails. |
 | Every link back to the author comes from `contract/links.json` | One source of truth. `scripts/readme-links.mjs` renders the README link blocks, with UTM parameters. Pages that aren't published yet are marked `pending` and link to a fallback. |
@@ -49,7 +52,7 @@ Every project pins exact versions. Where the latest release broke something, the
 | Decision | Why |
 |---|---|
 | Replace, don't hydrate, in both SSG wrappers | The client restores state, runs the whole upgrade, then mounts, and the live render replaces the prerendered DOM. There are no hydration mismatches, and the upgrade can change anything before the first live render. The cost is rendering again what's already on screen. A hydrate mode is a stretch goal. |
-| vue-ssg: the client uses `createApp` (no hydration) and awaits the setup callback before mounting | That's how vite-ssg 29 behaves without `hydration: true`. Vue's mount clears the container, so it replaces. |
+| vue-ssg: the client uses `createApp` (no hydration) and awaits the setup callback before mounting | That's how vite-ssg 28 behaves without `hydration: true`. Vue's mount clears the container, so it replaces. |
 | vue-ssg: stand-ins are skipped when vite-ssg calls `createApp()` with no route | vite-ssg calls it once to read the routes. |
 | vue-ssg: the build drops beasties, `.vite/` and the unrendered `ssg/index.html` | Only the per-route pages and their assets ship. |
 | react-ssg: a 62-line prerender script instead of a framework | A Vite client build, a Vite SSR build, then `renderToString` per page into the client's HTML. The browser entry uses `createRoot`, which replaces the DOM. |
@@ -88,8 +91,8 @@ Every project pins exact versions. Where the latest release broke something, the
 |---|---|
 | Measure in Playwright Chromium, not an embedded browser pane | Embedded panes report no paint entries and no LCP inside iframes, and pause rendering when hidden, so React SSR's streamed boundary never appears. |
 | The showcase runs variants one after another, and scrolls each frame into view first | Concurrent runs compete for the CPU. Chrome throttles rendering in cross-origin frames that are off-screen. |
-| The showcase's "cold" mode is `no-store` at the edge only | The browser's memory cache may still hit. For a truly cold cache, `npm run measure` gives each run a fresh browser context. |
-| `npm run measure` loads each checkout top-level, with no host | There's no handshake wait, so the numbers are the checkout's own. The showcase can add host delay on purpose. |
+| The showcase's "cold" mode is `no-store` at the edge only | The browser's memory cache may still hit. For a truly cold cache, `pnpm run measure` gives each run a fresh browser context. |
+| `pnpm run measure` loads each checkout top-level, with no host | There's no handshake wait, so the numbers are the checkout's own. The showcase can add host delay on purpose. |
 | Resources are classified by file extension before `initiatorType` | A `link` preload of a `.js` file is a script. |
 | The Next.js build report counts every chunk in `.next/static` (708,925 B, polyfills included) | The showcase and the measure script count only what a page actually loads (177 KB). |
 

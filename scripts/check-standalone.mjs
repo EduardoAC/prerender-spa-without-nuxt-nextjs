@@ -1,13 +1,17 @@
 #!/usr/bin/env node
 // Proves every project is self-contained (CLAUDE.md Rule 1): copy each one out
-// of the repo into a temp directory, then run `npm install`, `npm run build`
-// and `npm test` there, with no access to the root node_modules.
+// of the repo into a temp directory, then run `pnpm install`, `pnpm run build`
+// and `pnpm test` there, with no access to the root node_modules.
+//
+// The copy gets a pnpm-workspace.yaml made from the root one without its
+// `packages` list, so the same supply-chain settings (the 30-day
+// minimumReleaseAge, the build-script allow-list) apply outside the repo.
 //
 //   node scripts/check-standalone.mjs              every project
 //   node scripts/check-standalone.mjs edge vue-spa only these
 //   KEEP_STANDALONE=1 node scripts/check-standalone.mjs   keep the temp dirs
 import { spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,6 +19,21 @@ import { fileURLToPath } from 'node:url'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const projectsDir = join(root, 'projects')
 const SKIP = new Set(['node_modules', 'dist', 'styled-system', '.nuxt', '.output', '.next', 'cdk.out', 'test-results', 'playwright-report', 'results'])
+
+/** The root pnpm-workspace.yaml minus its `packages` list: the settings every standalone copy keeps. */
+function standaloneSettings(workspaceYaml) {
+  const lines = workspaceYaml.split('\n')
+  const kept = []
+  for (let i = 0; i < lines.length; i++) {
+    if (/^packages:/.test(lines[i])) {
+      while (i + 1 < lines.length && /^\s+\S/.test(lines[i + 1])) i++
+      continue
+    }
+    kept.push(lines[i])
+  }
+  return kept.join('\n').replace(/^\n+/, '')
+}
+const settings = standaloneSettings(readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8'))
 
 const only = process.argv.slice(2)
 const projects = existsSync(projectsDir)
@@ -31,10 +50,10 @@ if (!projects.length) {
 
 const run = (cwd, args) => {
   const started = Date.now()
-  const result = spawnSync('npm', args, {
+  const result = spawnSync('pnpm', args, {
     cwd,
     encoding: 'utf8',
-    env: { ...process.env, npm_config_workspaces: '', CI: '1' },
+    env: { ...process.env, CI: '1' },
     maxBuffer: 64 * 1024 * 1024,
   })
   return { ok: result.status === 0, output: `${result.stdout}\n${result.stderr}`, ms: Date.now() - started }
@@ -46,7 +65,9 @@ for (const name of projects) {
   const temp = mkdtempSync(join(tmpdir(), `standalone-${name}-`))
   const target = join(temp, name)
   cpSync(join(projectsDir, name), target, { recursive: true, filter: (path) => !SKIP.has(basename(path)) })
-  const steps = [['install', '--no-audit', '--no-fund'], ...['build', 'test'].filter((s) => scripts[s]).map((s) => ['run', s])]
+  writeFileSync(join(target, 'pnpm-workspace.yaml'), settings)
+  // No lockfile travels with the copy, so the install resolves (CI would otherwise freeze it).
+  const steps = [['install', '--no-frozen-lockfile'], ...['build', 'test'].filter((s) => scripts[s]).map((s) => ['run', s])]
   process.stdout.write(`${name.padEnd(12)}`)
   let ok = true
   for (const step of steps) {
@@ -54,7 +75,7 @@ for (const name of projects) {
     process.stdout.write(` ${step[0] === "install" ? "install" : step[1]} ${result.ok ? '✓' : '✗'} (${(result.ms / 1000).toFixed(1)}s)`)
     if (!result.ok) {
       ok = false
-      failures.push(`${name}: npm ${step.join(' ')} failed\n${result.output.split('\n').slice(-40).join('\n')}`)
+      failures.push(`${name}: pnpm ${step.join(' ')} failed\n${result.output.split('\n').slice(-40).join('\n')}`)
       break
     }
   }

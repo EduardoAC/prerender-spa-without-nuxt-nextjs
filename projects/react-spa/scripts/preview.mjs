@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Tiny preview server for the built output: dist/ under the project prefix,
-// plus the mock API. Used by `npm run preview` and by the browser tests,
+// plus the mock API. Used by `pnpm run preview` and by the browser tests,
 // which run against the BUILT files, not the dev server.
 //
-//   npm run preview   → http://localhost:4173/vue-spa/index-v1.2.0.html?locale=pl-PL&page=deposit
+//   pnpm run preview   → http://localhost:4173/vue-spa/index-v1.2.0.html?locale=pl-PL&page=deposit
 //   (use http://pl.localhost:4173/… to get a market from the host)
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -73,7 +73,7 @@ export function startPreview({ port = Number(process.env.PORT ?? 4173), latencyM
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!existsSync(join(projectRoot, 'dist'))) {
-    console.error('dist/ is missing: run `npm run build` first.')
+    console.error('dist/ is missing: run `pnpm run build` first.')
     process.exit(1)
   }
   startPreview()

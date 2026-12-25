@@ -5,7 +5,7 @@
 // the metrics in `window.__acmeMessages`.
 //
 // Writes results/{date}.json (settings, environment, summaries, every run) and
-// results/{date}.md (a table to share). Run `npm start` at the repo root first.
+// results/{date}.md (a table to share). Run `pnpm start` at the repo root first.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -34,7 +34,7 @@ if (options.help) {
 const edge = new URL(options.edge)
 const health = await fetch(new URL('/__edge/health', edge)).catch(() => null)
 if (!health?.ok) {
-  console.error(`The edge server isn't answering at ${edge.origin}. Start the demo first: npm start (at the repo root).`)
+  console.error(`The edge server isn't answering at ${edge.origin}. Start the demo first: pnpm start (at the repo root).`)
   process.exit(1)
 }
 const variants = []

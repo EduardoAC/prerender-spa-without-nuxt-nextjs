@@ -20,7 +20,7 @@ export default mergeConfig(
     test: {
       projects: [
         { extends: true, test: { name: 'unit', include: ['test/unit/**/*.test.ts'], environment: 'node' } },
-        // The prerendered output itself: run `npm run build` first.
+        // The prerendered output itself: run `pnpm run build` first.
         { extends: true, test: { name: 'dist', include: ['test/dist/**/*.test.ts'], environment: 'node' } },
         {
           extends: true,

@@ -215,7 +215,7 @@ function proxy(req, res, target, url) {
       upstreamRes.pipe(res)
     },
   )
-  forward.on('error', () => send(res, 502, 'text/plain; charset=utf-8', `${target.prefix} is not running at ${target.target}. Start it with npm start at the repo root.\n`))
+  forward.on('error', () => send(res, 502, 'text/plain; charset=utf-8', `${target.prefix} is not running at ${target.target}. Start it with pnpm start at the repo root.\n`))
   req.pipe(forward)
 }
 

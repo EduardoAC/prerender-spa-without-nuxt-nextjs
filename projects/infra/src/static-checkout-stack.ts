@@ -139,7 +139,7 @@ export class StaticCheckoutStack extends cdk.Stack {
     for (const variant of STATIC_VARIANTS) {
       const dist = join(props.distRoot, variant, 'dist')
       if (!existsSync(join(dist, 'build-report.json'))) {
-        cdk.Annotations.of(this).addWarning(`${variant} isn't built (${dist}); it won't be deployed. Run npm run build at the repo root first.`)
+        cdk.Annotations.of(this).addWarning(`${variant} isn't built (${dist}); it won't be deployed. Run pnpm run build at the repo root first.`)
         continue
       }
       // One asset (the whole dist/), split by `aws s3 sync` filters: excludes, then includes.

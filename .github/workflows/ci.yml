@@ -43,35 +43,40 @@ jobs:
         project: [edge, vue-spa, vue-ssg, vue-ssr, react-spa, react-ssg, react-ssr, showcase, infra]
     steps:
       - uses: actions/checkout@v4
+      # The pnpm version comes from "packageManager" in package.json.
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: pnpm
       # Self-containment: the project is copied out of the repo and installs,
-      # builds and tests there on its own, with no root node_modules.
+      # builds and tests there on its own, with no root node_modules. The copy
+      # keeps the 30-day minimumReleaseAge from pnpm-workspace.yaml.
       - name: Standalone install, build and test
         run: node scripts/check-standalone.mjs ${{ matrix.project }}
       # Then the browser-mode tests, against the built output, inside the monorepo.
+      # The frozen install also re-checks the lockfile against minimumReleaseAge.
       - name: Browser tests
         if: ${{ !contains(fromJSON('["edge", "infra"]'), matrix.project) }}
         run: |
-          npm ci
-          npx playwright install --with-deps chromium
-          npm run build -w projects/${{ matrix.project }}
-          npm run test:browser -w projects/${{ matrix.project }}
+          pnpm install --frozen-lockfile
+          pnpm -C projects/${{ matrix.project }} exec playwright install --with-deps chromium
+          pnpm -C projects/${{ matrix.project }} run build
+          pnpm -C projects/${{ matrix.project }} run test:browser
 
   synth:
     name: cdk synth
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       # Synthesise with the real builds of the four static variants. No AWS credentials.
       - run: |
-          for project in vue-spa vue-ssg react-spa react-ssg; do npm run build -w projects/$project; done
-      - run: npx cdk synth --quiet --no-notices
+          for project in vue-spa vue-ssg react-spa react-ssg; do pnpm -C projects/$project run build; done
+      - run: pnpm exec cdk synth --quiet --no-notices
         working-directory: projects/infra

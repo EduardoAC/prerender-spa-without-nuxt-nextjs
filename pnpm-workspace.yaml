@@ -1,0 +1,17 @@
+# pnpm workspace: every folder under projects/ is a self-contained project
+# (CLAUDE.md Rule 1). One lockfile, pnpm-lock.yaml, at the root.
+packages:
+  - projects/*
+
+# Supply-chain guard: never install a version published less than 30 days ago
+# (30 × 24 × 60 = 43200 minutes). Setting it explicitly also makes it strict,
+# so an install that needs a younger version fails instead of quietly picking it.
+# Applies to transitive dependencies too. scripts/check-standalone.mjs copies
+# every setting below this line into each standalone copy, so the gate holds
+# outside the repo as well.
+minimumReleaseAge: 43200
+
+# Dependency build scripts are blocked unless listed here. esbuild's
+# postinstall checks that its platform binary is in place.
+allowBuilds:
+  esbuild: true

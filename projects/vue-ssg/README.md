@@ -48,7 +48,7 @@ Plain Vue has no `<ClientOnly>` for modules, and no `"use client"`. The wrapper 
 
 ## In the browser: the client upgrade, then mount (no hydration)
 
-**How vite-ssg 29 mounts on the client** (checked in its source):
+**How vite-ssg 28 mounts on the client** (checked in its source):
 
 - It uses `createApp`, not `createSSRApp`, unless you pass `hydration: true`.
 - It awaits your setup callback, then `router.isReady()`, then `app.mount()`.
@@ -89,23 +89,23 @@ The upgrade reuses the SPA's own steps (`handshakeStep`, `liveDataStep`, `initSt
 ## Run it
 
 ```bash
-npm install
-npm run build          # SPA (vite build) + prerender (vite-ssg build)
-npm run preview        # dist/ + mock API + the edge function, on :4174
-npm test               # unit tests + checks on the prerendered dist/
-npx playwright install chromium   # once
-npm run test:browser   # Vitest Browser Mode against the built dist/
-npm run dev            # the prerender entry in dev (client-only, no prerender)
-npm run dev:spa        # the SPA entry in dev
+pnpm install
+pnpm run build          # SPA (vite build) + prerender (vite-ssg build)
+pnpm run preview        # dist/ + mock API + the edge function, on :4174
+pnpm test               # unit tests + checks on the prerendered dist/
+pnpm exec playwright install chromium   # once
+pnpm run test:browser   # Vitest Browser Mode against the built dist/
+pnpm run dev            # the prerender entry in dev (client-only, no prerender)
+pnpm run dev:spa        # the SPA entry in dev
 ```
 
 Open `http://pl.localhost:4174/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit`.
 
 - Add `&method=card&theme=dark` to see URL settings win after the upgrade.
 - Use `locale=pt-BR` on `pl.localhost` to get the SPA fallback.
-- `PREVIEW_LATENCY_MS=300 npm run preview` slows down the API, so the prerendered form visibly waits before it becomes usable.
+- `PREVIEW_LATENCY_MS=300 pnpm run preview` slows down the API, so the prerendered form visibly waits before it becomes usable.
 
-Inside the monorepo, run `npm run build -w projects/vue-ssg` or `npm test -w projects/vue-ssg`, and `npm start` at the root. Copied out of the repo, the project still installs, builds and tests on its own.
+Inside the monorepo, run `pnpm -C projects/vue-ssg run build` or `pnpm -C projects/vue-ssg test`, and `pnpm start` at the root. Copied out of the repo, the project still installs, builds and tests on its own. Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 
 ## Tests
 
@@ -141,7 +141,7 @@ Related reading on testing customer journeys from the outside in:
 
 ## Versions
 
-vite-ssg 29.1.0, vue-router 5.7.7 (a vite-ssg peer dependency), plus the same pins as [`vue-spa`](../vue-spa#styling-park-ui-for-vue). That page explains the Panda 1.12.3 and TypeScript 6.0.3 pins. Critical-CSS inlining (beasties) is off, so every variant ships the same CSS.
+vite-ssg 28.3.0, vue-router 5.5.1 (a vite-ssg peer dependency), plus the same pins as [`vue-spa`](../vue-spa#styling-park-ui-for-vue). That page explains the Panda 1.12.3 and TypeScript 6.0.3 pins. Critical-CSS inlining (beasties) is off, so every variant ships the same CSS.
 
 ## How it compares
 

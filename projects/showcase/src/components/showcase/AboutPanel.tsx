@@ -26,7 +26,7 @@ export function AboutPanel() {
             </Button>
           ))}
           <Text textStyle="xs" color="fg.muted">
-            CPU throttling can't be set from a page. For a lower-end device, open Chrome DevTools → Performance and pick a 4× CPU slowdown, or run npm run measure for reproducible
+            CPU throttling can't be set from a page. For a lower-end device, open Chrome DevTools → Performance and pick a 4× CPU slowdown, or run pnpm run measure for reproducible
             numbers with network and CPU throttling.
           </Text>
         </Stack>

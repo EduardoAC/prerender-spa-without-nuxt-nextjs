@@ -18,21 +18,21 @@
     "test:browser": "vitest run --project browser"
   },
   "dependencies": {
-    "@ark-ui/vue": "5.40.3",
+    "@ark-ui/vue": "5.40.1",
     "lucide-vue-next": "1.0.0",
-    "pinia": "4.1.1",
-    "vue": "3.5.48"
+    "pinia": "4.1.0",
+    "vue": "3.5.46"
   },
   "devDependencies": {
     "@pandacss/dev": "1.12.3",
-    "@types/node": "26.6.12",
-    "@vitejs/plugin-vue": "6.1.2",
+    "@types/node": "26.6.10",
+    "@vitejs/plugin-vue": "6.0.11",
     "@vitest/browser-playwright": "5.1.2",
-    "playwright": "1.66.1",
-    "postcss": "8.5.35",
+    "playwright": "1.65.1",
+    "postcss": "8.5.33",
     "typescript": "6.0.3",
-    "vite": "8.4.6",
+    "vite": "8.3.8",
     "vitest": "5.1.2",
-    "vue-tsc": "3.4.4"
+    "vue-tsc": "3.3.14"
   }
 }

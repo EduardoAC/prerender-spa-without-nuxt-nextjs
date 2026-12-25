@@ -1,4 +1,4 @@
-// `npx cdk synth` needs no AWS credentials: the stack is environment-agnostic.
+// `pnpm exec cdk synth` needs no AWS credentials: the stack is environment-agnostic.
 import cdk from 'aws-cdk-lib'
 import { resolve } from 'node:path'
 import { StaticCheckoutStack } from '../src/static-checkout-stack.ts'

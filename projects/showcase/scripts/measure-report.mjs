@@ -14,7 +14,7 @@ export const NETWORKS = {
   'slow-4g': { latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 },
 }
 
-export const USAGE = `npm run measure -- [options]       (the demo must be running: npm start)
+export const USAGE = `pnpm run measure [options]       (the demo must be running: pnpm start)
 
   --runs <n>          measured loads per variant × page (default 3)
   --cpu <rate>        CPU slowdown, 1 = none (default 4)

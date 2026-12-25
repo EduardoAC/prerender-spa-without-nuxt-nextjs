@@ -76,17 +76,17 @@ The upgrade reuses the SPA's own steps (`handshakeStep`, `liveDataStep`, `initSt
 ## Run it
 
 ```bash
-npm install
-npm run build          # tsc + SPA (vite build) + prerender (node scripts/prerender.mjs)
-npm run preview        # dist/ + mock API + the edge function, on :4173
-npm test               # unit tests + checks on the prerendered dist/
-npx playwright install chromium   # once
-npm run test:browser   # Vitest Browser Mode against the built dist/
+pnpm install
+pnpm run build          # tsc + SPA (vite build) + prerender (node scripts/prerender.mjs)
+pnpm run preview        # dist/ + mock API + the edge function, on :4173
+pnpm test               # unit tests + checks on the prerendered dist/
+pnpm exec playwright install chromium   # once
+pnpm run test:browser   # Vitest Browser Mode against the built dist/
 ```
 
-Open `http://pl.localhost:4173/react-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit`, and add `&method=card&theme=dark` to see URL settings win. `PREVIEW_LATENCY_MS=300 npm run preview` makes the wait before Ready visible.
+Open `http://pl.localhost:4173/react-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit`, and add `&method=card&theme=dark` to see URL settings win. `PREVIEW_LATENCY_MS=300 pnpm run preview` makes the wait before Ready visible.
 
-Inside the monorepo, use `npm run build -w projects/react-ssg` and `npm test -w projects/react-ssg`. Copied out of the repo, it still installs, builds and tests on its own.
+Inside the monorepo, use `pnpm -C projects/react-ssg run build` and `pnpm -C projects/react-ssg test`. Copied out of the repo, it still installs, builds and tests on its own. Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 
 ## Tests
 

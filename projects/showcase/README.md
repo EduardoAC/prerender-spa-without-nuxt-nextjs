@@ -15,7 +15,7 @@ This is a React + Park UI host app. It embeds the same checkout built six ways (
 
 - **It's the host.** Each checkout runs in an iframe and sends `acme:hello`. The showcase answers with `acme:settings`, including `hostStartTime`, after the **host reply delay** you choose ([`src/lib/host.ts`](src/lib/host.ts)). It listens for `acme:ready` (the live "usable" badge) and `acme:metrics` (the numbers). Metrics from an earlier run are ignored by run id.
 - **One at a time.** The runner ([`src/lib/runner.ts`](src/lib/runner.ts)) loads the selected variants one after the other, N times, so they don't compete for the same CPU and network while they're measured. Each frame is scrolled into view before it loads, because Chrome doesn't render off-screen cross-origin frames.
-- **Network profile and cache mode** are set on the edge server (`POST /__edge/session`), because cookies set on `localhost` don't reach the `{market}.localhost` iframes. Cold mode makes the edge answer with `Cache-Control: no-store`. Files the browser cached during earlier warm runs can still come from its memory cache; for strictly cold numbers, use `npm run measure`, which starts a fresh browser context for every run.
+- **Network profile and cache mode** are set on the edge server (`POST /__edge/session`), because cookies set on `localhost` don't reach the `{market}.localhost` iframes. Cold mode makes the edge answer with `Cache-Control: no-store`. Files the browser cached during earlier warm runs can still come from its memory cache; for strictly cold numbers, use `pnpm run measure`, which starts a fresh browser context for every run.
 - **The host's per-market flag.** In production the host chooses the entry per market. The "SSG entry" control is that flag: "SPA fallback" adds `?entry=spa`, the edge serves the SSG project's SPA entry, and its runs get their own row ("· SPA entry"). The SPA is always deployed next to the prerendered pages, as the fallback.
 - **Presentation mode** (the third tab) shows two variants side by side in large type, with only LCP and Ready. It's made for a projector: the SPA against its SSG wrapper on the high-latency profile.
 - **Build facts** come from each variant's `/{variant}/build-report.json`.
@@ -26,13 +26,13 @@ This is a React + Park UI host app. It embeds the same checkout built six ways (
 
 A page can't throttle the CPU. To see a lower-end device:
 - open Chrome DevTools → Performance and pick a 4× CPU slowdown before you press Run;
-- or run `npm run measure` at the repo root for reproducible numbers with network and CPU throttling.
+- or run `pnpm run measure` at the repo root for reproducible numbers with network and CPU throttling.
 
 ### Keep the tab visible
 
 A hidden tab doesn't paint. FCP and LCP are then missing, and React's streamed SSR content may never be revealed. The showcase warns when the tab was hidden during a run. Some embedded browsers (for example, IDE preview panes) don't report paint timings inside iframes at all; use Chrome.
 
-## Reproducible numbers: `npm run measure`
+## Reproducible numbers: `pnpm run measure`
 
 The showcase measures in your browser, as it is. For numbers you can reproduce and share, [`scripts/measure.mjs`](scripts/measure.mjs) loads every variant × page N times in Playwright Chromium:
 - it throttles the network and CPU through the Chrome DevTools Protocol (`Network.emulateNetworkConditions`, `Emulation.setCPUThrottlingRate`);
@@ -49,11 +49,11 @@ It writes `results/{date}.json` (the settings, the environment, the summaries an
 The full write-up of these findings, and how to read them, is in [`docs/FINDINGS.md`](../../docs/FINDINGS.md).
 
 ```bash
-npm start                                        # at the repo root, in one terminal
-npm run measure                                  # in another: 3 cold runs, 4× CPU, slow 4G, one deposit page per market
-npm run measure -- --runs 10 --pages all         # every market × locale × journey
-npm run measure -- --cache warm --network none --cpu 1 --variants vue-spa,vue-ssg
-npm run measure -- --help
+pnpm start                                        # at the repo root, in one terminal
+pnpm run measure                                  # in another: 3 cold runs, 4× CPU, slow 4G, one deposit page per market
+pnpm run measure --runs 10 --pages all         # every market × locale × journey
+pnpm run measure --cache warm --network none --cpu 1 --variants vue-spa,vue-ssg
+pnpm run measure --help
 ```
 
 | Option | Default | Meaning |
@@ -70,20 +70,20 @@ The checkouts load top-level, with no host, so they use their default settings i
 
 ## Run it
 
-From the repo root, `npm install && npm start` builds everything and serves the showcase at **http://localhost:8080**, through the edge server.
+From the repo root, `pnpm install && pnpm start` builds everything and serves the showcase at **http://localhost:8080**, through the edge server.
 
 On its own:
 
 ```bash
-npm install
-npm run build          # panda codegen + tsc + vite build → dist/
-npm run dev            # http://localhost:5180 (the edge must be running on :8080 for the iframes)
-npm test               # unit tests + checks on the built dist/
-npx playwright install chromium   # once
-npm run test:browser   # Vitest Browser Mode: the built showcase against a fake edge
+pnpm install
+pnpm run build          # panda codegen + tsc + vite build → dist/
+pnpm run dev            # http://localhost:5180 (the edge must be running on :8080 for the iframes)
+pnpm test               # unit tests + checks on the built dist/
+pnpm exec playwright install chromium   # once
+pnpm run test:browser   # Vitest Browser Mode: the built showcase against a fake edge
 ```
 
-Inside the monorepo, use `npm run build -w projects/showcase` and `npm test -w projects/showcase`. Copied out of the repo, it still installs, builds and tests on its own.
+Inside the monorepo, use `pnpm -C projects/showcase run build` and `pnpm -C projects/showcase test`. Copied out of the repo, it still installs, builds and tests on its own. Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 
 ## Tests
 

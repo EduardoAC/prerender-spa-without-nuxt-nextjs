@@ -6,7 +6,7 @@ This page records what the repository measured and how to read it. It stands on 
 
 ## The committed run
 
-`npm run measure` on 25 December 2026:
+`pnpm run measure` on 25 December 2026:
 - **load:** 3 cold runs × 4 pages (one deposit page per market) × 6 variants, so 12 loads per variant;
 - **throttling:** 4× CPU slowdown, and slow 4G (150 ms latency, 1.6 Mbps down) through the Chrome DevTools Protocol;
 - **environment:** Chromium 161 on an Apple-silicon laptop, with a fresh browser context per run.
@@ -58,9 +58,9 @@ The trade-offs behind these choices are in the [root README](../README.md#the-op
 ## Reproduce it
 
 ```bash
-npm install
-npm start                      # the demo on http://localhost:8080
-npm run measure                # in another terminal: writes projects/showcase/results/{date}.json and .md
+pnpm install
+pnpm start                      # the demo on http://localhost:8080
+pnpm run measure                # in another terminal: writes projects/showcase/results/{date}.json and .md
 ```
 
 Your numbers will differ by machine; the shape shouldn't. If it does, that's a finding worth reporting.

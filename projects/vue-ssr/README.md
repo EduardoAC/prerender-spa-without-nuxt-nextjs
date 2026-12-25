@@ -35,18 +35,18 @@ Server-Timing: render;dur=…, api;dur=…
 ## Run it
 
 ```bash
-npm install
-npm run build            # panda codegen + nuxt typecheck + nuxt build → .output/
-npm start                # http://localhost:3001/vue-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit
-npm run dev              # nuxt dev on :3001
-npm test                 # unit tests + tests against the built server
-npx playwright install chromium   # once
-npm run test:browser     # Vitest Browser Mode against the built server
+pnpm install
+pnpm run build            # panda codegen + nuxt typecheck + nuxt build → .output/
+pnpm start                # http://localhost:3001/vue-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit
+pnpm run dev              # nuxt dev on :3001
+pnpm test                 # unit tests + tests against the built server
+pnpm exec playwright install chromium   # once
+pnpm run test:browser     # Vitest Browser Mode against the built server
 ```
 
-The market comes from the host: open `http://pl.localhost:3001/vue-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit`. `API_BASE=http://127.0.0.1:8080 npm start` sends the server-side calls to the edge's mock API. That's what the root `npm start` does, with this server on port 3001 behind the edge on 8080.
+The market comes from the host: open `http://pl.localhost:3001/vue-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit`. `API_BASE=http://127.0.0.1:8080 pnpm start` sends the server-side calls to the edge's mock API. That's what the root `pnpm start` does, with this server on port 3001 behind the edge on 8080.
 
-Inside the monorepo, use `npm run build -w projects/vue-ssr` and `npm test -w projects/vue-ssr`. Copied out of the repo, it still installs, builds and tests on its own.
+Inside the monorepo, use `pnpm -C projects/vue-ssr run build` and `pnpm -C projects/vue-ssr test`. Copied out of the repo, it still installs, builds and tests on its own. Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 
 ## Tests
 
@@ -78,7 +78,7 @@ Related reading on testing customer journeys from the outside in:
 
 ## Versions
 
-Nuxt 4.7.1, Vue 3.5.48, with the same Panda CSS 1.12.3, Ark UI 5.40.3 and TypeScript 6.0.3 pins as [`vue-spa`](../vue-spa#styling-park-ui-for-vue). Panda runs through Nuxt's PostCSS config. Its `@/theme` imports were made relative, because Nuxt 4's root `tsconfig.json` only references the generated configs. `esbuild` 0.28.2 is a direct dev dependency, so a fresh install outside the monorepo doesn't hoist Panda's pinned esbuild 0.25 over Vite 8's optional esbuild peer, which fails with ERESOLVE.
+Nuxt 4.7.0, Vue 3.5.46, with the same Panda CSS 1.12.3, Ark UI 5.40.1 and TypeScript 6.0.3 pins as [`vue-spa`](../vue-spa#styling-park-ui-for-vue). Panda runs through Nuxt's PostCSS config. Its `@/theme` imports were made relative, because Nuxt 4's root `tsconfig.json` only references the generated configs. `esbuild` 0.28.2 is a direct dev dependency: it gives Vite 8 the optional esbuild peer it supports (`^0.27 || ^0.28`), apart from Panda's esbuild 0.25. `vite` 8.3.8 is declared too, because `scripts/client-only-stubs.ts` imports its types. Under npm both arrived through hoisting; pnpm's strict `node_modules` needs them declared.
 
 ## How it compares
 

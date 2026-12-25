@@ -49,18 +49,18 @@ The contracts in [`src/contract`](src/contract) are synced copies of the repo's 
 ## Run it
 
 ```bash
-npm install
-npm run dev            # http://localhost:5176/react-spa/?locale=pl-PL&page=deposit (mock API included)
-npm run build          # tsc + vite build → dist/index-v1.2.0.html, dist/index.html, dist/build-report.json
-npm run preview        # dist/ + mock API on :4173
-npm test               # unit tests
-npx playwright install chromium   # once
-npm run test:browser   # Vitest Browser Mode against the built dist/
+pnpm install
+pnpm run dev            # http://localhost:5176/react-spa/?locale=pl-PL&page=deposit (mock API included)
+pnpm run build          # tsc + vite build → dist/index-v1.2.0.html, dist/index.html, dist/build-report.json
+pnpm run preview        # dist/ + mock API on :4173
+pnpm test               # unit tests
+pnpm exec playwright install chromium   # once
+pnpm run test:browser   # Vitest Browser Mode against the built dist/
 ```
 
 Open `http://pl.localhost:4173/react-spa/index-v1.2.0.html?locale=pl-PL&page=deposit`. URL settings: `&method=card`, `&channel=ios`, `&theme=dark`.
 
-Inside the monorepo, use `npm run build -w projects/react-spa` and `npm test -w projects/react-spa`. Copied out of the repo, it still installs, builds and tests on its own.
+Inside the monorepo, use `pnpm -C projects/react-spa run build` and `pnpm -C projects/react-spa test`. Copied out of the repo, it still installs, builds and tests on its own. Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 
 ## Tests
 
@@ -93,7 +93,7 @@ The UI components come from the **Park UI CLI**: `init`, then `add button field 
 - **Panda CSS 1.12.3**, not 2.x. Panda 2 removes `createStyleContext`, which every Park UI component uses. Upstream is built on Panda 1.8.1.
 - **TypeScript 6.0.3**, not 7.x. TypeScript 7 is the native compiler, and it lacks the compiler API the toolchain still uses. This keeps both frameworks on one compiler.
 - **Hand edits.** The `canvas` token and the `l1`–`l3` radii were added to `panda.config.ts` by hand, with the same values as the upstream preset (the CLI output misses them). `staticCss` lists the eleven recipes the checkout uses, the same list in all six projects, so both frameworks ship comparable CSS. The CLI's extra recipes (table, tabs, segment group) generate no CSS unless used.
-- **Pins:** React 19.3.1, Ark UI 5.40.3, lucide-react 1.96.0, Vite 8.4.6.
+- **Pins:** React 19.3.1, Ark UI 5.40.1, lucide-react 1.80.0, Vite 8.3.8 (each the newest release at least 30 days old).
 
 ## How it compares
 

@@ -31,20 +31,19 @@
   "homepage": "https://eduardoac.dev/projects/prerender-spa-without-nuxt-nextjs",
   "license": "MIT",
   "type": "module",
-  "workspaces": [
-    "projects/*"
-  ],
+  "packageManager": "pnpm@12.23.0",
   "engines": {
-    "node": ">=24"
+    "node": ">=24",
+    "pnpm": ">=12"
   },
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
-    "test": "npm test --workspaces --if-present",
-    "test:browser": "npm run test:browser --workspaces --if-present",
+    "build": "pnpm -r --workspace-concurrency=1 --if-present run build",
+    "test": "pnpm -r --workspace-concurrency=1 --if-present run test",
+    "test:browser": "pnpm -r --workspace-concurrency=1 --if-present run test:browser",
     "start": "node scripts/start-all.mjs",
-    "measure": "npm run measure -w projects/showcase --",
+    "measure": "pnpm --filter @acme-demo/showcase run measure",
     "links": "node scripts/readme-links.mjs",
     "check": "node scripts/check-sync.mjs && node scripts/check-standalone.mjs && node scripts/check-links.mjs && node scripts/check-leaks.mjs",
-    "verify": "npm run build && npm test && npm run check"
+    "verify": "pnpm run build && pnpm run test && pnpm run check"
   }
 }

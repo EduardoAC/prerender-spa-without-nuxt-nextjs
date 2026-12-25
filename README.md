@@ -17,12 +17,14 @@ You can add static site generation (prerendering) to an existing Vue or React si
 
 ## Explore it yourself
 
+You need Node 24 (see `.nvmrc`) and pnpm 12. Run `corepack enable pnpm`, or `npm install -g pnpm`. Either way, pnpm switches to the version pinned in `packageManager`.
+
 ```bash
-npm install
-npm start        # builds everything, then http://localhost:8080
+pnpm install
+pnpm start        # builds everything, then http://localhost:8080
 ```
 
-Open **http://localhost:8080**. Pick a market, locale, journey and network profile, and press **Run**. For numbers you can reproduce, with network and CPU throttling, run `npm run measure` in a second terminal.
+Open **http://localhost:8080**. Pick a market, locale, journey and network profile, and press **Run**. For numbers you can reproduce, with network and CPU throttling, run `pnpm run measure` in a second terminal.
 
 ## One checkout, six ways
 
@@ -114,30 +116,37 @@ Every option is valid, and none is free. The SSG wrapper is worth it when the co
 
 ## Run one project on its own
 
-Every project is an npm workspace and also stands alone:
+Every project is a package in the pnpm workspace, and it also stands alone:
 
 ```bash
-npm run dev -w projects/vue-ssg            # one project, inside the repo
-npm run build -w projects/vue-ssg
-npm test -w projects/vue-ssg
-npm run test:browser -w projects/vue-ssg   # Vitest Browser Mode against the build (npx playwright install chromium, once)
+pnpm -C projects/vue-ssg run dev            # one project, inside the repo
+pnpm -C projects/vue-ssg run build
+pnpm -C projects/vue-ssg test
+pnpm -C projects/vue-ssg run test:browser   # Vitest Browser Mode against the build (pnpm -C projects/vue-ssg exec playwright install chromium, once)
 ```
 
-To take one out of the repo, copy its folder anywhere; it has its own dependencies, configs, fixtures and README:
+To take one out of the repo, copy its folder anywhere. It has its own dependencies, configs, fixtures and README. Also copy the root `pnpm-workspace.yaml` without its `packages` list, so the same supply-chain settings apply:
 
 ```bash
-cp -r projects/react-ssg ~/somewhere/react-ssg && cd ~/somewhere/react-ssg
-npm install && npm run build && npm test && npm run dev
+cp -r projects/react-ssg ~/somewhere/react-ssg
+grep -v -e '^packages:' -e '^  - projects/' pnpm-workspace.yaml > ~/somewhere/react-ssg/pnpm-workspace.yaml
+cd ~/somewhere/react-ssg && pnpm install && pnpm run build && pnpm test && pnpm run dev
 ```
 
 `node scripts/check-standalone.mjs` proves this for every project, in CI too.
 
 | Command (repo root) | What it does |
 |---|---|
-| `npm start` | Builds everything, then starts Nuxt on 3001, Next.js on 3002 and the edge on 8080 (`--no-build` skips the builds) |
-| `npm run build`, `npm test`, `npm run test:browser` | Every workspace |
-| `npm run measure` | Playwright Chromium, every variant × page, CDP network + CPU throttling → `projects/showcase/results/` |
-| `npm run verify` | Build, test, then `check-sync`, `check-standalone`, `check-links` and the leak scan |
+| `pnpm start` | Builds everything, then starts Nuxt on 3001, Next.js on 3002 and the edge on 8080 (`--no-build` skips the builds) |
+| `pnpm run build`, `pnpm test`, `pnpm run test:browser` | Every workspace |
+| `pnpm run measure` | Playwright Chromium, every variant × page, CDP network + CPU throttling → `projects/showcase/results/` |
+| `pnpm run verify` | Build, test, then `check-sync`, `check-standalone`, `check-links` and the leak scan |
+
+### Dependency policy
+
+- **30-day release-age gate.** Installs use pnpm with `minimumReleaseAge: 43200` (30 days) in [`pnpm-workspace.yaml`](pnpm-workspace.yaml). pnpm refuses any version published less than 30 days ago, direct or transitive, so a compromised release has a month to be caught before it can land here. Every pin is the newest version that's at least 30 days old.
+- **Build scripts are blocked by default.** Dependency build scripts run only for packages listed in `allowBuilds` (just esbuild).
+- **Strict `node_modules`.** A project can only import what its own `package.json` declares, which backs the self-containment rule.
 
 ## Documentation
 
@@ -177,7 +186,7 @@ No. The client restores the build-time state, runs the whole client upgrade, the
 At build time there's no user and no arm, so the build renders control, and users in a variant briefly see control until the live app takes over. Experiments are left out of this demo on purpose. If yours change above-the-fold content, keep them out of the prerendered part.
 
 **How accurate are the numbers?**
-They're directional. The showcase runs variants one at a time in your browser. `npm run measure` gives each cold run a fresh browser context and throttles CPU and network. Both report medians and P90s with the run count. Compare variants within one metric, on the same page and profile. No statistical test is run.
+They're directional. The showcase runs variants one at a time in your browser. `pnpm run measure` gives each cold run a fresh browser context and throttles CPU and network. Both report medians and P90s with the run count. Compare variants within one metric, on the same page and profile. No statistical test is run.
 
 ## Background
 

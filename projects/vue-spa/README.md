@@ -50,18 +50,18 @@ The SPA itself never shows these states, but the prerendered page does.
 ## Run it
 
 ```bash
-npm install
-npm run dev            # http://localhost:5173/vue-spa/?locale=pl-PL&page=deposit (mock API included)
-npm run build          # dist/index-v1.2.0.html + dist/index.html (alias) + dist/build-report.json
-npm run preview        # serves dist/ and the mock API on :4173
-npm test               # unit tests (Vitest)
-npx playwright install chromium   # once
-npm run test:browser   # Vitest Browser Mode against the built dist/
+pnpm install
+pnpm run dev            # http://localhost:5173/vue-spa/?locale=pl-PL&page=deposit (mock API included)
+pnpm run build          # dist/index-v1.2.0.html + dist/index.html (alias) + dist/build-report.json
+pnpm run preview        # serves dist/ and the mock API on :4173
+pnpm test               # unit tests (Vitest)
+pnpm exec playwright install chromium   # once
+pnpm run test:browser   # Vitest Browser Mode against the built dist/
 ```
 
-Open `http://pl.localhost:4173/vue-spa/index-v1.2.0.html?locale=pl-PL&page=deposit`. The market comes from the host: try `br.`, `ro.` or `gr.localhost` with a matching locale. URL settings: `&method=card`, `&channel=ios`, `&theme=dark`. `PREVIEW_LATENCY_MS=100 npm run preview` adds latency to the API.
+Open `http://pl.localhost:4173/vue-spa/index-v1.2.0.html?locale=pl-PL&page=deposit`. The market comes from the host: try `br.`, `ro.` or `gr.localhost` with a matching locale. URL settings: `&method=card`, `&channel=ios`, `&theme=dark`. `PREVIEW_LATENCY_MS=100 pnpm run preview` adds latency to the API.
 
-Inside the monorepo: `npm run build -w projects/vue-spa`, `npm test -w projects/vue-spa`. `npm start` at the root runs it with the other variants behind the edge server, and in the showcase. Copied anywhere else, it still installs, builds and tests on its own (`scripts/check-standalone.mjs` proves it).
+Inside the monorepo: `pnpm -C projects/vue-spa run build`, `pnpm -C projects/vue-spa test`. `pnpm start` at the root runs it with the other variants behind the edge server, and in the showcase. Copied anywhere else, it still installs, builds and tests on its own (`scripts/check-standalone.mjs` proves it). Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 
 ## Tests
 
@@ -98,7 +98,7 @@ Version notes, pinned exactly in `package.json`:
 
 - **Panda CSS 1.12.3**, not 2.x. Panda 2 removes `createStyleContext`, which every Park UI component uses, and stops injecting presets. Upstream Park UI is built on Panda 1.8.1, and 1.12.3 is the newest 1.x.
 - **TypeScript 6.0.3**, not 7.x. TypeScript 7 is the native compiler, and it no longer exposes the compiler API that `vue-tsc` relies on.
-- **Ark UI 5.40.3.** It works with the Park UI recipes; upstream pins 5.30.0.
+- **Ark UI 5.40.1.** It works with the Park UI recipes; upstream pins 5.30.0.
 - **Typing workaround:** Panda's generated Vue types reject valid props under vue-tsc. Each wrapper is cast to a loose component type in [`park.ts`](src/components/ui/park.ts), and the runtime is unchanged.
 - **Controlled radio group:** Panda's Vue `styled()` keeps `modelValue` for native inputs only. So the method picker uses Ark's `useRadioGroup` with `RootProvider`.
 - **`staticCss`:** it lists the eleven recipes the checkout uses with every variant (`['*']`). Panda's extractor can't see variants applied through `RootProvider`, and the list is the same in all six projects, so every variant ships the same recipe CSS.

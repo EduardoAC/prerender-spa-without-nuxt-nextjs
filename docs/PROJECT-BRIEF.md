@@ -181,11 +181,11 @@ Plain Vue and React SPAs have no equivalent of Next.js's `"use client"` or Nuxt'
 
 ## 9. Success criteria for the repository
 
-1. `npm install && npm start`, then `http://localhost:8080`, shows all six variants side by side for any market, locale, journey and network profile within 5 minutes of cloning.
+1. `pnpm install && pnpm start`, then `http://localhost:8080`, shows all six variants side by side for any market, locale, journey and network profile within 5 minutes of cloning.
 2. A visitor can see the visible-vs-usable gap of the SSG wrapper and the server cost of SSR without reading code.
-3. `npm run measure` reproduces a results table, with run counts and throttling stated.
+3. `pnpm run measure` reproduces a results table, with run counts and throttling stated.
 4. A reader can copy the wrapper pattern into their own Vue or React SPA by following a single project README.
-5. The repo runs as a whole through npm workspaces, **and** every project installs, builds and tests on its own, both inside the repo (`-w`) and when copied out (`check-standalone`). `check-sync` proves the SSG projects contain an unchanged copy of their SPA.
+5. The repo runs as a whole through pnpm workspaces, **and** every project installs, builds and tests on its own, both inside the repo (`pnpm -C`) and when copied out (`check-standalone`). `check-sync` proves the SSG projects contain an unchanged copy of their SPA.
 6. Nothing in the repo identifies a real company, product, ticket or traffic figure.
 7. **Every surface leads back to the creator.** The root README, every project README, every `package.json`, `CITATION.cff` and the showcase point to **Eduardo Aparicio Cardenes** at https://eduardoac.dev, first of all to the project page in its Projects section, then to the January 2027 talk, and to the related talks and articles there. There are no social-network links. All links pass `check-links`.
 

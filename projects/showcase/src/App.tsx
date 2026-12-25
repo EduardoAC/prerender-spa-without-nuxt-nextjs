@@ -66,7 +66,7 @@ export function App() {
   useEffect(() => host.setOptions({ delayMs: Number(hostDelay) }), [host, hostDelay])
 
   useEffect(() => {
-    getProfiles(edge).then(setProfiles, () => setProblem(`The edge server isn't answering at ${edge.origin}. Start the whole demo with npm start at the repo root.`))
+    getProfiles(edge).then(setProfiles, () => setProblem(`The edge server isn't answering at ${edge.origin}. Start the whole demo with pnpm start at the repo root.`))
     Promise.all(VARIANTS.map(async (v) => [v.id, await getBuildReport(edge, v.id)] as const)).then((entries) => setReports(Object.fromEntries(entries)))
   }, [])
 

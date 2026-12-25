@@ -13,7 +13,7 @@ const freePort = () =>
 
 export async function serveBuilt({ env = {} } = {}) {
   const entry = new URL('../.output/server/index.mjs', import.meta.url)
-  if (!existsSync(entry)) throw new Error('.output/ is missing: the server tests run against the build. Run `npm run build` first.')
+  if (!existsSync(entry)) throw new Error('.output/ is missing: the server tests run against the build. Run `pnpm run build` first.')
   const port = await freePort()
   const child = spawn(process.execPath, [entry.pathname], { env: { ...process.env, ...env, PORT: String(port), NUXT_TELEMETRY_DISABLED: '1' }, stdio: 'pipe' })
   let output = ''

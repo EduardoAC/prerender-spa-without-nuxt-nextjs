@@ -13,7 +13,7 @@ const freePort = () =>
   })
 
 export async function serveBuilt({ env = {} } = {}) {
-  if (!existsSync(new URL('../.next/BUILD_ID', import.meta.url))) throw new Error('.next/ is missing: the server tests run against the build. Run `npm run build` first.')
+  if (!existsSync(new URL('../.next/BUILD_ID', import.meta.url))) throw new Error('.next/ is missing: the server tests run against the build. Run `pnpm run build` first.')
   const port = await freePort()
   const cwd = fileURLToPath(new URL('..', import.meta.url))
   const child = spawn(process.execPath, ['scripts/start.mjs'], { cwd, env: { ...process.env, API_BASE: '', ...env, PORT: String(port) }, stdio: 'pipe' })

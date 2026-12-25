@@ -65,19 +65,19 @@ CloudFront Functions can't read files, so the list of valid market × locale com
 ## Run it on its own
 
 ```bash
-npm install
-npm test         # function cases (loaded with node:vm) and server behaviour
-npm start        # http://localhost:8080, mock API only until the variants are built
+pnpm install
+pnpm test         # function cases (loaded with node:vm) and server behaviour
+pnpm start        # http://localhost:8080, mock API only until the variants are built
 ```
 
-Inside the monorepo: `npm start -w projects/edge`, or `npm start` at the root to build everything and run the whole demo.
+Inside the monorepo: `pnpm -C projects/edge start`, or `pnpm start` at the root to build everything and run the whole demo.
 
 ```bash
 curl -H 'host: pl.localhost:8080' 'http://127.0.0.1:8080/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit'
 curl 'http://127.0.0.1:8080/api/pl/eligibility?journey=deposit'
 ```
 
-Copied out of the repo, the project still works: the function, the fixtures and the config come with it.
+Copied out of the repo, the project still works: the function, the fixtures and the config come with it. Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 
 ## How it compares
 

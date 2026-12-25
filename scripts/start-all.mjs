@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// `npm start`: build what's needed and run the whole demo on
+// `pnpm start`: build what's needed and run the whole demo on
 // http://localhost:8080.
 //
 //  1. Build the static variants and the showcase (skip with --no-build).
@@ -29,7 +29,7 @@ const builds = ['vue-spa', 'vue-ssg', 'react-spa', 'react-ssg', 'vue-ssr', 'reac
 if (build) {
   for (const name of builds.filter(exists)) {
     console.log(`\n▶ building ${name}`)
-    const result = spawnSync('npm', ['run', 'build', '-w', `projects/${name}`], { cwd: root, stdio: 'inherit' })
+    const result = spawnSync('pnpm', ['--dir', `projects/${name}`, 'run', 'build'], { cwd: root, stdio: 'inherit' })
     if (result.status !== 0) {
       console.error(`✗ build failed for ${name}`)
       process.exit(result.status ?? 1)
@@ -40,7 +40,7 @@ if (build) {
 const children = []
 const colours = ['\x1b[36m', '\x1b[35m', '\x1b[33m', '\x1b[32m']
 for (const [index, server] of servers.filter((s) => exists(s.name)).entries()) {
-  const child = spawn('npm', ['run', server.script, '-w', `projects/${server.name}`], {
+  const child = spawn('pnpm', ['--dir', `projects/${server.name}`, 'run', server.script], {
     cwd: root,
     env: {
       ...process.env,

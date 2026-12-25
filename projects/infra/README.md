@@ -39,20 +39,20 @@ viewer ─▶ CloudFront ─▶ CloudFront Function (viewer request) ─▶ cach
 ## Run it
 
 ```bash
-npm install
-npm run build            # tsc --noEmit
-npm test                 # synthesises the stack in memory and asserts on the template (no AWS credentials)
-npx cdk synth            # the CloudFormation template in cdk.out/ (no AWS credentials)
+pnpm install
+pnpm run build            # tsc --noEmit
+pnpm test                 # synthesises the stack in memory and asserts on the template (no AWS credentials)
+pnpm exec cdk synth       # the CloudFormation template in cdk.out/ (no AWS credentials)
 ```
 
-`npx cdk synth` deploys whatever is built: build the four static projects first (`npm run build` at the repo root). A variant that isn't built is skipped with a warning, so synth always works. `distRoot` in [`cdk.json`](cdk.json) says where the projects are (`..` in this repo); outside it, pass `-c distRoot=/path/to/projects`.
+`pnpm exec cdk synth` deploys whatever is built: build the four static projects first (`pnpm run build` at the repo root). A variant that isn't built is skipped with a warning, so synth always works. `distRoot` in [`cdk.json`](cdk.json) says where the projects are (`..` in this repo); outside it, pass `-c distRoot=/path/to/projects`. Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 
 To deploy to your own AWS account (credentials needed, and charges apply):
 
 ```bash
-npx cdk bootstrap        # once per account and region
-npx cdk deploy           # prints CheckoutUrl, for example …/vue-ssg/index-v1.2.0.html?market=pl&locale=pl-PL&page=deposit
-npx cdk destroy          # removes the stack and the bucket's files
+pnpm exec cdk bootstrap        # once per account and region
+pnpm exec cdk deploy           # prints CheckoutUrl, for example …/vue-ssg/index-v1.2.0.html?market=pl&locale=pl-PL&page=deposit
+pnpm exec cdk destroy          # removes the stack and the bucket's files
 ```
 
 On the CloudFront default domain, the market comes from the demo-only `?market=` parameter. With your own domains, add `cashier.<brand>.{tld}` aliases and a certificate, and the function reads the market from the host, as in production.
@@ -75,7 +75,7 @@ No AWS credentials are needed.
 
 ## Versions
 
-`aws-cdk-lib` 2.279.0, `aws-cdk` (CLI) 2.1152.0, `constructs` 10.8.1, and TypeScript 6.0.3. Node 24 runs the TypeScript app directly (`"app": "node bin/app.ts"`, type stripping), so there's no `ts-node` or build step. The CDK CLI reports feature flags that aren't configured. The stack doesn't depend on them, and they're left at their defaults.
+`aws-cdk-lib` 2.278.0, `aws-cdk` (CLI) 2.1149.0, `constructs` 10.8.1, and TypeScript 6.0.3. Node 24 runs the TypeScript app directly (`"app": "node bin/app.ts"`, type stripping), so there's no `ts-node` or build step. The CDK CLI reports feature flags that aren't configured. The stack doesn't depend on them, and they're left at their defaults.
 
 ## How it compares
 

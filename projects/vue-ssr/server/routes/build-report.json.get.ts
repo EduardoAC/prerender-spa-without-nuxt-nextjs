@@ -16,7 +16,7 @@ function findOutputDir(): string | null {
 export default defineEventHandler((event) => {
   const dir = findOutputDir()
   const file = dir && join(dir, 'build-report.json')
-  if (!file || !existsSync(file)) throw createError({ statusCode: 404, statusMessage: 'No build report: run `npm run build`.' })
+  if (!file || !existsSync(file)) throw createError({ statusCode: 404, statusMessage: 'No build report: run `pnpm run build`.' })
   setResponseHeader(event, 'cache-control', 'no-cache')
   return JSON.parse(readFileSync(file, 'utf8'))
 })

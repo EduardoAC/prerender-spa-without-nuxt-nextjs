@@ -159,13 +159,13 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - `CLAUDE.md`, `PLAN.md`, `docs/PROJECT-BRIEF.md` (they already exist; commit them as they are)
   - `LICENSE` (MIT)
 - **Root `package.json`:** `"private": true`, `"workspaces": ["projects/*"]`, `"engines": { "node": ">=24" }`, and dependency-free orchestration scripts:
-  - `build`: `npm run build --workspaces --if-present`
-  - `test`: `npm test --workspaces --if-present`
-  - `test:browser`: `npm run test:browser --workspaces --if-present`
+  - `build`: `pnpm -r --workspace-concurrency=1 --if-present run build`
+  - `test`: `pnpm -r --workspace-concurrency=1 --if-present run test`
+  - `test:browser`: `pnpm -r --workspace-concurrency=1 --if-present run test:browser`
   - `start`: `node scripts/start-all.mjs`. It builds the static variants, starts the edge server (8080), the Nuxt server (3001) and the Next server (3002), and serves the showcase at `/`.
-  - `measure`: `npm run measure -w projects/showcase`
+  - `measure`: `pnpm --filter @acme-demo/showcase run measure`
   - `check`: `node scripts/check-sync.mjs && node scripts/check-standalone.mjs && node scripts/check-links.mjs && node scripts/check-leaks.mjs`
-  - `verify`: `npm run build && npm test && npm run check`
+  - `verify`: `pnpm run build && pnpm run test && pnpm run check`
 - `scripts/start-all.mjs` must tolerate projects that don't exist yet, so every commit stays runnable.
 - `scripts/check-standalone.mjs` runs each project outside the repo, as described in `CLAUDE.md` Rule 1.
 - `scripts/check-leaks.mjs` scans tracked files for the names in `.context/talk-baseline.md`. It reads that list from `.context/leak-terms.txt`, a local-only file that already exists, with one case-insensitive regex per line. It ignores matches inside the exact URL of `articles.continuousDeployment` from `links.json`, and inside the fictional hostname `cashier.acme-pay.*`. When the file is missing (for example in CI or a fresh clone), it falls back to generic patterns and **never prints the terms**.
@@ -233,7 +233,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   2. `await triggerClientUpgrade(pageModel)`. The upgrade order is: monitoring first, runtime context from the URL, the real adapter, the handshake, i18n, player and eligibility, then re-apply the URL settings.
   3. Mount with **no hydration**: the live render replaces the prerendered DOM.
   4. Send Ready once.
-  - Check how vite-ssg 29.x mounts on the client, and configure it so this is true. Document the finding.
+  - Check how vite-ssg 28.x mounts on the client, and configure it so this is true. Document the finding.
 - **Post-build:** move `dist/ssg/{m}/{l}/{p}/index.html` to `index-v{version}.html` and keep `index.html` as the alias. Write `dist/build-report.json` with the page count, build ms and dist bytes.
 - Tests:
   - the prerendered HTML contains the form before JS runs;
@@ -333,7 +333,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - a first paragraph answering that in two sentences;
   - the six-variant table;
   - an architecture diagram (Mermaid);
-  - a quick start: `npm install && npm start`, then open `http://localhost:8080`. Also show how to run one project on its own, and how to copy one out of the repo;
+  - a quick start: `pnpm install && pnpm start`, then open `http://localhost:8080`. Also show how to run one project on its own, and how to copy one out of the repo;
   - "what to look at";
   - a "Background" section at the end with the talk link: the only place the talk is named.
 - An FAQ that answers search-style questions, such as:
@@ -364,13 +364,13 @@ These are pre-answered so the build can run in one go. The maintainer can overri
 
 ## Definition of done (run before calling the work finished)
 
-1. Fresh clone check: in a temp directory, `git clone` the local repo, then run `npm ci && npm run verify`. Everything must pass.
-2. Run `npm start`, open `http://localhost:8080`, and confirm all six variants for every market, locale, journey and network profile. Check that metrics arrive in the showcase.
-3. `npm run measure`, with results written to `projects/showcase/results/`.
+1. Fresh clone check: in a temp directory, `git clone` the local repo, then run `pnpm install --frozen-lockfile && pnpm run verify`. Everything must pass.
+2. Run `pnpm start`, open `http://localhost:8080`, and confirm all six variants for every market, locale, journey and network profile. Check that metrics arrive in the showcase.
+3. `pnpm run measure`, with results written to `projects/showcase/results/`.
 4. `check-standalone` passes for every project.
 5. `check-links` passes. Pending pages fall back correctly.
 6. The leak scan is clean.
-7. `npx cdk synth` passes in `projects/infra` without AWS credentials.
+7. `pnpm exec cdk synth` passes in `projects/infra` without AWS credentials.
 8. Write a final report into `.context/PROGRESS.md` and the chat:
    - what was built;
    - the commands to try;
