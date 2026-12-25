@@ -3,12 +3,29 @@
   "version": "1.2.0",
   "private": true,
   "description": "Vue 3 single-page app (SPA) checkout that resolves market, locale and journey at runtime, with an explicit, measurable start-up chain. The baseline for adding SSG (prerendering) without Nuxt.",
-  "keywords": ["vue", "vue3", "spa", "single-page-application", "vite", "pinia", "web-performance", "core-web-vitals", "lcp", "park-ui", "ark-ui"],
-  "author": { "name": "Eduardo Aparicio Cardenes", "url": "https://eduardoac.dev" },
+  "keywords": [
+    "vue",
+    "vue3",
+    "spa",
+    "single-page-application",
+    "vite",
+    "pinia",
+    "web-performance",
+    "core-web-vitals",
+    "lcp",
+    "park-ui",
+    "ark-ui"
+  ],
+  "author": {
+    "name": "Eduardo Aparicio Cardenes",
+    "url": "https://eduardoac.dev"
+  },
   "homepage": "https://eduardoac.dev/projects/prerender-spa-without-nuxt-nextjs",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "prepare": "panda codegen",
     "dev": "panda codegen && vite",
@@ -21,7 +38,8 @@
     "@ark-ui/vue": "5.40.1",
     "lucide-vue-next": "1.0.0",
     "pinia": "4.1.0",
-    "vue": "3.5.46"
+    "vue": "3.5.46",
+    "vue-i18n": "11.4.23"
   },
   "devDependencies": {
     "@pandacss/dev": "1.12.3",

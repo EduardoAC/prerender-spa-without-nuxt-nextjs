@@ -6,8 +6,8 @@
 //     upgrade is how it ends up reporting the build's environment.
 //  1. Runtime context, re-derived from the URL (not the restored build state).
 //  2. The real logger and host adapter. Metrics start here, after the
-//     restore, with the page from the URL. (The translator follows the live
-//     messages through the store.)
+//     restore, with the page from the URL. (The vue-i18n instance is built
+//     from the live messages after the upgrade, before the mount: main.ts.)
 //  3. The settings handshake with the host.
 //  4. Translations, player and eligibility (one parallel group).
 //  5. Re-apply URL settings: the URL wins over the host and over the restored

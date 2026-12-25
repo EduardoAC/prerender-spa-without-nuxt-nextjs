@@ -10,6 +10,17 @@ const frameEval: BrowserCommand<[urlPart: string, expression: string]> = async (
   return frame.evaluate(expression)
 }
 
+/** Console messages from every frame of the test page, collected by Playwright (the checkout frame is cross-origin). */
+const consoleLog: string[] = []
+let listening = false
+const consoleMessages: BrowserCommand<[]> = async (context) => {
+  if (!listening) {
+    context.page.on('console', (message) => consoleLog.push(`${message.type()}: ${message.text()}`))
+    listening = true
+  }
+  return [...consoleLog]
+}
+
 const src = fileURLToPath(new URL('./src', import.meta.url))
 
 export default defineConfig({
@@ -27,7 +38,7 @@ export default defineConfig({
           include: ['test/browser/**/*.test.ts'],
           globalSetup: ['test/browser/global-setup.ts'],
           testTimeout: 30_000,
-          browser: { enabled: true, headless: true, provider: playwright(), instances: [{ browser: 'chromium' }], commands: { frameEval } },
+          browser: { enabled: true, headless: true, provider: playwright(), instances: [{ browser: 'chromium' }], commands: { frameEval, consoleMessages } },
         },
       },
     ],

@@ -44,6 +44,8 @@ Plain Vue has no `<ClientOnly>` for modules, and no `"use client"`. The wrapper 
    These stay `undefined` until the handshake, and `assertCompleteSettings` fails loudly if they're still missing after it.
 4. **Side-effect guards.** Monitoring and metrics only start under `!import.meta.env.SSR`, so a prerender never counts as a visit.
 
+**Translations are baked in.** Each page gets a new vue-i18n instance before it renders ([`src/ssg/main.ts`](src/ssg/main.ts)). It's built from the locale's JSON in `fixtures/i18n`, read at build time with no network call. The SPA's components call `useI18n()` exactly as they do in the SPA, so all 10 pages carry translated text and the right `<html lang>` before any JS runs.
+
 **Default states, designed on purpose.** With no session at build time, a withdrawal page would render "no saved bank account" to every customer. Instead, the bank account section renders a neutral "checking your saved bank account" state (`data-state="unknown"`). A test checks every prerendered page for the empty-state copy.
 
 ## In the browser: the client upgrade, then mount (no hydration)
@@ -65,7 +67,9 @@ So the prerendered form stays on screen during the whole upgrade, and the first 
 5. **Settings handshake** with the host.
 6. **Translations, player and eligibility**, one parallel group.
 7. **Re-apply URL settings** (preselected method, theme, channel) over the host's settings and the restored defaults.
-8. **Payments resolution**, then **mount**. Ready fires **once**, when the live default method mounts.
+8. **Payments resolution**, then a new **vue-i18n** instance from the translations the upgrade fetched, then **mount**. Ready fires **once**, when the live default method mounts.
+
+The upgrade fetches the translations again on purpose. They're the same file the build used, so the first live render draws the prerendered text and nothing jumps. A browser test compares the two.
 
 The upgrade reuses the SPA's own steps (`handshakeStep`, `liveDataStep`, `initStoresStep`), so the wrapper changes their order and not their code.
 
@@ -117,6 +121,7 @@ Inside the monorepo, run `pnpm -C projects/vue-ssg run build` or `pnpm -C projec
 - **Dist** ([`test/dist`](test/dist)), on the built files. For every page, checks that:
   - the form is in the HTML before JS runs;
   - `lang` is set;
+  - every visible string is the locale's own text, with no raw key and no unfilled placeholder;
   - assets come from the prerender prefix;
   - the state holds stand-ins only;
   - **no withdrawal page contains the empty-state copy**.
@@ -124,7 +129,7 @@ Inside the monorepo, run `pnpm -C projects/vue-ssg run build` or `pnpm -C projec
   Through the edge function, it checks that a known combination gets its page, and that unknown combinations and `?entry=spa` get the SPA.
 - **Browser mode** ([`test/browser`](test/browser)): the test page plays the host, and a Playwright command reads the cross-origin frame. It checks that:
   - the prerendered form is on screen while the host is slow;
-  - the live render replaces it;
+  - the live render replaces it, and draws the same text as the prerendered HTML (`pl-PL`, `el-GR`, `en-GR`);
   - LCP comes before Ready;
   - Ready fires once;
   - URL settings win;
@@ -141,7 +146,7 @@ Related reading on testing customer journeys from the outside in:
 
 ## Versions
 
-vite-ssg 28.3.0, vue-router 5.5.1 (a vite-ssg peer dependency), plus the same pins as [`vue-spa`](../vue-spa#styling-park-ui-for-vue). That page explains the Panda 1.12.3 and TypeScript 6.0.3 pins. Critical-CSS inlining (beasties) is off, so every variant ships the same CSS.
+vite-ssg 28.3.0, vue-router 5.5.1 (a vite-ssg peer dependency), vue-i18n 11.4.23 (as in the SPA), plus the same pins as [`vue-spa`](../vue-spa#styling-park-ui-for-vue). That page explains the Panda 1.12.3 and TypeScript 6.0.3 pins. Critical-CSS inlining (beasties) is off, so every variant ships the same CSS.
 
 ## How it compares
 

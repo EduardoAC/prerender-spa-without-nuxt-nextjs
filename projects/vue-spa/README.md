@@ -14,7 +14,7 @@ A Vue 3 + Vite + Pinia single-page app (SPA) that decides everything at runtime:
 | 2 | **Bootstrap:** entry JS and CSS, error monitoring first, the runtime context from the URL (market from the host, locale, journey and theme from the query), then the **skeleton** is painted. | [`src/main.ts`](src/main.ts), [`src/startup/runtime-context.ts`](src/startup/runtime-context.ts) |
 | 3 | **Settings handshake** with the host over `postMessage`. Sequential: nothing after it starts until the host replies (10 s timeout). | [`handshakeStep`](src/startup/chain.ts) |
 | 4 | **One parallel group** (`Promise.all`): player, eligibility for the journey, translations. Flags are static, but still an explicit step. | [`liveDataStep`](src/startup/chain.ts) |
-| 5 | **Init the stores**, then **payments resolution** (flags × eligibility), then the checkout renders **hidden** under the skeleton. | [`initStoresStep`](src/startup/chain.ts), [`src/payments/resolve.ts`](src/payments/resolve.ts), [`src/App.vue`](src/App.vue) |
+| 5 | A new **vue-i18n** instance from the translations is installed on the app. Then **init the stores**, then **payments resolution** (flags × eligibility), then the checkout renders **hidden** under the skeleton. | [`i18nStep`, `initStoresStep`](src/startup/chain.ts), [`src/payments/resolve.ts`](src/payments/resolve.ts), [`src/App.vue`](src/App.vue) |
 | 6 | **Each enabled method is its own async chunk** (`defineAsyncComponent`), requested only now: one more round trip. | [`src/methods/lazy.ts`](src/methods/lazy.ts) |
 | 7 | **Ready** when the default method mounts: the skeleton goes, and the form is visible and usable in the same frame. | [`src/App.vue`](src/App.vue) |
 
@@ -42,6 +42,16 @@ Each phase is `null` until the lifecycle really produces it, and carries a `sour
 - "checking your saved bank account", never "no saved bank account".
 
 The SPA itself never shows these states, but the prerendered page does.
+
+### Translations with vue-i18n
+
+The copy lives in [`fixtures/i18n/{locale}.json`](fixtures/i18n), one file per locale. It's synced from the repo's `contract/` and checked by `scripts/check-i18n.ts` at the root: the same keys and placeholders in every locale, and nothing vue-i18n would read as syntax.
+
+- **The SPA fetches the file itself**, inside the step 4 `Promise.all`, so the waterfall shows it next to player and eligibility. There's no HTTP backend plugin and no Suspense.
+- **[`createI18nFor(locale, messages)`](src/services/i18n.ts)** makes a new vue-i18n instance (Composition API, `legacy: false`) for the resolved locale only. There's no language detection and no fallback locale: the page model already chose the locale from `markets.json`.
+- **It's installed after the skeleton has mounted and before the hidden render** (`i18nStep`). That works because `useI18n()` finds the instance through the app's `provide`, and every component that calls it is created later, under the hidden checkout. The skeleton has no translated copy, so customers never see a raw key. A failed fetch takes the start-up error path.
+- **Text only.** Money stays on `Intl.NumberFormat` ([`src/services/money.ts`](src/services/money.ts)).
+- **Build flags** in [`vite.config.ts`](vite.config.ts) drop the legacy API, the `<i18n-t>` component and production devtools. The message compiler stays, because the messages arrive as JSON at runtime instead of being precompiled.
 
 ### A client-only SDK on purpose
 
@@ -71,12 +81,14 @@ Inside the monorepo: `pnpm -C projects/vue-spa run build`, `pnpm -C projects/vue
   - payments resolution;
   - the stores and the checkout model, including the default-state rules;
   - the metrics side-effect guard;
+  - `createI18nFor`: two instances in different locales, used alternately, never mix text, and every message of every locale renders exactly as written;
   - fixture consistency.
 - **Browser mode** ([`test/browser`](test/browser)): the test page plays the host. It embeds the **built** checkout in an iframe, answers the handshake, and checks that:
   - Ready fires exactly once;
   - the metrics message arrives;
   - the order of requests is hello → settings → API calls → method chunk;
-  - a slow host delays Ready by its reply delay.
+  - a slow host delays Ready by its reply delay;
+  - with a slow translations response, the skeleton stays, no raw key is ever in the page (hidden parts included), and Ready fires once.
 
 <!-- links:browser-tests-reading -->
 Related reading on testing customer journeys from the outside in:
@@ -99,6 +111,7 @@ Version notes, pinned exactly in `package.json`:
 - **Panda CSS 1.12.3**, not 2.x. Panda 2 removes `createStyleContext`, which every Park UI component uses, and stops injecting presets. Upstream Park UI is built on Panda 1.8.1, and 1.12.3 is the newest 1.x.
 - **TypeScript 6.0.3**, not 7.x. TypeScript 7 is the native compiler, and it no longer exposes the compiler API that `vue-tsc` relies on.
 - **Ark UI 5.40.1.** It works with the Park UI recipes; upstream pins 5.30.0.
+- **vue-i18n 11.4.23.** It's the newest release at least 30 days old. 11.6.0 was already on npm, but too new for the release-age gate.
 - **Typing workaround:** Panda's generated Vue types reject valid props under vue-tsc. Each wrapper is cast to a loose component type in [`park.ts`](src/components/ui/park.ts), and the runtime is unchanged.
 - **Controlled radio group:** Panda's Vue `styled()` keeps `modelValue` for native inputs only. So the method picker uses Ark's `useRadioGroup` with `RootProvider`.
 - **`staticCss`:** it lists the eleven recipes the checkout uses with every variant (`['*']`). Panda's extractor can't see variants applied through `RootProvider`, and the list is the same in all six projects, so every variant ships the same recipe CSS.

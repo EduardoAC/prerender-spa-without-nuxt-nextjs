@@ -36,6 +36,30 @@ describe('vue-ssg in the browser (built output, through the edge function)', () 
     expect(message.metrics.lcp).toBeLessThan(message.metrics.ready - 1000)
   })
 
+  test.each([
+    ['pl', 'pl-PL', 'deposit'],
+    ['gr', 'el-GR', 'withdrawal'],
+    ['gr', 'en-GR', 'deposit'],
+  ])('%s/%s/%s: the first live render draws the prerendered text', async (market, locale, journey) => {
+    const { run, url } = page(market, `locale=${locale}&page=${journey}`)
+    host = embed(url, { channel: 'web', theme: 'light' }, 1000)
+    // Everything but the session-dependent parts, which change on purpose (placeholder → live data).
+    const copy = `(() => {
+      const checkout = document.querySelector('[data-testid="checkout"]')?.cloneNode(true)
+      if (!checkout) return null
+      checkout.querySelectorAll('[data-testid="player-card"], [data-testid="bank-account"]').forEach((node) => node.remove())
+      return checkout.textContent
+    })()`
+    await expect.poll(() => commands.frameEval(run, `!!document.querySelector('#app[data-server-rendered] [data-testid="checkout"]')`), { timeout: 5000 }).toBe(true)
+    const prerendered = await commands.frameEval(run, copy)
+    await commands.frameEval(run, `window.__prerendered = document.querySelector('[data-testid="checkout"]')`)
+    await host.metrics
+    expect(await commands.frameEval(run, `window.__prerendered.isConnected`)).toBe(false)
+    expect(await commands.frameEval(run, copy)).toBe(prerendered)
+    expect(await commands.frameEval(run, 'document.documentElement.lang')).toBe(locale)
+    expect(await commands.frameEval(run, `document.querySelector('[data-testid="player-card"]').dataset.state`)).toBe('live')
+  })
+
   test('Ready fires exactly once, after the upgrade, and metrics arrive', async () => {
     const { url } = page('br', 'locale=pt-BR&page=deposit')
     host = embed(url)

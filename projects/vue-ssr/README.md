@@ -10,15 +10,17 @@ This is the Vue checkout as a Nuxt 4 server-side rendering (SSR) app. It renders
 server, per request                              browser
 ───────────────────                              ───────
 host + ?locale&page → page model                 monitoring (client plugin, first)
-player, eligibility, i18n (one parallel group)   hydrate (default method chunk preloaded)
-payments resolution, URL settings applied        settings handshake with the host
+player, eligibility, i18n (one parallel group)   vue-i18n from the payload's messages
+payments resolution, URL settings applied        hydrate (default method chunk preloaded)
+vue-i18n for this request's locale               settings handshake with the host
 render the form with live data                   Ready (once: hydrated AND handshake done)
 Server-Timing: render;dur=…, api;dur=…
 ```
 
-- **The same UI.** [`src/components`](src/components), [`src/theme`](src/theme), [`src/services`](src/services), [`src/payments`](src/payments) and [`src/sdk`](src/sdk) are byte-identical copies of the Vue SPA's, kept in sync by `scripts/check-sync.ts`. The Nuxt-specific code is [`src/app.vue`](src/app.vue), [`src/checkout`](src/checkout), one client plugin, and the Nitro routes in [`server/`](server).
+- **The same UI.** [`src/components`](src/components), [`src/theme`](src/theme), [`src/services`](src/services), [`src/payments`](src/payments) and [`src/sdk`](src/sdk) are byte-identical copies of the Vue SPA's, kept in sync by `scripts/check-sync.ts`. The Nuxt-specific code is [`src/app.vue`](src/app.vue), [`src/checkout`](src/checkout), two plugins, and the Nitro routes in [`server/`](server).
 - **No router.** Nuxt runs without `pages/`, so every path renders `app.vue`. The browser URL is the versioned file (`/vue-ssr/index-v1.2.0.html?…`), and the page model comes from the host and query, as in every variant.
-- **Server-side data.** [`src/checkout/load.ts`](src/checkout/load.ts) runs inside `useAsyncData`. Behind the edge (`API_BASE` set), it calls the edge's mock API over HTTP with `x-acme-origin: server`, so the network profile applies its smaller **server-to-API** latency. Standalone, it calls this server's own mock routes. The result goes into the Nuxt payload, so **the browser makes no API calls**.
+- **Server-side data.** [`src/checkout/load.ts`](src/checkout/load.ts) runs inside `useAsyncData`, in the plugin [`src/plugins/01.checkout.ts`](src/plugins/01.checkout.ts). Behind the edge (`API_BASE` set), it calls the edge's mock API over HTTP with `x-acme-origin: server`, so the network profile applies its smaller **server-to-API** latency. Standalone, it calls this server's own mock routes. The result goes into the Nuxt payload, so **the browser makes no API calls**.
+- **vue-i18n per request, from a plugin.** The same plugin makes a new vue-i18n instance from the request's translations and installs it before anything renders, so two requests in different locales never share one. In the browser it builds one from the messages in the payload, before hydration: the same text, and no request for `/i18n/`. It's a plain plugin rather than `@nuxtjs/i18n`, because the locale comes from the query string, not from the route.
 - **Real session, real states.** The session is known on the server, so there's no placeholder. A player without a saved bank account gets the real empty state, and a player with one gets its label. (The SSG wrapper can't know this at build time, so it renders a neutral state instead.)
 - **Hydration as normal, then the handshake.** Host settings still arrive over `postMessage` in the browser. Ready fires once, when the hydrated default method has mounted **and** the host has answered. URL settings win over the host's, as everywhere.
 - **Client-only SDKs still need care.** The card SDK touches `window` when it's imported, and SSR breaks on that in Nuxt too. The shared SDK file is stubbed for the server build ([`scripts/client-only-stubs.ts`](scripts/client-only-stubs.ts)). In a Nuxt-only codebase you'd use a `.client` file or `<ClientOnly>`.
@@ -52,10 +54,11 @@ Inside the monorepo, use `pnpm -C projects/vue-ssr run build` and `pnpm -C proje
 
 - **Unit** ([`test/unit`](test/unit)):
   - the server-side loader: page model from host and query, three parallel calls, URL preselection, defaults for invalid combinations;
-  - the view model's bank account states;
+  - the view model's bank account states, and the request's text through its own vue-i18n instance;
   - the stub plugin.
 - **Server** ([`test/server`](test/server)): requests to the built server, with the Host header. They check:
   - the form with live data is in the HTML;
+  - concurrent requests for `pl-PL` and `el-GR` each render their own language, in the markup and in the payload;
   - the `Server-Timing` format;
   - the real empty state only for the player without an account;
   - URL settings are applied on the server;
@@ -64,7 +67,8 @@ Inside the monorepo, use `pnpm -C projects/vue-ssr run build` and `pnpm -C proje
 - **Browser mode** ([`test/browser`](test/browser)): the test page plays the host. It checks that:
   - Ready fires once after hydration and the handshake;
   - metrics arrive;
-  - the browser makes no API calls;
+  - the browser makes no API calls, and never requests `/i18n/`;
+  - hydration logs no warning (the test first proves it can hear the frame's console);
   - a slow host delays Ready but not LCP;
   - URL settings win over the host, and the host preselection applies otherwise.
 
@@ -78,7 +82,7 @@ Related reading on testing customer journeys from the outside in:
 
 ## Versions
 
-Nuxt 4.7.0, Vue 3.5.46, with the same Panda CSS 1.12.3, Ark UI 5.40.1 and TypeScript 6.0.3 pins as [`vue-spa`](../vue-spa#styling-park-ui-for-vue). Panda runs through Nuxt's PostCSS config. Its `@/theme` imports were made relative, because Nuxt 4's root `tsconfig.json` only references the generated configs. `esbuild` 0.28.2 is a direct dev dependency: it gives Vite 8 the optional esbuild peer it supports (`^0.27 || ^0.28`), apart from Panda's esbuild 0.25. `vite` 8.3.8 is declared too, because `scripts/client-only-stubs.ts` imports its types. Under npm both arrived through hoisting; pnpm's strict `node_modules` needs them declared.
+Nuxt 4.7.0, Vue 3.5.46, vue-i18n 11.4.23 (as in the SPA), with the same Panda CSS 1.12.3, Ark UI 5.40.1 and TypeScript 6.0.3 pins as [`vue-spa`](../vue-spa#styling-park-ui-for-vue). Panda runs through Nuxt's PostCSS config. Its `@/theme` imports were made relative, because Nuxt 4's root `tsconfig.json` only references the generated configs. `esbuild` 0.28.2 is a direct dev dependency: it gives Vite 8 the optional esbuild peer it supports (`^0.27 || ^0.28`), apart from Panda's esbuild 0.25. `vite` 8.3.8 is declared too, because `scripts/client-only-stubs.ts` imports its types. Under npm both arrived through hoisting; pnpm's strict `node_modules` needs them declared.
 
 ## How it compares
 

@@ -1,12 +1,16 @@
 import { computed } from 'vue'
 import type { BankAccountState, CheckoutModel } from '@/components/checkout/types'
-import { createMoneyFormatter, createTranslator } from '@/services/translator'
+import { createMoneyFormatter } from '@/services/money'
 import { MARKETS } from '@/startup/runtime-context'
 import { useFoundationsStore } from '@/stores/foundations'
 import { usePaymentsStore } from '@/stores/payments'
 import { useSessionStore } from '@/stores/session'
 
-/** Builds the checkout's view model from the three store phases. null until payments are resolved. */
+/**
+ * Builds the checkout's view model from the three store phases. null until
+ * payments are resolved. Text is not in the model: components translate with
+ * vue-i18n's useI18n(), from the instance the entry installed.
+ */
 export function useCheckoutModel() {
   const foundations = useFoundationsStore()
   const session = useSessionStore()
@@ -29,7 +33,6 @@ export function useCheckoutModel() {
       locale,
       journey,
       currency,
-      t: createTranslator(foundations.messages),
       formatMoney: createMoneyFormatter(locale, currency),
       player: player ? { name: player.name, balance: player.balance } : null,
       bankAccount,

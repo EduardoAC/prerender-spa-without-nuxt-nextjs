@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import markets from '../../src/spa/contract/markets.json'
 import { type MarketsConfig, pageModelFromCanonicalPath } from '../../src/spa/contract/page-model'
 import { useCheckoutModel } from '../../src/spa/checkout/model'
+import { createI18nFor } from '../../src/spa/services/i18n'
 import { useConfigurationStore } from '../../src/spa/stores/configuration'
+import { useFoundationsStore } from '../../src/spa/stores/foundations'
 import { usePaymentsStore } from '../../src/spa/stores/payments'
 import { useSessionStore } from '../../src/spa/stores/session'
 import { applyStandIns, standInEligibility } from '../../src/ssg/stand-ins'
@@ -44,7 +46,9 @@ describe('build-time stand-ins', () => {
     expect(usePaymentsStore().defaultMethod).toBe('bank-transfer')
     const model = useCheckoutModel().value!
     expect(model.bankAccount).toEqual({ kind: 'unknown' })
-    expect(model.t('title.withdrawal')).toBe('Retrage din cont')
+    // The build renders text from the locale's own file, through vue-i18n.
+    const { context, messages } = useFoundationsStore()
+    expect(createI18nFor(context!.page.locale, messages!).global.t('title.withdrawal')).toBe('Retrage din cont')
   })
 
   test('refuses a route that is not a page', () => {

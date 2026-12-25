@@ -32,6 +32,7 @@ app.mount('#app') // paints the skeleton
 mark('skeleton')
 
 runStartupChain({
+  app,
   context,
   adapter: createHostAdapter({ variant: context.variant, version: context.version }),
   collector,

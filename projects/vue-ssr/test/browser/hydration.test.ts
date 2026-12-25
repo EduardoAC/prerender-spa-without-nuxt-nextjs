@@ -5,6 +5,7 @@ import { embed, type HostRun } from './host'
 declare module 'vitest/browser' {
   interface BrowserCommands {
     frameEval(urlPart: string, expression: string): Promise<any>
+    consoleMessages(): Promise<string[]>
   }
 }
 
@@ -32,6 +33,23 @@ describe('vue-ssr in the browser (built server)', () => {
     host = embed(page('br', 'locale=pt-BR&page=deposit').url)
     const { metrics } = await host.metrics
     expect(metrics.requests.byType.fetch ?? 0).toBe(0)
+  })
+
+  test('hydrates with the translations from the payload: no request for /i18n/, no hydration warning', async () => {
+    await commands.consoleMessages() // start listening
+    for (const [market, locale] of [['pl', 'pl-PL'], ['gr', 'el-GR'], ['gr', 'en-GR']] as const) {
+      const { run, url } = page(market, `locale=${locale}&page=deposit`)
+      host = embed(url)
+      await host.metrics
+      expect(await commands.frameEval(run, `performance.getEntriesByType('resource').filter((entry) => entry.name.includes('/i18n/')).length`)).toBe(0)
+      expect(await commands.frameEval(run, 'document.documentElement.lang')).toBe(locale)
+      // The collector really hears the cross-origin frame, so an empty list below means something.
+      await commands.frameEval(run, `console.warn('acme-console-probe ${locale}')`)
+      await expect.poll(() => commands.consoleMessages()).toContain(`warning: acme-console-probe ${locale}`)
+      host.close()
+      host = undefined
+    }
+    expect((await commands.consoleMessages()).filter((line) => /hydrat|mismatch|i18n|intlify/i.test(line))).toEqual([])
   })
 
   test('visible before usable: a slow host delays Ready, not LCP', async () => {

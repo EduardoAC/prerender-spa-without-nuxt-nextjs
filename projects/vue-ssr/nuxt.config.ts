@@ -40,6 +40,12 @@ export default defineNuxtConfig({
       __ACME_VARIANT__: JSON.stringify(VARIANT),
       __ACME_ENTRY__: JSON.stringify('ssr'),
       __APP_VERSION__: JSON.stringify(pkg.version),
+      // vue-i18n build flags, as in the Vue SPA: Composition API only, no <i18n-t>
+      // component, no production devtools, message compiler kept (JSON at runtime).
+      __VUE_I18N_FULL_INSTALL__: 'false',
+      __VUE_I18N_LEGACY_API__: 'false',
+      __INTLIFY_PROD_DEVTOOLS__: 'false',
+      __INTLIFY_DROP_MESSAGE_COMPILER__: 'false',
     },
   },
   nitro: {

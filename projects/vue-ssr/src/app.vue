@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // SSR start-up:
 //  server: host + query → page model → player, eligibility, i18n (parallel)
-//          → payments → render the form with live data → Server-Timing
-//  browser: monitoring (plugin) → hydrate → settings handshake → Ready
+//          → payments → vue-i18n (plugins/01.checkout.ts) → render the form
+//          with live data → Server-Timing
+//  browser: monitoring (plugin) → payload → vue-i18n → hydrate → settings
+//           handshake → Ready
 // Ready waits for both the hydrated default method AND the handshake.
 import { computed, onMounted, ref } from 'vue'
 import { Container } from 'styled-system/jsx'
 import { buildCheckoutModel } from '~/checkout/model'
-import { type CheckoutData, loadCheckout } from '~/checkout/load'
 import { methodComponents } from '~/checkout/methods'
 import CheckoutView from '~/components/checkout/CheckoutView.vue'
 import { Alert } from '~/components/ui'
@@ -17,25 +18,8 @@ import { createHostAdapter } from '~/services/host-adapter'
 import { createLogger } from '~/services/logger'
 
 const logger = createLogger(__ACME_VARIANT__)
-const requestUrl = useRequestURL()
-const event = useRequestEvent()
-const forwarded = useRequestHeaders(['cookie'])
-const apiBase = import.meta.server ? (process.env.API_BASE ?? '') : ''
-
-// Over HTTP to the API (the edge's mock API, with its server-side latency),
-// or, standalone, straight to this server's own mock routes.
-async function getJson<T>(path: string): Promise<T> {
-  if (!apiBase) return (await $fetch(path)) as T
-  const response = await fetch(`${apiBase}${path}`, { headers: { ...forwarded, 'x-acme-origin': 'server', accept: 'application/json' } })
-  if (!response.ok) throw new Error(`GET ${path} → ${response.status}`)
-  return (await response.json()) as T
-}
-
-const { data, error } = await useAsyncData<CheckoutData>('checkout', async () => {
-  const result = await loadCheckout(requestUrl, getJson)
-  if (event) event.context.acmeApiMs = result.apiMs
-  return result
-})
+// Loaded once per request by plugins/01.checkout.ts, which also installed vue-i18n.
+const { data, error } = useNuxtApp().$checkout
 
 const selected = ref(data.value?.defaultMethod ?? '')
 const model = computed(() => (data.value ? buildCheckoutModel(data.value, selected.value) : null))

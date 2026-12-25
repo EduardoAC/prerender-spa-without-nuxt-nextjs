@@ -1,8 +1,8 @@
 import type { BankAccountState, CheckoutModel } from '~/components/checkout/types'
-import { createMoneyFormatter, createTranslator } from '~/services/translator'
+import { createMoneyFormatter } from '~/services/money'
 import { type CheckoutData, MARKETS } from './load'
 
-/** The same view model the SPA builds from its stores, here from the server's data. */
+/** The same view model the SPA builds from its stores, here from the server's data. Text comes from vue-i18n (plugins/01.checkout.ts). */
 export function buildCheckoutModel(data: CheckoutData, selected: string): CheckoutModel {
   const { market, locale, journey } = data.page
   const currency = MARKETS.markets[market]!.currency
@@ -13,7 +13,6 @@ export function buildCheckoutModel(data: CheckoutData, selected: string): Checko
     locale,
     journey,
     currency,
-    t: createTranslator(data.messages),
     formatMoney: createMoneyFormatter(locale, currency),
     player: { name: data.player.name, balance: data.player.balance },
     bankAccount,

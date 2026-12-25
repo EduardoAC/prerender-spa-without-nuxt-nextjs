@@ -1,4 +1,5 @@
 // The built Nuxt server, over HTTP, with the Host header the edge forwards.
+import { readFileSync } from 'node:fs'
 import { request } from 'node:http'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { serveBuilt } from '../../scripts/serve-for-tests.ts'
@@ -8,6 +9,8 @@ beforeAll(async () => {
   server = await serveBuilt()
 })
 afterAll(() => server.close())
+
+const title = (locale: string): string => JSON.parse(readFileSync(new URL(`../../fixtures/i18n/${locale}.json`, import.meta.url), 'utf8')).title.deposit
 
 const get = (host: string, path: string) =>
   new Promise<{ status: number; headers: Record<string, string | string[] | undefined>; body: string }>((resolve, reject) => {
@@ -30,6 +33,20 @@ describe('server-side rendering', () => {
     expect(body).toContain('Jan Nowak')
     expect(body).toContain('data-testid="player-card" data-state="live"')
     expect(body).not.toContain('data-testid="skeleton"')
+  })
+
+  test('concurrent requests in different locales each render their own language', async () => {
+    // One vue-i18n instance per request: interleaved renders never share a locale.
+    const pages = Array.from({ length: 8 }, (_, i) => (i % 2 ? { host: 'pl.localhost', locale: 'pl-PL', other: 'el-GR' } : { host: 'gr.localhost', locale: 'el-GR', other: 'pl-PL' }))
+    const responses = await Promise.all(pages.map((p) => get(p.host, `/vue-ssr/index-v1.2.0.html?locale=${p.locale}&page=deposit`)))
+    responses.forEach(({ status, body }, i) => {
+      const { locale, other } = pages[i]!
+      expect(status).toBe(200)
+      expect(body).toMatch(new RegExp(`<html\\s+lang="${locale}"`))
+      expect(body).toMatch(new RegExp(`<h1[^>]*>${title(locale)}</h1>`))
+      // Not in the markup, and not in the payload either.
+      expect(body).not.toContain(title(other))
+    })
   })
 
   test('Server-Timing reports the render and API time', async () => {

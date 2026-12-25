@@ -21,7 +21,10 @@ export interface Eligibility {
   methods: EligibleMethod[]
 }
 
-export type Messages = Record<string, unknown>
+/** Translations for one locale: nested keys, string leaves (scripts/check-i18n.ts enforces it). */
+export interface Messages {
+  [key: string]: string | Messages
+}
 
 async function getJson<T>(path: string): Promise<T> {
   const response = await fetch(path, { headers: { accept: 'application/json' } })

@@ -3,12 +3,34 @@
   "version": "1.2.0",
   "private": true,
   "description": "Add static site generation (SSG) to an existing Vue 3 SPA with vite-ssg, without Nuxt: prerender every market × locale × journey, then upgrade the page on the client without hydration.",
-  "keywords": ["vue", "vue3", "ssg", "static-site-generation", "prerendering", "vite-ssg", "without-nuxt", "existing-spa", "vite", "pinia", "web-performance", "core-web-vitals", "lcp", "cloudfront-functions", "park-ui", "ark-ui"],
-  "author": { "name": "Eduardo Aparicio Cardenes", "url": "https://eduardoac.dev" },
+  "keywords": [
+    "vue",
+    "vue3",
+    "ssg",
+    "static-site-generation",
+    "prerendering",
+    "vite-ssg",
+    "without-nuxt",
+    "existing-spa",
+    "vite",
+    "pinia",
+    "web-performance",
+    "core-web-vitals",
+    "lcp",
+    "cloudfront-functions",
+    "park-ui",
+    "ark-ui"
+  ],
+  "author": {
+    "name": "Eduardo Aparicio Cardenes",
+    "url": "https://eduardoac.dev"
+  },
   "homepage": "https://eduardoac.dev/projects/prerender-spa-without-nuxt-nextjs",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "prepare": "panda codegen",
     "dev": "panda codegen && vite -c vite.ssg.config.ts",
@@ -26,6 +48,7 @@
     "pinia": "4.1.0",
     "vite-ssg": "28.3.0",
     "vue": "3.5.46",
+    "vue-i18n": "11.4.23",
     "vue-router": "5.5.1"
   },
   "devDependencies": {

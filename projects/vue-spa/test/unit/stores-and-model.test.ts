@@ -36,7 +36,6 @@ describe('stores and the checkout model', () => {
     const model = useCheckoutModel().value!
     expect(model.bankAccount).toEqual({ kind: 'none' })
     expect(model.player).toEqual({ name: 'Ioana Marin', balance: 120 })
-    expect(model.t('bankAccount.empty')).toBe('Niciun cont bancar salvat')
     expect(model.selected).toBe('bank-transfer')
   })
 

@@ -45,7 +45,9 @@ export function startPreview({
   quiet = false,
 }: { port?: number; latencyMs?: number; quiet?: boolean } = {}): Promise<Preview> {
   const dist = join(projectRoot, 'dist')
-  const api = mockApi(join(projectRoot, 'fixtures'), { latencyMs })
+  // Test-only control: GET /__i18n-delay?ms=N slows the translations response from then on.
+  let i18nDelay = 0
+  const api = mockApi(join(projectRoot, 'fixtures'), { latencyMs, i18nDelayMs: () => i18nDelay })
   const edge = loadEdgeFunction()
   const log: Preview['log'] = []
   const server = createServer((req, res) => {
@@ -54,6 +56,11 @@ export function startPreview({
     if (url.pathname === '/__log') {
       res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' })
       return res.end(JSON.stringify(log))
+    }
+    if (url.pathname === '/__i18n-delay') {
+      i18nDelay = Number(url.searchParams.get('ms') ?? 0)
+      res.writeHead(204, { 'access-control-allow-origin': '*' })
+      return res.end()
     }
     api(req, res, () => {
       let uri = url.pathname

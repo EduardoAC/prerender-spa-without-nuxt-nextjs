@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Stack } from 'styled-system/jsx'
+import { useI18n } from 'vue-i18n'
 import type { CheckoutMethod, CheckoutModel } from '../checkout/types'
 import { Alert, Button, Field, Input } from '../ui'
 
 const props = defineProps<{ method: CheckoutMethod; model: CheckoutModel }>()
+const { t } = useI18n()
 
 const amount = ref('')
 const touched = ref(false)
@@ -33,17 +35,17 @@ function submit() {
     <Stack gap="5">
       <slot />
       <Field.Root :invalid="invalid">
-        <Field.Label>{{ model.t('amount.label') }} ({{ model.currency }})</Field.Label>
+        <Field.Label>{{ t('amount.label') }} ({{ model.currency }})</Field.Label>
         <Input name="amount" inputmode="decimal" autocomplete="off" :value="amount" @input="onInput" />
         <Field.HelperText>
-          {{ model.t('amount.helper', { min: model.formatMoney(method.min), max: model.formatMoney(method.max) }) }}
+          {{ t('amount.helper', { min: model.formatMoney(method.min), max: model.formatMoney(method.max) }) }}
         </Field.HelperText>
       </Field.Root>
-      <Button type="submit" size="lg" width="full" data-testid="submit">{{ model.t(`submit.${model.journey}`) }}</Button>
+      <Button type="submit" size="lg" width="full" data-testid="submit">{{ t(`submit.${model.journey}`) }}</Button>
       <Alert.Root v-if="sent" data-testid="sent">
         <Alert.Indicator />
         <Alert.Content>
-          <Alert.Title>{{ model.t('status.sent') }}</Alert.Title>
+          <Alert.Title>{{ t('status.sent') }}</Alert.Title>
           <Alert.Description>{{ sent }}</Alert.Description>
         </Alert.Content>
       </Alert.Root>
