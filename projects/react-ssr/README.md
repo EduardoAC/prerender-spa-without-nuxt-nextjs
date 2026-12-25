@@ -18,7 +18,7 @@ render the client checkout with the data
 Server-Timing: render;dur=…, api;dur=…
 ```
 
-- **The same UI.** These folders are byte-identical copies of the React SPA's, kept in sync by `scripts/check-sync.mjs`:
+- **The same UI.** These folders are byte-identical copies of the React SPA's, kept in sync by `scripts/check-sync.ts`:
   - [`src/components`](src/components)
   - [`src/theme`](src/theme)
   - [`src/services`](src/services)
@@ -40,7 +40,7 @@ Server-Timing: render;dur=…, api;dur=…
 - **Hydration as normal, then the handshake.** Host settings still arrive over `postMessage` in the browser. Ready fires once, when the hydrated default method has mounted **and** the host has answered. URL settings win over the host's, as everywhere.
 - **Method chunks.** [`src/checkout/methods.ts`](src/checkout/methods.ts) uses `next/dynamic`. The form is rendered on the server, streamed into the same response, and its chunk is preloaded for hydration.
 - **Client-only SDKs still need care.** The card SDK touches `window` when it's imported, and SSR breaks on that in Next.js too (`ReferenceError: window is not defined`). The shared SDK file is stubbed for the server build only, by a Turbopack loader rule with `condition: { not: 'browser' }` ([`next.config.ts`](next.config.ts), [`scripts/client-only-stub-loader.cjs`](scripts/client-only-stub-loader.cjs)). In a Next-only codebase you'd use `next/dynamic` with `ssr: false`, or import the SDK inside an effect.
-- **`Server-Timing` needs a custom server.** A page can't set response headers in the App Router. [`scripts/start.mjs`](scripts/start.mjs) is a small custom server around Next's request handler, and its only job is this header:
+- **`Server-Timing` needs a custom server.** A page can't set response headers in the App Router. [`scripts/start.ts`](scripts/start.ts) is a small custom server around Next's request handler, and its only job is this header:
   - `render;dur=…` is the time from the request to the response headers;
   - `api;dur=…` is the time the page waited for the API, handed over per request id.
 
@@ -76,7 +76,7 @@ Inside the monorepo, use `pnpm -C projects/react-ssr run build` and `pnpm -C pro
   - the server-side loader: page model from host and query, three parallel calls, URL preselection, defaults for invalid combinations;
   - the view model's bank account states;
   - the stub loader.
-- **Server** ([`test/server`](test/server)): requests to the built app through `scripts/start.mjs`, with the Host header. They check:
+- **Server** ([`test/server`](test/server)): requests to the built app through `scripts/start.ts`, with the Host header. They check:
   - the form with live data is in the HTML;
   - the card form renders with the SDK stubbed;
   - the `Server-Timing` format;

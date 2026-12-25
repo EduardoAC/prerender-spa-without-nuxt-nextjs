@@ -1,5 +1,5 @@
 import type { TestProject } from 'vitest/node'
-import { serveBuilt } from '../../scripts/serve-for-tests.mjs'
+import { serveBuilt } from '../../scripts/serve-for-tests.ts'
 
 declare module 'vitest' {
   export interface ProvidedContext {

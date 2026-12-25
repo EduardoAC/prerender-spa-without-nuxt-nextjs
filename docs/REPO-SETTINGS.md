@@ -15,4 +15,4 @@ gh repo edit EduardoAC/prerender-spa-without-nuxt-nextjs \
   --add-topic static-site-generation,ssg,prerendering,spa,ssr,vue,vue3,vite-ssg,react,vite,nuxt,nextjs,web-performance,core-web-vitals,lcp,cloudfront-functions,aws-cloudfront,edge-computing,park-ui,ark-ui
 ```
 
-After `project.page` and `project.repo` go live, remove `"pending": true` from them in `contract/links.json`, then run `node scripts/check-sync.mjs --fix && node scripts/readme-links.mjs` so every README links them directly.
+After `project.page` and `project.repo` go live, remove `"pending": true` from them in `contract/links.json`, then run `node scripts/check-sync.ts --fix && node scripts/readme-links.ts` so every README links them directly.

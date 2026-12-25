@@ -34,10 +34,10 @@
     "prepare": "panda codegen",
     "dev": "panda codegen && vite -c vite.ssg.config.ts",
     "dev:spa": "panda codegen && vite",
-    "build": "panda codegen && tsc --noEmit && vite build && node scripts/prerender.mjs",
+    "build": "panda codegen && tsc --noEmit && vite build && node scripts/prerender.ts",
     "build:spa": "panda codegen && vite build",
-    "build:ssg": "panda codegen && node scripts/prerender.mjs",
-    "preview": "node scripts/preview.mjs",
+    "build:ssg": "panda codegen && node scripts/prerender.ts",
+    "preview": "node scripts/preview.ts",
     "test": "vitest run --project unit --project dist",
     "test:browser": "vitest run --project browser"
   },

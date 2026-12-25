@@ -34,9 +34,9 @@
   "scripts": {
     "prepare": "panda codegen",
     "dev": "panda codegen && next dev --port 3002",
-    "build": "panda codegen && tsc --noEmit && node scripts/build.mjs",
-    "start": "node scripts/start.mjs",
-    "preview": "node scripts/start.mjs",
+    "build": "panda codegen && tsc --noEmit && node scripts/build.ts",
+    "start": "node scripts/start.ts",
+    "preview": "node scripts/start.ts",
     "test": "vitest run --project unit --project server",
     "test:browser": "vitest run --project browser"
   },

@@ -13,7 +13,7 @@
     "prepare": "panda codegen",
     "dev": "panda codegen && vite",
     "build": "panda codegen && tsc --noEmit && vite build",
-    "preview": "node scripts/preview.mjs",
+    "preview": "node scripts/preview.ts",
     "test": "vitest run --project unit",
     "test:browser": "vitest run --project browser"
   },

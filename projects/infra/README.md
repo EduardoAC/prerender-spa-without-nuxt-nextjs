@@ -13,7 +13,7 @@ viewer ─▶ CloudFront ─▶ CloudFront Function (viewer request) ─▶ cach
 ```
 
 - **One private bucket**: S3-managed encryption, TLS only, and no public access. CloudFront reads it through Origin Access Control.
-- **The CloudFront Function** is [`src/edge/cloudfront-function.js`](src/edge/cloudfront-function.js), a byte-identical copy of the canonical `contract/edge/cloudfront-function.js`, kept in sync by `scripts/check-sync.mjs`. It's the same file the local edge server runs, on the `cloudfront-js-2.0` runtime.
+- **The CloudFront Function** is [`src/edge/cloudfront-function.js`](src/edge/cloudfront-function.js), a byte-identical copy of the canonical `contract/edge/cloudfront-function.js`, kept in sync by `scripts/check-sync.ts`. It's the same file the local edge server runs, on the `cloudfront-js-2.0` runtime.
   - The allow-list of markets, locales and journeys is **embedded in the function's code**, generated from `markets.json`, rather than kept in a KeyValueStore. One deploy changes the logic and the list together.
   - It also maps the mock API onto JSON files (`/api/pl/eligibility?journey=deposit` → `/api/pl/eligibility/deposit.json`), because S3 can't key an object by its query string.
 - **Cache policies**, per kind of file:

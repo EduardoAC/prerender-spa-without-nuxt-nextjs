@@ -41,7 +41,7 @@ Alongside them:
 - [`showcase`](projects/showcase): the host app. It embeds every variant side by side, answers their handshake, and measures TTFB, FCP, LCP, Ready, requests and bytes, with medians, P90s and a "what it costs" panel.
 - [`infra`](projects/infra): an AWS CDK stack that deploys the static variants to S3 + CloudFront behind that function, with immutable assets, a short HTML TTL and a scoped invalidation.
 
-**The SSG wrappers don't change the SPA.** `projects/vue-ssg/src/spa` and `projects/react-ssg/src/spa` are byte-identical copies of the SPAs' `src/`, and CI fails if they drift (`scripts/check-sync.mjs`). Everything the wrapper adds lives next to that copy.
+**The SSG wrappers don't change the SPA.** `projects/vue-ssg/src/spa` and `projects/react-ssg/src/spa` are byte-identical copies of the SPAs' `src/`, and CI fails if they drift (`scripts/check-sync.ts`). Everything the wrapper adds lives next to that copy.
 
 ## How it fits together
 
@@ -133,14 +133,17 @@ grep -v -e '^packages:' -e '^  - projects/' pnpm-workspace.yaml > ~/somewhere/re
 cd ~/somewhere/react-ssg && pnpm install && pnpm run build && pnpm test && pnpm run dev
 ```
 
-`node scripts/check-standalone.mjs` proves this for every project, in CI too.
+`node scripts/check-standalone.ts` proves this for every project, in CI too.
 
 | Command (repo root) | What it does |
 |---|---|
 | `pnpm start` | Builds everything, then starts Nuxt on 3001, Next.js on 3002 and the edge on 8080 (`--no-build` skips the builds) |
 | `pnpm run build`, `pnpm test`, `pnpm run test:browser` | Every workspace |
 | `pnpm run measure` | Playwright Chromium, every variant × page, CDP network + CPU throttling → `projects/showcase/results/` |
-| `pnpm run verify` | Build, test, then `check-sync`, `check-standalone`, `check-links` and the leak scan |
+| `pnpm run typecheck` | Type-checks the root scripts. Each project checks its own as part of `build`. |
+| `pnpm run verify` | Type-check, build, test, then `check-sync`, `check-standalone`, `check-links` and the leak scan |
+
+Every Node script in the repo is TypeScript that Node 24 runs directly (type stripping), with no build step. That covers the checks, the edge server, the preview and SSR start servers, the prerender and the measure runner. JavaScript stays only where a runtime requires it: the CloudFront Function, the PostCSS configs and one Turbopack loader.
 
 ### Dependency policy
 
@@ -165,7 +168,7 @@ cd ~/somewhere/react-ssg && pnpm install && pnpm run build && pnpm test && pnpm 
 Yes. [`vue-ssg`](projects/vue-ssg) wraps an unchanged Vue 3 + Vite SPA with [vite-ssg](https://github.com/antfu-collective/vite-ssg). It uses a second Vite config, routes generated from the markets config, stand-ins for what only the runtime knows, and a client upgrade before the live mount. The SPA's source isn't touched.
 
 **Can I prerender a React SPA without Next.js?**
-Yes, and you don't need a framework for it. [`react-ssg`](projects/react-ssg) does it with [a 62-line script](projects/react-ssg/scripts/prerender.mjs): a Vite client build, a Vite SSR build, and `renderToString` per page into the client's `index.html`. In the browser, `createRoot` replaces the prerendered DOM after the client upgrade, so there are no hydration mismatches.
+Yes, and you don't need a framework for it. [`react-ssg`](projects/react-ssg) does it with [a 62-line script](projects/react-ssg/scripts/prerender.ts): a Vite client build, a Vite SSR build, and `renderToString` per page into the client's `index.html`. In the browser, `createRoot` replaces the prerendered DOM after the client upgrade, so there are no hydration mismatches.
 
 **SSG vs SSR: what does each cost?**
 - **SSG:** you pay at build time (N pages, build minutes, invalidation) and in engineering (stand-ins, stubs, eager imports, a handoff with its own bugs). It runs on the CDN you already have.

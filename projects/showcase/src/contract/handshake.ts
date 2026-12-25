@@ -10,7 +10,7 @@
  * replies. That makes it the first serial stage of the start-up chain.
  *
  * Canonical in `contract/`, copied into each project, kept in sync by
- * `scripts/check-sync.mjs`.
+ * `scripts/check-sync.ts`.
  */
 
 export type Channel = 'web' | 'android' | 'ios'

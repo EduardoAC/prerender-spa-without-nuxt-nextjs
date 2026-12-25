@@ -1,0 +1,137 @@
+// The measurement runner's pure parts (options, page list, Markdown), kept
+// apart from Playwright so they're unit-tested.
+import { parseArgs } from 'node:util'
+import type { VariantSummary } from '../src/lib/stats.ts'
+
+export const VARIANT_IDS: string[] = ['vue-spa', 'vue-ssg', 'vue-ssr', 'react-spa', 'react-ssg', 'react-ssr']
+
+/**
+ * Chrome DevTools Protocol network conditions. `slow-4g` uses the figures
+ * Lighthouse uses for its mobile run (150 ms RTT, 1.6 Mbps down, 750 kbps up).
+ */
+export const NETWORKS: Record<string, { latency: number; downloadThroughput: number; uploadThroughput: number } | null> = {
+  none: null,
+  'fast-4g': { latency: 40, downloadThroughput: (9 * 1024 * 1024) / 8, uploadThroughput: (1.5 * 1024 * 1024) / 8 },
+  'slow-4g': { latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 },
+}
+
+export const USAGE = `pnpm run measure [options]       (the demo must be running: pnpm start)
+
+  --runs <n>          measured loads per variant × page (default 3)
+  --cpu <rate>        CPU slowdown, 1 = none (default 4)
+  --network <name>    ${Object.keys(NETWORKS).join(' | ')} (default slow-4g), CDP throttling in the browser
+  --profile <name>    the edge's network profile: none | europe | brazil (default none)
+  --cache <mode>      cold: a fresh browser context per run (default) | warm: one primed context per page
+  --pages <set>       markets: one deposit page per market (default) | all: every market × locale × journey
+                      | a list like pl/pl-PL/deposit,br/pt-BR/withdrawal
+  --variants <list>   comma-separated (default: all six)
+  --edge <url>        default http://localhost:8080
+  --out <dir>         default results/ in this project`
+
+export interface MeasureOptions {
+  runs: number
+  cpu: number
+  network: string
+  profile: string
+  cache: 'cold' | 'warm'
+  pages: string
+  variants: string[]
+  edge: string
+  out?: string
+  help: boolean
+}
+
+export interface PageRef {
+  market: string
+  locale: string
+  journey: string
+}
+
+export interface MarketsFile {
+  markets: Record<string, { locales: string[] }>
+  journeys: string[]
+}
+
+export function parseOptions(argv: string[]): MeasureOptions {
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      runs: { type: 'string', default: '3' },
+      cpu: { type: 'string', default: '4' },
+      network: { type: 'string', default: 'slow-4g' },
+      profile: { type: 'string', default: 'none' },
+      cache: { type: 'string', default: 'cold' },
+      pages: { type: 'string', default: 'markets' },
+      variants: { type: 'string', default: VARIANT_IDS.join(',') },
+      edge: { type: 'string', default: 'http://localhost:8080' },
+      out: { type: 'string' },
+      help: { type: 'boolean', default: false },
+    },
+  })
+  const options = {
+    runs: Number(values.runs),
+    cpu: Number(values.cpu),
+    network: values.network,
+    profile: values.profile,
+    cache: values.cache as MeasureOptions['cache'],
+    pages: values.pages,
+    variants: values.variants.split(',').map((v) => v.trim()).filter(Boolean),
+    edge: values.edge,
+    out: values.out,
+    help: values.help,
+  }
+  if (!Number.isInteger(options.runs) || options.runs < 1) throw new Error('--runs must be a positive integer')
+  if (!(options.cpu >= 1)) throw new Error('--cpu must be 1 or more')
+  if (!(options.network in NETWORKS)) throw new Error(`--network must be one of ${Object.keys(NETWORKS).join(', ')}`)
+  if (options.cache !== 'cold' && options.cache !== 'warm') throw new Error('--cache must be cold or warm')
+  const unknown = options.variants.filter((v) => !VARIANT_IDS.includes(v))
+  if (unknown.length) throw new Error(`Unknown variants: ${unknown.join(', ')}`)
+  return options
+}
+
+/** The pages to measure, from markets.json. */
+export function pageList(set: string, markets: MarketsFile): PageRef[] {
+  if (set === 'markets') return Object.entries(markets.markets).map(([market, config]) => ({ market, locale: config.locales[0] ?? '', journey: 'deposit' }))
+  if (set === 'all') return Object.entries(markets.markets).flatMap(([market, config]) => config.locales.flatMap((locale) => markets.journeys.map((journey) => ({ market, locale, journey }))))
+  return set.split(',').map((spec) => {
+    const [market = '', locale = '', journey = ''] = spec.trim().split('/')
+    if (!markets.markets[market]?.locales.includes(locale) || !markets.journeys.includes(journey)) throw new Error(`Not a page: ${spec} (use market/locale/journey)`)
+    return { market, locale, journey }
+  })
+}
+
+const ms = (value: number | null | undefined): string => (value === null || value === undefined ? '—' : String(Math.round(value)))
+const pair = (t: { median: number | null; p90: number | null }): string => `${ms(t.median)} / ${ms(t.p90)}`
+const kb = (value: number | null | undefined): string => (value === null || value === undefined ? '—' : String(Math.round(value)))
+
+/** A Markdown report that's easy to paste into an issue, a slide or a chat. */
+export interface Report {
+  settings: { date: string; runs: number; cpu: number; network: string; profile: string; cache: string; pages: PageRef[] }
+  environment: { chromium: string; node: string; platform: string }
+  summaries: VariantSummary[]
+  pageSummaries: Array<{ page: PageRef; byVariant: Record<string, VariantSummary> }>
+  labels: Record<string, string>
+}
+
+export function toMarkdown({ settings, environment, summaries, pageSummaries, labels }: Report): string {
+  const lines = [
+    `# Checkout start-up: SPA vs SSG vs SSR (${settings.date})`,
+    '',
+    `${settings.runs} run(s) per variant × page, ${settings.pages.length} page(s). CPU ${settings.cpu}× slowdown, network \`${settings.network}\` (CDP), edge profile \`${settings.profile}\`, cache **${settings.cache}**. Chromium ${environment.chromium}, Node ${environment.node}, ${environment.platform}.`,
+    '',
+    'Times are in ms since navigation start, median / P90. "LCP → Ready" is the gap between visible and usable.',
+    '',
+    '| Variant | Runs | TTFB | FCP | LCP | Ready | LCP → Ready | SSR server | JS KB | Requests |',
+    '|---|---|---|---|---|---|---|---|---|---|',
+    ...summaries.map((s) => `| ${labels[s.variant] ?? s.variant} | ${s.runs - s.failed}/${s.runs} | ${pair(s.timings.ttfb)} | ${pair(s.timings.fcp)} | ${pair(s.timings.lcp)} | ${pair(s.timings.ready)} | ${ms(s.visibleToUsableMs)} | ${ms(s.serverTimingMs)} | ${kb(s.transferKb.js)} | ${s.requests.total ?? '—'} |`),
+  ]
+  if (pageSummaries.length > 1) {
+    const variants = summaries.map((s) => s.variant)
+    lines.push('', '## Per page: LCP / Ready (median)', '', `| Page | ${variants.map((v) => labels[v] ?? v).join(' | ')} |`, `|---|${variants.map(() => '---').join('|')}|`)
+    for (const { page, byVariant } of pageSummaries) {
+      lines.push(`| ${page.market}/${page.locale}/${page.journey} | ${variants.map((v) => { const s = byVariant[v]; return s ? `${ms(s.timings.lcp.median)} / ${ms(s.timings.ready.median)}` : '—' }).join(' | ')} |`)
+    }
+  }
+  lines.push('', 'Measured with `projects/showcase/scripts/measure.ts` from [prerender-spa-without-nuxt-nextjs](https://eduardoac.dev/projects?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs).', '')
+  return lines.join('\n')
+}

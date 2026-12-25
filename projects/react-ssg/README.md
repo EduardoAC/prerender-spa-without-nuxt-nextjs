@@ -1,13 +1,13 @@
 # Prerender an existing React SPA without Next.js: a 62-line SSG script
 
-This project prerenders an existing React 19 + Vite SPA into one static HTML page per market × locale × journey. It uses no framework, just [`scripts/prerender.mjs`](scripts/prerender.mjs): a Vite client build, a Vite SSR build, and `renderToString` per page. The SPA's source stays untouched: [`src/spa`](src/spa) is a byte-identical copy of [`react-spa/src`](../react-spa/src), and `scripts/check-sync.mjs` enforces it.
+This project prerenders an existing React 19 + Vite SPA into one static HTML page per market × locale × journey. It uses no framework, just [`scripts/prerender.ts`](scripts/prerender.ts): a Vite client build, a Vite SSR build, and `renderToString` per page. The SPA's source stays untouched: [`src/spa`](src/spa) is a byte-identical copy of [`react-spa/src`](../react-spa/src), and `scripts/check-sync.ts` enforces it.
 
 **When to use this:** your content is predictable per market × locale × journey. You want the form on screen from the first HTML response (a better LCP) without migrating to Next.js or adding a server.
 
 ## The idea in one picture
 
 ```
-build time (node scripts/prerender.mjs)       the browser
+build time (node scripts/prerender.ts)       the browser
 ───────────────────────────────────────       ───────────
 1. vite build (client entry)                  edge: host + ?locale&page → /react-ssg/ssg/pl/pl-PL/deposit/index-v1.2.0.html
 2. vite build --ssr (server entry)            HTML arrives WITH the form            ← LCP
@@ -77,7 +77,7 @@ The upgrade reuses the SPA's own steps (`handshakeStep`, `liveDataStep`, `initSt
 
 ```bash
 pnpm install
-pnpm run build          # tsc + SPA (vite build) + prerender (node scripts/prerender.mjs)
+pnpm run build          # tsc + SPA (vite build) + prerender (node scripts/prerender.ts)
 pnpm run preview        # dist/ + mock API + the edge function, on :4173
 pnpm test               # unit tests + checks on the prerendered dist/
 pnpm exec playwright install chromium   # once

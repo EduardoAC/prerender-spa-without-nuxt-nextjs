@@ -10,7 +10,7 @@
  * Pipeline: normalise → split → validate → canonical path and file.
  *
  * This file is canonical in `contract/` and copied into each project.
- * `scripts/check-sync.mjs` fails if a copy drifts.
+ * `scripts/check-sync.ts` fails if a copy drifts.
  */
 
 export type Journey = 'deposit' | 'withdrawal'

@@ -1,5 +1,5 @@
 {
-  "$comment": "Every intentional copy in the repo and its canonical source. scripts/check-sync.mjs fails when a copy differs. Copies inside a project that does not exist yet are skipped.",
+  "$comment": "Every intentional copy in the repo and its canonical source. scripts/check-sync.ts fails when a copy differs. Copies inside a project that does not exist yet are skipped.",
   "entries": [
     {
       "source": "contract/page-model.ts",

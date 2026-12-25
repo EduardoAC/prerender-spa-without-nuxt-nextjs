@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig, type Plugin } from 'vite'
-import { mockApi } from './scripts/mock-api.mjs'
-import { finishSpaBuild } from './scripts/post-build.mjs'
+import { mockApi } from './scripts/mock-api.ts'
+import { finishSpaBuild } from './scripts/post-build.ts'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 export const VARIANT = 'vue-ssg'

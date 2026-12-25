@@ -20,7 +20,7 @@ Every project pins exact versions. Each pin is the newest release that's at leas
 | `vite` 8.3.8, `vitest` 5.1.2, `playwright` 1.65.1 | ≥ 30 days old | Browser Mode (`@vitest/browser-playwright`) runs against each built output. |
 | `aws-cdk-lib` 2.278.0, `aws-cdk` 2.1149.0, `constructs` 10.8.1 | ≥ 30 days old | |
 | `esbuild` 0.28.2, `vite` 8.3.8 (vue-ssr only) | direct dev dependencies | esbuild is Vite 8's optional peer (`^0.27 \|\| ^0.28`), apart from Panda's esbuild 0.25. `scripts/client-only-stubs.ts` imports Vite's types. pnpm's strict `node_modules` doesn't hoist either one. |
-| Node | 24 (`.nvmrc`) | Node 24 runs TypeScript files directly (type stripping). The measure script, the Vite config helpers and the CDK app rely on it. |
+| Node | 24 (`.nvmrc`) | Node 24 runs TypeScript files directly (type stripping). Every Node script is TypeScript: the root checks, the edge server and its tests, the preview and SSR start servers, the prerender, the measure script and the CDK app. There's no build step and no loader. |
 
 `@park-ui/panda-preset` 0.43.1 is broken on npm (its postinstall runs `bun`), so it's not used.
 
@@ -28,12 +28,13 @@ Every project pins exact versions. Each pin is the newest release that's at leas
 
 | Decision | Why |
 |---|---|
-| pnpm workspaces, and every project self-contained | `pnpm install && pnpm start` runs the whole demo. Any project can also be copied out of the repo and still install, build and test. `scripts/check-standalone.mjs` proves it, and CI runs it per project. |
+| pnpm workspaces, and every project self-contained | `pnpm install && pnpm start` runs the whole demo. Any project can also be copied out of the repo and still install, build and test. `scripts/check-standalone.ts` proves it, and CI runs it per project. |
+| Node scripts in TypeScript, run directly by Node 24 | One language across the repo, typed end to end, with nothing to compile. The `.d.mts` shims that typed the old `.mjs` helpers are gone. Each project's type-check covers its `scripts/`, and the root has `pnpm run typecheck`. JavaScript stays only where a runtime needs it: the CloudFront Function (the CloudFront Functions runtime is JavaScript only), the PostCSS configs and the Turbopack loader. |
 | pnpm, with a 30-day `minimumReleaseAge` and build scripts blocked except esbuild's | A compromised release has a month to be caught before it can land here. Strict `node_modules` makes "declare every package you import" a hard failure rather than a convention, and it caught two undeclared imports in vue-ssr. `check-standalone` writes the same settings into each standalone copy. |
-| Contracts, fixtures, links and the edge function copied into each project that needs them | No cross-project imports, yet one canonical source in `contract/`. `scripts/check-sync.mjs` fails on any drift. |
+| Contracts, fixtures, links and the edge function copied into each project that needs them | No cross-project imports, yet one canonical source in `contract/`. `scripts/check-sync.ts` fails on any drift. |
 | The SSG projects keep a byte-identical copy of their SPA's `src/` in `src/spa/` | The "no rewrite" claim becomes a test. A change to the SPA must be synced, or CI fails. |
-| Every link back to the author comes from `contract/links.json` | One source of truth. `scripts/readme-links.mjs` renders the README link blocks, with UTM parameters. Pages that aren't published yet are marked `pending` and link to a fallback. |
-| A leak scan before every commit (`scripts/check-leaks.mjs`) | The demo is fictional. The scan looks for secrets and internal hostnames, plus a local-only term list when it's present. |
+| Every link back to the author comes from `contract/links.json` | One source of truth. `scripts/readme-links.ts` renders the README link blocks, with UTM parameters. Pages that aren't published yet are marked `pending` and link to a fallback. |
+| A leak scan before every commit (`scripts/check-leaks.ts`) | The demo is fictional. The scan looks for secrets and internal hostnames, plus a local-only term list when it's present. |
 
 ## UI: Park UI only
 
@@ -69,7 +70,7 @@ Every project pins exact versions. Each pin is the newest release that's at leas
 | Nuxt: no `pages/` (`app.vue` only), `components: false`, `srcDir: src/` | One page, the same component tree as the SPA. |
 | Nuxt and Next.js stub the card SDK in the server build | The RO and GR deposit pages default to card, and the card SDK touches `window`. |
 | Next.js: the card SDK stub is a Turbopack loader rule with a path condition: `{ all: [{ not: 'browser' }, { path: /(^\|[\\/])src[\\/]sdk[\\/]card-sdk\.ts$/ }] }` | Turbopack's `*` glob doesn't cross `/`. The path is root-relative when the project runs outside the repo, and `check-standalone` caught that. |
-| Next.js: `Server-Timing` comes from a custom server (`scripts/start.mjs`) that wraps `res.writeHead` | Render time is known only once rendering ends, and the App Router has no hook to add it as a header. API time is collected per request in a `globalThis` map. |
+| Next.js: `Server-Timing` comes from a custom server (`scripts/start.ts`) that wraps `res.writeHead` | Render time is known only once rendering ends, and the App Router has no hook to add it as a header. API time is collected per request in a `globalThis` map. |
 | Next.js: values are injected with `compiler.define` (`__ACME_*__`, `__APP_VERSION__`, `import.meta.env.DEV`) | The same build-time constants as the Vite variants. |
 | Ready in SSR = the default method has hydrated AND the handshake has finished | The same definition as the other variants. |
 | SSR data fetches go through the edge with `x-acme-origin: server` | The edge applies the smaller server-to-API latency of the active network profile. When run standalone, each SSR project serves its own mock routes. |

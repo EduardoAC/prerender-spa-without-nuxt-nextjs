@@ -1,4 +1,4 @@
-// Server entry, used only by scripts/prerender.mjs at build time, on Node.
+// Server entry, used only by scripts/prerender.ts at build time, on Node.
 import { renderToString } from 'react-dom/server'
 import markets from '@/contract/markets.json'
 import { allPageModels, canonicalPath, type MarketsConfig, type PageModel } from '@/contract/page-model'

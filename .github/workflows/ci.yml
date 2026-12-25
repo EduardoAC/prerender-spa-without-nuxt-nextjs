@@ -19,20 +19,25 @@ env:
 
 jobs:
   checks:
-    name: Sync, links and leak scan
+    name: Type-check, sync, links and leak scan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
+          cache: pnpm
+      # The root scripts are TypeScript that Node 24 runs directly; tsc checks their types.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
       # The copies (contracts, fixtures, edge function, the SPAs inside the SSG
       # wrappers) are byte-identical to their source, and README link blocks are current.
-      - run: node scripts/check-sync.mjs
+      - run: node scripts/check-sync.ts
       # Every link back to eduardoac.dev answers 200 (pending pages are skipped).
-      - run: node scripts/check-links.mjs
+      - run: node scripts/check-links.ts
       # Generic secret and internal-host patterns (the full term list is local-only).
-      - run: node scripts/check-leaks.mjs
+      - run: node scripts/check-leaks.ts
 
   project:
     name: ${{ matrix.project }}
@@ -53,7 +58,7 @@ jobs:
       # builds and tests there on its own, with no root node_modules. The copy
       # keeps the 30-day minimumReleaseAge from pnpm-workspace.yaml.
       - name: Standalone install, build and test
-        run: node scripts/check-standalone.mjs ${{ matrix.project }}
+        run: node scripts/check-standalone.ts ${{ matrix.project }}
       # Then the browser-mode tests, against the built output, inside the monorepo.
       # The frozen install also re-checks the lockfile against minimumReleaseAge.
       - name: Browser tests

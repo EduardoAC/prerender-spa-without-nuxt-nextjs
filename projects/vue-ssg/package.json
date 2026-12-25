@@ -16,7 +16,7 @@
     "build": "panda codegen && vue-tsc --noEmit && vite build && vite-ssg build -c vite.ssg.config.ts",
     "build:spa": "panda codegen && vite build",
     "build:ssg": "panda codegen && vite-ssg build -c vite.ssg.config.ts",
-    "preview": "node scripts/preview.mjs",
+    "preview": "node scripts/preview.ts",
     "test": "vitest run --project unit --project dist",
     "test:browser": "vitest run --project browser"
   },

@@ -1,0 +1,19 @@
+{
+  // Type-checks the root orchestration scripts (scripts/*.ts). Node 24 runs
+  // them directly (type stripping), so the code must stay erasable: no enums,
+  // no namespaces, no parameter properties, and `import type` for types.
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["scripts"]
+}

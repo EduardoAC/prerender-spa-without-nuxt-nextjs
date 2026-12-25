@@ -158,25 +158,25 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - `README.md` (a skeleton)
   - `CLAUDE.md`, `PLAN.md`, `docs/PROJECT-BRIEF.md` (they already exist; commit them as they are)
   - `LICENSE` (MIT)
-- **Root `package.json`:** `"private": true`, `"workspaces": ["projects/*"]`, `"engines": { "node": ">=24" }`, and dependency-free orchestration scripts:
+- **Root `package.json`:** `"private": true`, `"packageManager": "pnpm@…"`, `"engines": { "node": ">=24" }`, and orchestration scripts in TypeScript that import only Node built-ins (the workspace list and install settings are in `pnpm-workspace.yaml`):
   - `build`: `pnpm -r --workspace-concurrency=1 --if-present run build`
   - `test`: `pnpm -r --workspace-concurrency=1 --if-present run test`
   - `test:browser`: `pnpm -r --workspace-concurrency=1 --if-present run test:browser`
-  - `start`: `node scripts/start-all.mjs`. It builds the static variants, starts the edge server (8080), the Nuxt server (3001) and the Next server (3002), and serves the showcase at `/`.
+  - `start`: `node scripts/start-all.ts`. It builds the static variants, starts the edge server (8080), the Nuxt server (3001) and the Next server (3002), and serves the showcase at `/`.
   - `measure`: `pnpm --filter @acme-demo/showcase run measure`
-  - `check`: `node scripts/check-sync.mjs && node scripts/check-standalone.mjs && node scripts/check-links.mjs && node scripts/check-leaks.mjs`
+  - `check`: `node scripts/check-sync.ts && node scripts/check-standalone.ts && node scripts/check-links.ts && node scripts/check-leaks.ts`
   - `verify`: `pnpm run build && pnpm run test && pnpm run check`
-- `scripts/start-all.mjs` must tolerate projects that don't exist yet, so every commit stays runnable.
-- `scripts/check-standalone.mjs` runs each project outside the repo, as described in `CLAUDE.md` Rule 1.
-- `scripts/check-leaks.mjs` scans tracked files for the names in `.context/talk-baseline.md`. It reads that list from `.context/leak-terms.txt`, a local-only file that already exists, with one case-insensitive regex per line. It ignores matches inside the exact URL of `articles.continuousDeployment` from `links.json`, and inside the fictional hostname `cashier.acme-pay.*`. When the file is missing (for example in CI or a fresh clone), it falls back to generic patterns and **never prints the terms**.
+- `scripts/start-all.ts` must tolerate projects that don't exist yet, so every commit stays runnable.
+- `scripts/check-standalone.ts` runs each project outside the repo, as described in `CLAUDE.md` Rule 1.
+- `scripts/check-leaks.ts` scans tracked files for the names in `.context/talk-baseline.md`. It reads that list from `.context/leak-terms.txt`, a local-only file that already exists, with one case-insensitive regex per line. It ignores matches inside the exact URL of `articles.continuousDeployment` from `links.json`, and inside the fictional hostname `cashier.acme-pay.*`. When the file is missing (for example in CI or a fresh clone), it falls back to generic patterns and **never prints the terms**.
 - `contract/`:
   - the fixtures;
   - `page-model.ts` (normalise → split → validate → canonical path and file);
   - `metrics.ts`;
   - `handshake.ts`;
   - `README.md` describing §0.
-- `contract/links.json` from §0.7, `CITATION.cff`, and `scripts/check-links.mjs`. Ask the maintainer for the GitHub profile URL. It's used only in `CITATION.cff` and JSON-LD `sameAs`. No social-network links (`CLAUDE.md`, Rule 6).
-- `scripts/check-sync.mjs`. It reads a manifest (`scripts/sync-manifest.json`) listing each copied file or folder and its canonical source, and fails on any difference.
+- `contract/links.json` from §0.7, `CITATION.cff`, and `scripts/check-links.ts`. Ask the maintainer for the GitHub profile URL. It's used only in `CITATION.cff` and JSON-LD `sameAs`. No social-network links (`CLAUDE.md`, Rule 6).
+- `scripts/check-sync.ts`. It reads a manifest (`scripts/sync-manifest.json`) listing each copied file or folder and its canonical source, and fails on any difference.
 - Commit: `Add plan, shared contracts and copy sync check`.
 
 ### M1 — `projects/edge`
@@ -185,7 +185,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - Unit tests load it with `node:vm`.
   - Cases must include the exact example `https://cashier.domain.pl/index-v1.2.0.html?locale=pl-PL&page=deposit` → `/ssg/pl/pl-PL/deposit/index-v1.2.0.html`.
   - Also cover: wrong locale for the market, unknown page, missing version, uppercase input, and the `?market=` fallback.
-- **`src/server.mjs`**, a dependency-free Node `http` server on port 8080. It:
+- **`src/server.ts`**, a dependency-free Node `http` server on port 8080. It:
   - reads `edge.config.json` (prefix → static `dist` path, or a proxy target for SSR);
   - applies **the same function file** to SSG prefixes;
   - serves the mock API;
@@ -261,7 +261,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
 ### M6 — `projects/react-ssg` (the wrapper)
 
 - `src/spa/` is a byte-identical copy of `react-spa/src`.
-- Prerender with **a custom `scripts/prerender.mjs` of no more than 150 lines** (Vite SSR build plus `renderToString` per combination). That keeps the mechanism readable in one sitting.
+- Prerender with **a custom `scripts/prerender.ts` of no more than 150 lines** (Vite SSR build plus `renderToString` per combination). That keeps the mechanism readable in one sitting.
   - The stand-ins, upgrade order and tests mirror M3.
   - The client uses `createRoot` and **replaces** the DOM. This keeps parity with the Vue wrapper.
   - A `?hydrate=1` mode using `hydrateRoot` is a stretch goal only.
@@ -309,7 +309,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
 
 ### M9 — Reproducible measurement
 
-- Add `projects/showcase/scripts/measure.mjs`. It uses Playwright with CDP network and CPU throttling, runs every variant × page N times, and writes `results/{date}.json` plus a Markdown table that's easy to share.
+- Add `projects/showcase/scripts/measure.ts`. It uses Playwright with CDP network and CPU throttling, runs every variant × page N times, and writes `results/{date}.json` plus a Markdown table that's easy to share.
 - Commit: `Add Playwright measurement runner with network and CPU throttling`.
 
 ### M10 — `projects/infra` (AWS CDK)

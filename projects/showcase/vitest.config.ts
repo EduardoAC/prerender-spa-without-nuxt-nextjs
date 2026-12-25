@@ -25,7 +25,7 @@ export default mergeConfig(
         },
         {
           // Browser mode against the BUILT showcase (dist/), served by a fake edge
-          // whose checkouts speak the real protocol (test/browser/fake-edge.mjs).
+          // whose checkouts speak the real protocol (test/browser/fake-edge.ts).
           extends: true,
           test: {
             name: 'browser',

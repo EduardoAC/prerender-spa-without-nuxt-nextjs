@@ -34,7 +34,7 @@ A hidden tab doesn't paint. FCP and LCP are then missing, and React's streamed S
 
 ## Reproducible numbers: `pnpm run measure`
 
-The showcase measures in your browser, as it is. For numbers you can reproduce and share, [`scripts/measure.mjs`](scripts/measure.mjs) loads every variant × page N times in Playwright Chromium:
+The showcase measures in your browser, as it is. For numbers you can reproduce and share, [`scripts/measure.ts`](scripts/measure.ts) loads every variant × page N times in Playwright Chromium:
 - it throttles the network and CPU through the Chrome DevTools Protocol (`Network.emulateNetworkConditions`, `Emulation.setCPUThrottlingRate`);
 - each cold run gets a fresh browser context, so the browser cache is really empty.
 
@@ -97,7 +97,7 @@ Inside the monorepo, use `pnpm -C projects/showcase run build` and `pnpm -C proj
   - the cost panel;
   - links: pending pages resolve to their fallback, UTM parameters, no social networks.
 - **Dist** ([`test/dist`](test/dist)): the built head has the author meta, `rel=author`, and JSON-LD with the author as a `Person` whose `sameAs` is the GitHub profile only. The footer and the call to action ship.
-- **Browser mode** ([`test/browser`](test/browser)): the built showcase runs against [a fake edge](test/browser/fake-edge.mjs) whose checkouts speak the real protocol. The tests check that:
+- **Browser mode** ([`test/browser`](test/browser)): the built showcase runs against [a fake edge](test/browser/fake-edge.ts) whose checkouts speak the real protocol. The tests check that:
   - all six variants are measured one at a time;
   - SSR server time and build facts reach the table and the cost panel;
   - the host reply delay delays Ready;

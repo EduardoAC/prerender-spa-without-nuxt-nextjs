@@ -183,9 +183,23 @@ settings:
 
 importers:
 
-  .: {}
+  .:
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.10
+        version: 26.6.10
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
 
-  projects/edge: {}
+  projects/edge:
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.10
+        version: 26.6.10
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
 
   projects/infra:
     dependencies:

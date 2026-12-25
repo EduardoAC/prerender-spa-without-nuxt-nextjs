@@ -1,7 +1,6 @@
 import { existsSync } from 'node:fs'
 import type { TestProject } from 'vitest/node'
-// @ts-expect-error plain JS helper without types
-import { startPreview } from '../../scripts/preview.mjs'
+import { startPreview } from '../../scripts/preview.ts'
 
 declare module 'vitest' {
   export interface ProvidedContext {

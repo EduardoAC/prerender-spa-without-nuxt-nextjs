@@ -34,11 +34,11 @@ It's a string rewrite. A CloudFront Function runs at every edge location, in und
 
 ### Where the allow-list lives
 
-CloudFront Functions can't read files, so the list of valid market × locale combinations is **embedded in the function code**, between `BEGIN ALLOW-LIST` and `END ALLOW-LIST`. It's generated from `markets.json` by [`scripts/generate-edge-allowlist.mjs`](../../scripts/generate-edge-allowlist.mjs) at the repo root, and [`test/allow-list.test.mjs`](test/allow-list.test.mjs) fails if it drifts. A KeyValueStore would let you add a market without redeploying the function. Embedding it means one deploy changes the function and its data together, with nothing to keep in step, which suits a list that changes as rarely as markets do.
+CloudFront Functions can't read files, so the list of valid market × locale combinations is **embedded in the function code**, between `BEGIN ALLOW-LIST` and `END ALLOW-LIST`. It's generated from `markets.json` by [`scripts/generate-edge-allowlist.ts`](../../scripts/generate-edge-allowlist.ts) at the repo root, and [`test/allow-list.test.ts`](test/allow-list.test.ts) fails if it drifts. A KeyValueStore would let you add a market without redeploying the function. Embedding it means one deploy changes the function and its data together, with nothing to keep in step, which suits a list that changes as rarely as markets do.
 
 ## The local edge server
 
-[`src/server.mjs`](src/server.mjs) plays CloudFront, S3 and the SSR origins on `http://localhost:8080`, using only Node's `http` module:
+[`src/server.ts`](src/server.ts) plays CloudFront, S3 and the SSR origins on `http://localhost:8080`, using only Node's `http` module:
 
 - It runs **the same function file** on every request, as the viewer-request trigger does.
 - It serves static targets (a prefix → a `dist` folder) and proxies SSR targets, per [`edge.config.json`](edge.config.json). Targets that aren't built or running answer with a hint, so the server always starts.
@@ -66,9 +66,12 @@ CloudFront Functions can't read files, so the list of valid market × locale com
 
 ```bash
 pnpm install
+pnpm run build    # tsc --noEmit: type-checks the server and the tests
 pnpm test         # function cases (loaded with node:vm) and server behaviour
 pnpm start        # http://localhost:8080, mock API only until the variants are built
 ```
+
+The server and the tests are TypeScript that Node 24 runs directly, with no runtime dependencies: `node src/server.ts` works without an install. `typescript` and `@types/node` are dev dependencies, used only for the type-check. The function itself stays JavaScript (`src/cloudfront-function.js`), because that's all the CloudFront Functions runtime runs.
 
 Inside the monorepo: `pnpm -C projects/edge start`, or `pnpm start` at the root to build everything and run the whole demo.
 

@@ -9,7 +9,7 @@
  * - Side-effect guard: without `window` (build-time prerender, server render)
  *   the collector is a no-op, so a prerender never counts as a visit.
  *
- * Canonical in `contract/`, kept in sync by `scripts/check-sync.mjs`.
+ * Canonical in `contract/`, kept in sync by `scripts/check-sync.ts`.
  */
 
 export type ResourceType = 'document' | 'script' | 'css' | 'fetch' | 'font' | 'img' | 'other'

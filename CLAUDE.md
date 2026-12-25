@@ -33,7 +33,7 @@ The repo is a **pnpm workspaces** monorepo, so the whole demo installs and runs 
 - **The root `package.json`:**
   - is `"private": true` and pins pnpm in `"packageManager"`. The workspace list (`projects/*`) and the install settings live in `pnpm-workspace.yaml`;
   - holds orchestration scripts only (see `PLAN.md` M0);
-  - has no runtime dependencies. The root orchestration scripts are plain Node (`scripts/*.mjs`), with no dependencies.
+  - has no runtime dependencies. The root orchestration scripts are TypeScript (`scripts/*.ts`) that import only Node built-ins. Node 24 runs them directly. The root's only dev dependencies are `typescript` and `@types/node`, for `pnpm run typecheck`.
   - There's one root `pnpm-lock.yaml`.
 - **Supply-chain gate:** `pnpm-workspace.yaml` sets `minimumReleaseAge: 43200` (30 days, in minutes). Setting it explicitly makes it strict: an install that needs a version published less than 30 days ago fails. This covers transitive dependencies too.
   - When you add or upgrade a dependency, pick the newest version that's at least 30 days old.
@@ -45,7 +45,7 @@ The repo is a **pnpm workspaces** monorepo, so the whole demo installs and runs 
   - `pnpm -C projects/vue-ssg run dev`
   - `pnpm -C projects/vue-ssg run build`
   - `pnpm -C projects/vue-ssg test`
-- **Independently, outside the repo:** copy `projects/<name>` anywhere, then run `pnpm install && pnpm run build && pnpm test && pnpm run dev`. `scripts/check-standalone.mjs` proves this for every project: it copies each one to a temp directory and runs install, build and test there. It runs in `pnpm run verify` and in CI.
+- **Independently, outside the repo:** copy `projects/<name>` anywhere, then run `pnpm install && pnpm run build && pnpm test && pnpm run dev`. `scripts/check-standalone.ts` proves this for every project: it copies each one to a temp directory and runs install, build and test there. It runs in `pnpm run verify` and in CI.
 - **No cross-project dependencies.**
   - No project lists another project in its dependencies.
   - No relative imports outside the project folder, and no TS path aliases or Vite aliases that point outside it.
@@ -54,14 +54,23 @@ The repo is a **pnpm workspaces** monorepo, so the whole demo installs and runs 
 - **Unique package names:** `@acme-demo/vue-spa`, `@acme-demo/vue-ssg` and so on, all `"private": true`.
 - **Duplication is intentional.** The fixtures, contracts and edge resolver are copied into each project that needs them.
   - Each copy lives in a clearly named folder inside the project (`src/contract/`, `fixtures/`).
-  - `scripts/check-sync.mjs` at the root verifies that the copies are byte-identical to the canonical copy in `contract/`. Run it in CI.
+  - `scripts/check-sync.ts` at the root verifies that the copies are byte-identical to the canonical copy in `contract/`. Run it in CI.
   - The SSG projects include an **unchanged copy of their SPA's `src/`** in `src/spa/`. `check-sync` proves it's byte-identical to `projects/<fw>-spa/src`. That is the "no rewrite" claim made testable.
 - Projects talk to each other only over HTTP and `postMessage`, through the contracts in `PLAN.md`.
+
+- **TypeScript wherever Node allows it.** Node 24 runs `.ts` files directly (type stripping), so scripts, servers and tests are TypeScript, with no build step and no loader. `node scripts/x.ts` works without an install.
+  - The code must stay erasable: no enums, no namespaces, no parameter properties. Use `import type` for types, and `.ts` extensions in relative imports.
+  - Each project's type-check (`tsc` / `vue-tsc` / `nuxt typecheck`, part of `build`) covers its `scripts/` too.
+  - Keep JavaScript only where the runtime requires it:
+    - `cloudfront-function.js`: the CloudFront Functions runtime runs JavaScript only;
+    - `postcss.config.cjs`: loaded by PostCSS and Next.js;
+    - `client-only-stub-loader.cjs`: a Turbopack (webpack-style) loader.
+  - Generated outputs such as `entry-server.mjs` and `.output/server/index.mjs` aren't source.
 
 ## Rule 2: commits
 
 - Commit messages are **one line**, imperative, with no prefix noise. For example: `Add Vue SPA checkout with runtime market resolution`.
-- **Every commit is a working state.** Before each commit, the touched project must pass `pnpm -C <project> run build` and `pnpm -C <project> test`, and `node scripts/check-sync.mjs` must pass.
+- **Every commit is a working state.** Before each commit, the touched project must pass `pnpm -C <project> run build` and `pnpm -C <project> test`, and `node scripts/check-sync.ts` must pass.
   - Never commit partial logic, TODO stubs that break a flow, failing tests or skipped tests.
 - Build **one project at a time**, in the order of `PLAN.md`, **in a single continuous run**. Don't stop between milestones for approval. Finish a project, meaning it's green, its README is written and it's committed, then start the next.
 - **Keep `.context/PROGRESS.md` up to date (local only).** After every commit, record the milestone, its status, the commit hash, and any deviations and why. If a session ends or the context is reset, resume from this file and `git log`.
@@ -126,7 +135,7 @@ This repo builds the author's authority on the topic. Every surface points reade
 - **The six measured variants** carry only `<meta name="author">`. No visible links inside the checkout, so the measurements stay identical across variants.
 - **Link text stays neutral and keyword-led,** for example "How we migrated S3 and CloudFront without customer disruption". Never repeat employer or product names from article titles (see Rule 5).
 - **Analytics:** links from READMEs and the showcase carry `?utm_source=github&utm_medium=<readme|showcase>&utm_campaign=prerender-spa-without-nuxt-nextjs`, so traffic is attributable in GA4. The `author` and `homepage` fields and `CITATION.cff` use clean URLs.
-- **No dead links:** `scripts/check-links.mjs` requests every URL in `links.json` and fails on non-200 responses. URLs marked `"pending": true` are skipped, and the README links to their `fallback` instead until the page exists. Run it in CI.
+- **No dead links:** `scripts/check-links.ts` requests every URL in `links.json` and fails on non-200 responses. URLs marked `"pending": true` are skipped, and the README links to their `fallback` instead until the page exists. Run it in CI.
 
 ## Versions pinned (25 Dec 2026, each at least 30 days old)
 
@@ -139,6 +148,7 @@ This repo builds the author's authority on the topic. Every surface points reade
 
 - For each project: `pnpm -C projects/<name> run build && pnpm -C projects/<name> test`. Use `pnpm -C projects/<name> run test:browser` for browser-mode suites (Vitest Browser Mode with Playwright Chromium, run against the **built** output). Install the browser once with `pnpm -C projects/vue-spa exec playwright install chromium`.
 - At the root, `pnpm run verify` runs:
+  - the root type-check (`pnpm run typecheck`);
   - every workspace's build and tests;
   - `check-sync`, `check-standalone` and `check-links`;
   - the leak scan from `.context/talk-baseline.md`.

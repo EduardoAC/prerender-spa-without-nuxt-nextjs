@@ -12,7 +12,7 @@ export default mergeConfig(
           test: { name: 'unit', include: ['test/unit/**/*.test.ts'], environment: 'node' },
         },
         {
-          // Browser mode against the BUILT output (dist/), served by scripts/preview.mjs.
+          // Browser mode against the BUILT output (dist/), served by scripts/preview.ts.
           // The test page plays the host: it embeds the checkout in an iframe and
           // answers the handshake, like the showcase does.
           extends: true,

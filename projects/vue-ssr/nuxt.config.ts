@@ -1,5 +1,5 @@
 // Nuxt 4 SSR variant of the same checkout. The components in src/components
-// and the theme are synced copies of the Vue SPA's (scripts/check-sync.mjs).
+// and the theme are synced copies of the Vue SPA's (scripts/check-sync.ts).
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -63,5 +63,6 @@ export default defineNuxtConfig({
       },
     },
   },
-  typescript: { typeCheck: false, strict: true },
+  // nodeTsConfig: `nuxt typecheck` also checks the Node scripts (scripts/*.ts), which Node runs directly.
+  typescript: { typeCheck: false, strict: true, nodeTsConfig: { include: ['../scripts/*.ts'] } },
 })

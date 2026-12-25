@@ -6,7 +6,7 @@ packages:
 # Supply-chain guard: never install a version published less than 30 days ago
 # (30 × 24 × 60 = 43200 minutes). Setting it explicitly also makes it strict,
 # so an install that needs a younger version fails instead of quietly picking it.
-# Applies to transitive dependencies too. scripts/check-standalone.mjs copies
+# Applies to transitive dependencies too. scripts/check-standalone.ts copies
 # every setting below this line into each standalone copy, so the gate holds
 # outside the repo as well.
 minimumReleaseAge: 43200

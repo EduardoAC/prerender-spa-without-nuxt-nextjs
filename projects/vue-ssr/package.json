@@ -33,8 +33,8 @@
     "prepare": "panda codegen && nuxt prepare",
     "dev": "panda codegen && nuxt dev --port 3001",
     "build": "panda codegen && nuxt typecheck && nuxt build",
-    "start": "node scripts/start.mjs",
-    "preview": "node scripts/start.mjs",
+    "start": "node scripts/start.ts",
+    "preview": "node scripts/start.ts",
     "test": "vitest run --project unit --project server",
     "test:browser": "vitest run --project browser"
   },

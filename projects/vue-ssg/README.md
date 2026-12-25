@@ -1,6 +1,6 @@
 # Add SSG to an existing Vue SPA with vite-ssg, no Nuxt
 
-This project prerenders an existing Vue 3 + Vite + Pinia SPA into one static HTML page per market × locale × journey with **vite-ssg**. The SPA's source stays untouched: [`src/spa`](src/spa) is a byte-identical copy of [`vue-spa/src`](../vue-spa/src), and `scripts/check-sync.mjs` enforces it. Everything else here is the wrapper.
+This project prerenders an existing Vue 3 + Vite + Pinia SPA into one static HTML page per market × locale × journey with **vite-ssg**. The SPA's source stays untouched: [`src/spa`](src/spa) is a byte-identical copy of [`vue-spa/src`](../vue-spa/src), and `scripts/check-sync.ts` enforces it. Everything else here is the wrapper.
 
 **When to use this:** your content is predictable per market × locale × journey. You want the form on screen from the first HTML response (a better LCP) without migrating to Nuxt or adding a server.
 

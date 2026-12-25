@@ -7,7 +7,7 @@ import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import type { ViteSSGOptions } from 'vite-ssg'
 import { clientOnlyStubs } from './scripts/client-only-stubs.ts'
-import { finishSsgBuild } from './scripts/post-build.mjs'
+import { finishSsgBuild } from './scripts/post-build.ts'
 import markets from './src/spa/contract/markets.json' with { type: 'json' }
 import { allPageModels, canonicalPath, type MarketsConfig, pageModelFromCanonicalPath } from './src/spa/contract/page-model.ts'
 import { alias, defines, devApi, VARIANT } from './vite.config.ts'

@@ -19,5 +19,5 @@
       "styled-system/*": ["./styled-system/*"]
     }
   },
-  "include": ["src", "styled-system", "test", "*.ts"]
+  "include": ["src", "styled-system", "test", "scripts", "*.ts"]
 }

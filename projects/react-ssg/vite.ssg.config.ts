@@ -1,5 +1,5 @@
 // The prerender path: a separate Vite config, so the SPA build is untouched.
-// scripts/prerender.mjs builds it twice: for the browser (src/ssg/entry-client.tsx,
+// scripts/prerender.ts builds it twice: for the browser (src/ssg/entry-client.tsx,
 // via index.html) and for Node (src/ssg/entry-server.tsx), then renders every page.
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { NETWORKS, pageList, parseOptions, toMarkdown } from '../../scripts/measure-report.mjs'
+import { NETWORKS, pageList, parseOptions, toMarkdown } from '../../scripts/measure-report.ts'
 import markets from '../../src/contract/markets.json'
 import { summarise } from '../../src/lib/stats'
 

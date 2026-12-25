@@ -1,6 +1,6 @@
 # Shared contracts
 
-The canonical copy of everything the projects share. Each project keeps its **own copy** of what it needs (in `src/contract/`, `fixtures/` or `src/edge/`), so it stays self-contained. [`scripts/check-sync.mjs`](../scripts/check-sync.mjs) fails if any copy differs from this folder. Run `node scripts/check-sync.mjs --fix` after editing a file here.
+The canonical copy of everything the projects share. Each project keeps its **own copy** of what it needs (in `src/contract/`, `fixtures/` or `src/edge/`), so it stays self-contained. [`scripts/check-sync.ts`](../scripts/check-sync.ts) fails if any copy differs from this folder. Run `node scripts/check-sync.ts --fix` after editing a file here.
 
 | File | What it is | Copied into |
 |---|---|---|

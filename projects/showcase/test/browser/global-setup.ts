@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import type { TestProject } from 'vitest/node'
-import { startFakeEdge } from './fake-edge.mjs'
+import { startFakeEdge } from './fake-edge.ts'
 
 declare module 'vitest' {
   export interface ProvidedContext {

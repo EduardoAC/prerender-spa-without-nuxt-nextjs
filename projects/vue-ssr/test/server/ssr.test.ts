@@ -1,7 +1,7 @@
 // The built Nuxt server, over HTTP, with the Host header the edge forwards.
 import { request } from 'node:http'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import { serveBuilt } from '../../scripts/serve-for-tests.mjs'
+import { serveBuilt } from '../../scripts/serve-for-tests.ts'
 
 let server: Awaited<ReturnType<typeof serveBuilt>>
 beforeAll(async () => {

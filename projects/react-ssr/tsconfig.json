@@ -19,6 +19,6 @@
     "plugins": [{ "name": "next" }],
     "paths": { "@/*": ["./src/*"], "styled-system/*": ["./styled-system/*"] }
   },
-  "include": ["next-env.d.ts", "src", "styled-system", "test", "*.ts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
+  "include": ["next-env.d.ts", "src", "styled-system", "test", "scripts", "*.ts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
   "exclude": ["node_modules"]
 }

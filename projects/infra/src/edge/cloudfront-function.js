@@ -29,9 +29,9 @@
 // local edge server (projects/edge) and in AWS (projects/infra).
 //
 // Canonical copy: contract/edge/cloudfront-function.js (kept in sync by
-// scripts/check-sync.mjs).
+// scripts/check-sync.ts).
 
-// BEGIN ALLOW-LIST (generated from markets.json by scripts/generate-edge-allowlist.mjs)
+// BEGIN ALLOW-LIST (generated from markets.json by scripts/generate-edge-allowlist.ts)
 var MARKET_LOCALES = { br: ['pt-BR'], pl: ['pl-PL'], ro: ['ro-RO'], gr: ['el-GR', 'en-GR'] };
 var TLD_TO_MARKET = { pl: 'pl', ro: 'ro', gr: 'gr', 'com.br': 'br' };
 var PRODUCTION_HOST = /^cashier\.[a-z0-9-]+\.(pl|ro|gr|com\.br)$/;

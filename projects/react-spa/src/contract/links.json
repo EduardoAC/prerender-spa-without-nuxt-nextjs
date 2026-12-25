@@ -1,5 +1,5 @@
 {
-  "$comment": "Single source of truth for every link back to the creator (CLAUDE.md Rule 6). Copied into each project and kept in sync by scripts/check-sync.mjs. URLs marked pending are skipped by check-links, and readers are sent to their fallback until the page exists.",
+  "$comment": "Single source of truth for every link back to the creator (CLAUDE.md Rule 6). Copied into each project and kept in sync by scripts/check-sync.ts. URLs marked pending are skipped by check-links, and readers are sent to their fallback until the page exists.",
   "utm": { "source": "github", "campaign": "prerender-spa-without-nuxt-nextjs" },
   "author": {
     "name": "Eduardo Aparicio Cardenes",
