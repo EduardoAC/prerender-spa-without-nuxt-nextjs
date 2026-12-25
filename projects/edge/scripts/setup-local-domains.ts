@@ -19,7 +19,7 @@ import { spawnSync } from 'node:child_process'
 import { X509Certificate } from 'node:crypto'
 import { lookup } from 'node:dns/promises'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const BRAND = 'acme-pay'
@@ -64,6 +64,8 @@ async function main(): Promise<void> {
   const certFile = join(certs, 'cert.pem')
   const keyFile = join(certs, 'key.pem')
   const hasMkcert = spawnSync('mkcert', ['-help'], { stdio: 'ignore' }).status === 0
+  // Repeat the command as it was run: through pnpm, or with node directly.
+  const again = process.env.npm_lifecycle_event ? 'pnpm run setup:domains --certs' : `node ${relative(process.cwd(), fileURLToPath(import.meta.url))} --certs`
 
   if (process.argv.includes('--certs')) {
     if (!hasMkcert) {
@@ -101,12 +103,12 @@ async function main(): Promise<void> {
     console.log(`\n✗ No certificate in ${certs}.`)
     if (!hasMkcert) console.log('  Install mkcert first. On macOS: brew install mkcert')
     console.log('  Then, once per machine, trust its local CA:   mkcert -install')
-    console.log('  And make the certificate:                     pnpm run setup:domains --certs')
+    console.log(`  And make the certificate:                     ${again}`)
   } else {
     const uncovered = uncoveredNames(readFileSync(certFile, 'utf8'), names)
     if (uncovered.length) {
       ready = false
-      console.log(`\n✗ The certificate doesn't cover ${uncovered.join(', ')}. Make it again: pnpm run setup:domains --certs`)
+      console.log(`\n✗ The certificate doesn't cover ${uncovered.join(', ')}. Make it again: ${again}`)
     } else console.log(`✓ Certificate for ${names.length} names in ${certs}`)
   }
 
