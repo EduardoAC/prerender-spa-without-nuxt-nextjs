@@ -53,11 +53,13 @@ It writes `results/{date}.json` (the settings, the environment, the summaries an
 
 Both also show **the start-up chain**: when each variant reached each stage (entry JS running, handshake sent and answered, live calls done, payment methods resolved, hydrated or upgraded, Ready). Each checkout marks its stages with `performance.mark('prerender-pay:{stage}')` and reports them with its metrics, so the gaps show where it waits.
 
-**The committed run** is [`results/2026-12-25T1725.md`](results/2026-12-25T1725.md), with the defaults: 5 cold runs × 4 pages × 6 variants, 4× CPU, slow 4G's bandwidth, and the edge's `high-latency` profile (the CDN edge 20 ms away, the origin with the API and the SSR servers 100 ms away). [`results/2026-12-25T1731.md`](results/2026-12-25T1731.md) is the same at `low-latency`. It's demo data, directional, from one machine. What it shows:
+**The committed run** is [`results/2026-12-25T1924.md`](results/2026-12-25T1924.md), with the defaults: 5 cold runs × 4 pages × 6 variants, 4× CPU, slow 4G's bandwidth, the edge's `high-latency` profile (the CDN edge 20 ms away, the origin with the API and the SSR servers 100 ms away), and compression on, as CloudFront applies it. It's demo data, directional, from one machine. What it shows:
 
-- **Prerendering moves paint, not readiness.** The SSG wrappers paint at about 0.75 s against 1.7 s (Vue) and 2.6 s (React) for the SPAs, and become usable at about the same moment as their SPA.
-- **SSR pays the origin on every request.** Its first byte arrives at about 115 ms against 22 ms for every static variant.
-- **Readiness follows the JavaScript.** Next.js ships 192 KB of client JS against about 400 KB for the React SPA and wrapper, and it's usable first. Nuxt ships the most of the Vue variants and is usable last.
+- **Prerendering moves paint, not readiness.** The SSG wrappers paint at about 0.22 s against 0.77 s (Vue) and 1.02 s (React) for the SPAs, and become usable within about 50 ms of their SPA.
+- **SSR pays the origin on every request.** Its first byte arrives at about 117 ms against 22 ms for every static variant.
+- **Readiness follows the bytes on the wire.** Next.js ships 192 KB of client JS against 120 KB for the React SPA and wrapper, and it's usable last. Nuxt ships the most of the Vue variants and is usable last of them.
+
+[`results/2026-12-25T1725.md`](results/2026-12-25T1725.md) is the same run with the files served uncompressed, as the edge did before it compressed: compression alone moved Ready by 0.96 to 1.64 s, everywhere except Next.js, which compresses its own responses. [`results/2026-12-25T1731.md`](results/2026-12-25T1731.md) is that uncompressed run at `low-latency`. The serial and fixed start-up chains aren't in the committed runs yet: `pnpm run measure --startup serial` and `--startup fixed`.
 
 Three earlier runs, with the older latency model (slow 4G's 150 ms on every request), record what the i18n libraries cost: [`results/2026-12-25T1253.md`](results/2026-12-25T1253.md) with the old hand-rolled translator, [`results/2026-12-25T1313.md`](results/2026-12-25T1313.md) with vue-i18n and react-i18next fetching JSON, and [`results/2026-12-25T1406.md`](results/2026-12-25T1406.md) with the translations bundled as source (precompiled chunks in Vue, `@nuxtjs/i18n` in Nuxt). Each is 5 cold runs × 4 pages × 6 variants with the same throttling. Against the hand-rolled translator, the final setup adds 17 to 59 KB of JS per page and 89 to 287 ms to Ready, except in Nuxt, where `@nuxtjs/i18n` adds 96 KB and 633 ms. They leave the prerendered and server-rendered LCP unchanged.
 
@@ -93,8 +95,8 @@ The loop is measure, change one thing, measure again, compare. [`scripts/compare
 pnpm run measure                                   # before your change
 # … change one thing, rebuild (pnpm run build), restart pnpm start …
 pnpm run measure                                   # after
-pnpm run compare 2026-12-25T1731 2026-12-25T1725   # two run names, or two results/*.json paths
-pnpm run compare 2026-12-25T1731 2026-12-25T1725 --out compare.md
+pnpm run compare 2026-12-25T1725 2026-12-25T1924   # two run names, or two results/*.json paths
+pnpm run compare 2026-12-25T1725 2026-12-25T1924 --out compare.md
 ```
 
 A timing change no bigger than either run's spread (P90 − median) is marked **≈**: it's within noise, so don't read anything into it. When the two runs used different settings (runs, CPU, network, profile, cache or pages), it says so first, because then your change isn't the only thing that differs.
