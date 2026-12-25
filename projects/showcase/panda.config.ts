@@ -58,6 +58,14 @@ export default defineConfig({
       tokens: {
         colors: colors,
         durations: durations,
+        // The showcase's one size of its own, outside src/theme (an exact copy of
+        // the checkouts' theme, kept so by check-sync): the height of a frame in the
+        // Side by side race. Both rows (Vue over React) have to fit in the window,
+        // because Chrome doesn't paint off-screen cross-origin frames: half the
+        // window less each row's card chrome, kept between 14rem and 24rem.
+        sizes: {
+          raceFrame: { value: 'clamp(14rem, calc(50dvh - 9rem), 24rem)' },
+        },
         zIndex: zIndex
       },
 

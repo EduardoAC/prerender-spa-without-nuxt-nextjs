@@ -26,15 +26,23 @@ const edgeSessions = async (): Promise<Array<Record<string, unknown>>> => (await
 const clickText = (text: string) => evalIn(`[...document.querySelectorAll('button, label')].find((el) => el.textContent.trim() === ${JSON.stringify(text)}).click()`)
 
 describe('showcase (built) as the host', () => {
-  test('side by side races all six variants in one row, and tags every result row concurrent', async () => {
+  test('side by side races all six variants, a Vue row over a React row, and tags every result row concurrent', async () => {
     await openShowcase()
     expect(await evalIn(`document.querySelector('[data-testid="run"]').textContent`)).toContain('Run 6 variants together')
-    // One row: every frame's top edge at the same height, all inside the window.
-    const tops = await evalIn(`[...document.querySelectorAll('[data-testid="race-row"] [data-testid^="frame-"]')].map((f) => Math.round(f.getBoundingClientRect().top))`)
-    expect(tops).toHaveLength(6)
-    expect(new Set(tops).size).toBe(1)
-    expect(await evalIn(`[...document.querySelectorAll('[data-testid^="frame-"]')].every((f) => f.getBoundingClientRect().right <= window.innerWidth)`)).toBe(true)
+    // A row per framework, a column per strategy: SPA over SPA, SSG over SSG, SSR over SSR.
+    const box = (row: string) => evalIn(`[...document.querySelectorAll('[data-testid="race-row-${row}"] [data-testid^="frame-"]')].map((f) => { const r = f.getBoundingClientRect(); return [f.dataset.testid, Math.round(r.top), Math.round(r.left)] })`)
+    const vue = await box('vue')
+    const react = await box('react')
+    expect(vue.map(([id]: [string]) => id)).toEqual(['frame-vue-spa', 'frame-vue-ssg', 'frame-vue-ssr'])
+    expect(react.map(([id]: [string]) => id)).toEqual(['frame-react-spa', 'frame-react-ssg', 'frame-react-ssr'])
+    expect(new Set(vue.map(([, top]: [string, number]) => top)).size).toBe(1)
+    expect(react[0][1]).toBeGreaterThan(vue[0][1])
+    expect(react.map(([, , left]: [string, number, number]) => left)).toEqual(vue.map(([, , left]: [string, number, number]) => left))
     await evalIn(`document.querySelector('[data-testid="run"]').click()`)
+    // Both rows are scrolled into the window together: every checkout frame is wholly on screen.
+    await expect
+      .poll(() => evalIn(`[...document.querySelectorAll('[data-testid^="frame-"] iframe')].every((f) => { const r = f.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth })`))
+      .toBe(true)
     // The runner starts every frame of the round in the same tick (its order is covered in test/unit).
     await expect.poll(() => evalIn(`[...document.querySelectorAll('[data-testid^="frame-"] iframe')].filter((f) => f.src).length`), { timeout: 5_000 }).toBe(6)
     await expect.poll(() => evalIn(`document.querySelectorAll('[data-testid="timings"] tbody tr').length`), { timeout: 20_000 }).toBe(6)
