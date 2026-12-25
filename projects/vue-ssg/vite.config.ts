@@ -11,6 +11,8 @@ import { finishSpaBuild } from './scripts/post-build.ts'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 export const VARIANT = 'vue-ssg'
+/** The site's path on its host: `/` locally and in AWS, `/{repo}/` for the GitHub Pages build (scripts/build-pages.ts). */
+export const SITE_BASE = `/${(process.env.SITE_BASE ?? '').replace(/^\/+|\/+$/g, '')}/`.replace('//', '/')
 
 export const devApi = (): Plugin => ({
   name: 'prerender-pay-dev-api',
@@ -50,7 +52,7 @@ export const i18n = () =>
   })
 
 export default defineConfig({
-  base: `/${VARIANT}/`,
+  base: `${SITE_BASE}${VARIANT}/`,
   plugins: [
     vue(),
     i18n(),

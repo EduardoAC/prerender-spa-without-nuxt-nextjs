@@ -119,6 +119,16 @@ From the repo root, `pnpm install && pnpm start` builds everything and serves th
 
 Opened over HTTPS (**https://localhost**, after `pnpm run setup:domains`, see the [edge README](../edge/README.md#production-host-names-on-your-machine-https)), the showcase loads each variant from its production host instead: `https://checkout.prerender-pay.pl/vue-ssg/v1.2.0/deposit?locale=en-GB`. `pnpm run measure` and `pnpm run parity` stay on `{market}.localhost`, so they need no setup and their numbers stay comparable.
 
+### The static build, for GitHub Pages
+
+Built with `VITE_STATIC_SITE=pages` (the root's `pnpm run pages:build` does it, with `SITE_BASE` set to the site's path), the showcase runs without an edge server:
+
+- it offers the four static variants only, and leaves out the network, cache and start-up controls and the lab;
+- nothing rewrites a request on Pages, so each frame asks for the file the CloudFront Function would have picked: the prerendered page (`/vue-ssg/ssg/pl/pl-PL/deposit/`), or the SPA entry at the page path (`/vue-spa/deposit/`). The market goes in the query (`?market=pl`), because one host serves every market;
+- it reads the build reports from the site's own path, and labels each result "GitHub Pages, your own network".
+
+The handshake, the metrics, the results tables and the "what it costs" panel work as they do behind the edge. See the root README, "The static demo on GitHub Pages", for what the site build does and how it's deployed.
+
 On its own:
 
 ```bash

@@ -10,7 +10,7 @@ import { clientOnlyStubs } from './scripts/client-only-stubs.ts'
 import { finishSsgBuild } from './scripts/post-build.ts'
 import markets from './src/spa/contract/markets.json' with { type: 'json' }
 import { allPageModels, canonicalPath, type MarketsConfig, pageModelFromCanonicalPath } from './src/spa/contract/page-model.ts'
-import { alias, defines, devApi, i18n, VARIANT } from './vite.config.ts'
+import { alias, defines, devApi, i18n, SITE_BASE, VARIANT } from './vite.config.ts'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 const MARKETS = markets as MarketsConfig
@@ -39,7 +39,7 @@ const ssgOptions: ViteSSGOptions = {
 
 export default defineConfig({
   // Prerender assets live under their own prefix, so every error names its path.
-  base: `/${VARIANT}/ssg/`,
+  base: `${SITE_BASE}${VARIANT}/ssg/`,
   plugins: [vue(), i18n(), clientOnlyStubs(), devApi()],
   define: defines('ssg'),
   resolve: { alias },

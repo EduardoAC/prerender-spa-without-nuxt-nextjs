@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest'
 import { strategyCosts } from '../../src/lib/costs'
 import { runPlan, scenarioFor, withTimeout } from '../../src/lib/runner'
 import { summarise } from '../../src/lib/stats'
-import { checkoutUrl, localesFor, VARIANTS } from '../../src/lib/variants'
+import { siteRoot, variantsFor } from '../../src/lib/site'
+import { checkoutUrl, localesFor, staticCheckoutUrl, VARIANTS } from '../../src/lib/variants'
 
 describe('checkout URLs, shaped like production', () => {
   test('market in the host, page in the path after the pinned release, locale in the query, the run id for stale-metrics checks', () => {
@@ -61,5 +62,28 @@ describe('what it costs', () => {
     expect(costs.map((c) => c.strategy)).toEqual(['spa', 'ssg', 'ssr'])
     expect(costs[1]!.lines.find((l) => l.label === 'Pages generated')!.value).toBe('vue: 10')
     expect(costs[1]!.fits).toMatch(/market × locale × journey/)
+  })
+})
+
+describe('checkout URLs on a static host (GitHub Pages)', () => {
+  const site = siteRoot({ origin: 'https://eduardoac.github.io' }, '/prerender-spa-without-nuxt-nextjs/')
+  const page = { market: 'pl', locale: 'pl-PL', journey: 'withdrawal' as const }
+
+  test('an SSG project is asked for the prerendered file the CloudFront Function would pick, with the market in the query', () => {
+    const url = new URL(staticCheckoutUrl(site, 'vue-ssg', page, 'r1'))
+    expect(url.host).toBe('eduardoac.github.io')
+    expect(url.pathname).toBe('/prerender-spa-without-nuxt-nextjs/vue-ssg/ssg/pl/pl-PL/withdrawal/')
+    expect(Object.fromEntries(url.searchParams)).toEqual({ market: 'pl', locale: 'pl-PL', run: 'r1' })
+  })
+
+  test('an SPA, and an SSG project told to use its SPA fallback, get the SPA entry at the page path', () => {
+    expect(new URL(staticCheckoutUrl(site, 'react-spa', page, 'r')).pathname).toBe('/prerender-spa-without-nuxt-nextjs/react-spa/withdrawal/')
+    expect(new URL(staticCheckoutUrl(site, 'react-ssg', page, 'r', 'spa')).pathname).toBe('/prerender-spa-without-nuxt-nextjs/react-ssg/withdrawal/')
+  })
+
+  test('a static host serves the four static variants; the edge serves all six', () => {
+    expect(variantsFor(true).map((v) => v.id)).toEqual(['vue-spa', 'vue-ssg', 'react-spa', 'react-ssg'])
+    expect(variantsFor(false)).toEqual(VARIANTS)
+    expect(siteRoot({ origin: 'http://localhost:8080' }, '/').href).toBe('http://localhost:8080/')
   })
 })

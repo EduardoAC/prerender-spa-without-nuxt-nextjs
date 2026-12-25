@@ -20,6 +20,12 @@
     "repo": {
       "url": "https://github.com/EduardoAC/prerender-spa-without-nuxt-nextjs",
       "title": "Source code on GitHub"
+    },
+    "demo": {
+      "url": "https://eduardoac.github.io/prerender-spa-without-nuxt-nextjs/",
+      "title": "Try the static demo on GitHub Pages",
+      "pending": true,
+      "fallback": "project.repo"
     }
   },
   "talk": {

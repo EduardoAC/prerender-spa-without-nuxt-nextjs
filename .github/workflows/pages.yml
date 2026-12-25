@@ -1,0 +1,53 @@
+name: GitHub Pages
+
+# The static half of the demo on GitHub Pages: the showcase and the four static
+# variants (scripts/build-pages.ts). No edge server, no SSR, no lab: those need
+# pnpm start. Needs Settings → Pages → Source: GitHub Actions.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer push waits rather than cancelling one in flight.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the static site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The Pages actions are pinned to releases at least 30 days old, like the
+      # dependencies (minimumReleaseAge in pnpm-workspace.yaml).
+      - id: pages
+        uses: actions/configure-pages@v6.0.0
+      # base_path is /{repo} on github.io, and empty on a custom domain.
+      - run: node scripts/build-pages.ts --base "${{ steps.pages.outputs.base_path }}/"
+      - uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1

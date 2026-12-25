@@ -10,6 +10,10 @@ You can add static site generation (prerendering) to an existing Vue or React si
 **[Read the full write-up on eduardoac.dev →](https://eduardoac.dev/projects?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)**
 <!-- /links:cta -->
 
+<!-- links:demo -->
+A static copy of the showcase and the four static variants can run on GitHub Pages: see [The static demo on GitHub Pages](#the-static-demo-on-github-pages).
+<!-- /links:demo -->
+
 <!-- links:talk-callout -->
 > **Talk:** *Wrapping Your SPA with SSG: Happier Customers, Lower Costs*, AI + JS Monthly London, 26 January 2027.
 > [Talk page on eduardoac.dev](https://eduardoac.dev/speaker?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs) · [Event on guild.host](https://guild.host/presentations/wrapping-your-spa-with-lj89a7)
@@ -27,6 +31,20 @@ pnpm start        # builds everything, then http://localhost:8080
 ```
 
 Open **http://localhost:8080**. Pick a market, locale, journey, latency and bandwidth (a preset, or your own round trips to the CDN edge and to the origin), and press **Run**. To see a slow phone's CPU, which a web page can't throttle, press **Run in the lab**: `pnpm start` also runs a local lab that loads each checkout in its own Chromium with the CPU slowed down and shows a filmstrip of each. For numbers you can reproduce, run `pnpm run measure` in a second terminal.
+
+### The static demo on GitHub Pages
+
+The static half of the demo also runs on GitHub Pages: the showcase and the four static variants (`vue-spa`, `vue-ssg`, `react-spa`, `react-ssg`), loaded over the reader's own network from the Pages CDN. Pages serves files and runs no code, so this copy has no edge server: no latency or bandwidth profiles, no cold cache, no start-up scenarios, no Nuxt or Next.js variants and no CPU lab.
+
+`pnpm run pages:build` builds it into `_site/` (`scripts/build-pages.ts`), and `pnpm run pages:preview` serves that folder the way Pages does: no rewrites, and the query string ignored. To fit a static host, the build:
+
+- builds every project for the site's path (`/prerender-spa-without-nuxt-nextjs/` on github.io, or `--base /` for a custom domain), through `SITE_BASE`, which each Vite config reads;
+- replaces the CloudFront Function's rewrite: the showcase asks for the file the function would have picked (`/vue-ssg/ssg/pl/pl-PL/deposit/?market=pl&locale=pl-PL`), and each SPA entry is copied to its page paths (`/vue-spa/deposit/`);
+- serves the mock API as JSON files, in the layout the AWS deploy uses (`/api/pl/eligibility/deposit.json`). Each checkout page carries a `<meta name="prerender-pay:api">` naming that folder, and the API client reads it. Without the meta, the routes stay the dynamic ones the edge answers.
+
+The build leaves the projects' `dist/` folders built for the Pages path, so run `pnpm run build` (or `pnpm start`, which builds first) before you use the local edge again.
+
+`.github/workflows/pages.yml` builds and deploys it on every push to `main`. It needs **Settings → Pages → Source: GitHub Actions** once. After the first deploy, set `"pending": false` on `project.demo` in `contract/links.json`, then run `pnpm run links`, and the README links straight to it.
 
 **Production host names, over HTTPS (optional).** The markets can also run on their real URL shape, `https://checkout.prerender-pay.pl/deposit?locale=en-GB`, on your machine. Run `pnpm run setup:domains`: it checks your hosts file and the certificate, and prints the steps still missing. Those steps change your machine, so you run them yourself: four `/etc/hosts` lines (with sudo), then [mkcert](https://github.com/FiloSottile/mkcert) (`mkcert -install` once, then `pnpm run setup:domains --certs`). After that, `pnpm start` also serves **https://localhost** (or `:8443` when 443 is taken), and the showcase loads each variant from `https://checkout.prerender-pay.{tld}/{variant}/{page}`. Without the setup, everything runs on plain HTTP as above.
 

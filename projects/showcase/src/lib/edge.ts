@@ -48,9 +48,10 @@ export interface BuildReport {
   builtAt: string
 }
 
-export async function getBuildReport(edge: URL, variant: string): Promise<BuildReport | null> {
+/** `site` is the site's root: the edge's origin, or the GitHub Pages path. */
+export async function getBuildReport(site: URL, variant: string): Promise<BuildReport | null> {
   try {
-    const response = await fetch(new URL(`/${variant}/build-report.json`, edge), { cache: 'no-store' })
+    const response = await fetch(new URL(`${variant}/build-report.json`, site), { cache: 'no-store' })
     return response.ok ? ((await response.json()) as BuildReport) : null
   } catch {
     return null

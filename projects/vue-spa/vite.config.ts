@@ -8,6 +8,8 @@ import { versionedEntry } from './scripts/versioned-entry.ts'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 const VARIANT = 'vue-spa'
+/** The site's path on its host: `/` locally and in AWS, `/{repo}/` for the GitHub Pages build (scripts/build-pages.ts). */
+const SITE_BASE = `/${(process.env.SITE_BASE ?? '').replace(/^\/+|\/+$/g, '')}/`.replace('//', '/')
 
 /** Serves the mock API from fixtures/ in `vite dev`. */
 const devApi = (): Plugin => ({
@@ -34,7 +36,7 @@ const i18n = () =>
   })
 
 export default defineConfig({
-  base: `/${VARIANT}/`,
+  base: `${SITE_BASE}${VARIANT}/`,
   plugins: [vue(), i18n(), devApi(), versionedEntry({ variant: VARIANT, version: pkg.version })],
   define: {
     __PRERENDER_PAY_VARIANT__: JSON.stringify(VARIANT),

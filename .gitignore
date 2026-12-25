@@ -7,6 +7,8 @@
 # Node
 node_modules/
 dist/
+# The GitHub Pages site, made by pnpm run pages:build
+_site/
 # test/dist/ holds the tests that check the built output: keep them tracked.
 !projects/*/test/dist/
 .DS_Store
