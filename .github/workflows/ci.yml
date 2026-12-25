@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  NUXT_TELEMETRY_DISABLED: '1'
+  CDK_DISABLE_CLI_TELEMETRY: 'true'
+
+jobs:
+  checks:
+    name: Sync, links and leak scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      # The copies (contracts, fixtures, edge function, the SPAs inside the SSG
+      # wrappers) are byte-identical to their source, and README link blocks are current.
+      - run: node scripts/check-sync.mjs
+      # Every link back to eduardoac.dev answers 200 (pending pages are skipped).
+      - run: node scripts/check-links.mjs
+      # Generic secret and internal-host patterns (the full term list is local-only).
+      - run: node scripts/check-leaks.mjs
+
+  project:
+    name: ${{ matrix.project }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [edge, vue-spa, vue-ssg, vue-ssr, react-spa, react-ssg, react-ssr, showcase, infra]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # Self-containment: the project is copied out of the repo and installs,
+      # builds and tests there on its own, with no root node_modules.
+      - name: Standalone install, build and test
+        run: node scripts/check-standalone.mjs ${{ matrix.project }}
+      # Then the browser-mode tests, against the built output, inside the monorepo.
+      - name: Browser tests
+        if: ${{ !contains(fromJSON('["edge", "infra"]'), matrix.project) }}
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run build -w projects/${{ matrix.project }}
+          npm run test:browser -w projects/${{ matrix.project }}
+
+  synth:
+    name: cdk synth
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Synthesise with the real builds of the four static variants. No AWS credentials.
+      - run: |
+          for project in vue-spa vue-ssg react-spa react-ssg; do npm run build -w projects/$project; done
+      - run: npx cdk synth --quiet --no-notices
+        working-directory: projects/infra

@@ -54,6 +54,9 @@ const blocks = {
       `> **Talk:** *${links.talk.title}*, ${links.talk.event}, ${formatDate(links.talk.date)}.`,
       `> ${link('talk.page', 'readme', 'Talk page on eduardoac.dev')} · ${link('talk.guild', null, 'Event on guild.host')}`,
     ].join('\n'),
+  // The Background section: the second (and last) place the talk is named.
+  'talk-background': () =>
+    `This repository is the runnable companion to the talk *${links.talk.title}* (${links.talk.event}, ${formatDate(links.talk.date)}). It stands on its own: you don't need to have seen the talk. Slides and the recording: ${link('talk.page', 'readme', 'the talk page on eduardoac.dev')}, and the event on ${link('talk.guild', null, 'guild.host')}.`,
   'further-reading': (project) => {
     const keys = links.furtherReading[project]
     const heading = project === 'root' ? '## Further reading on eduardoac.dev' : '## Further reading'

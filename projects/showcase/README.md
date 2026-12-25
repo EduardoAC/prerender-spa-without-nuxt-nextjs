@@ -124,8 +124,8 @@ They're served through [`edge`](../edge), which runs the same CloudFront Functio
 ## Further reading
 
 - [Read the full write-up on eduardoac.dev](https://eduardoac.dev/projects?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
-- [Wrapping your SPA with SSG (talk page)](https://eduardoac.dev/speaker?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
-- [Wrapping your SPA with SSG on guild.host](https://guild.host/presentations/wrapping-your-spa-with-lj89a7)
+- [The conference talk behind this demo](https://eduardoac.dev/speaker?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [The talk's event page on guild.host](https://guild.host/presentations/wrapping-your-spa-with-lj89a7)
 - [Optimising a payment frontend's critical path](https://eduardoac.dev/speaker/optimising-payment-frontend-critical-path-from-16s-to-under-3s?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
 <!-- /links:further-reading -->
 

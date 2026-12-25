@@ -4,13 +4,192 @@
 By [Eduardo Aparicio Cardenes](https://eduardoac.dev/?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
 <!-- /links:author-line -->
 
-You can add static site generation (prerendering) to an existing Vue or React single-page app without rewriting it or migrating to Nuxt or Next.js. This repository shows how, and measures it side by side against the plain SPA and against framework SSR.
+You can add static site generation (prerendering) to an existing Vue or React single-page app without rewriting it or migrating to Nuxt or Next.js. You wrap the unchanged SPA in a separate build that renders one HTML page per market × locale × journey, serve those pages from the CDN you already have, and hand over to the live app in the browser. This repository does exactly that, and measures it side by side against the plain SPA and against framework SSR.
 
 <!-- links:cta -->
 **[Read the full write-up on eduardoac.dev →](https://eduardoac.dev/projects?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)**
 <!-- /links:cta -->
 
-> **Work in progress.** The projects are being added one at a time. See [`PLAN.md`](PLAN.md) for the milestones.
+<!-- links:talk-callout -->
+> **Talk:** *Wrapping Your SPA with SSG: Happier Customers, Lower Costs*, AI + JS Monthly London, 26 January 2027.
+> [Talk page on eduardoac.dev](https://eduardoac.dev/speaker?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs) · [Event on guild.host](https://guild.host/presentations/wrapping-your-spa-with-lj89a7)
+<!-- /links:talk-callout -->
+
+## Explore it yourself
+
+```bash
+npm install
+npm start        # builds everything, then http://localhost:8080
+```
+
+Open **http://localhost:8080**. Pick a market, locale, journey and network profile, and press **Run**. For numbers you can reproduce, with network and CPU throttling, run `npm run measure` in a second terminal.
+
+## One checkout, six ways
+
+A fictional multi-market checkout, **Acme Pay** (deposits and withdrawals, embedded by host apps in an iframe), built six ways. All six use the same UI components (Park UI), the same theme, the same fixtures and the same start-up chain. Only the rendering strategy differs.
+
+| Framework | SPA | SSG wrapper around the SPA | SSR |
+|---|---|---|---|
+| Vue 3.5 | [`vue-spa`](projects/vue-spa): Vite, runtime start-up chain | [`vue-ssg`](projects/vue-ssg): **vite-ssg** around the unchanged SPA | [`vue-ssr`](projects/vue-ssr): Nuxt 4 |
+| React 19 | [`react-spa`](projects/react-spa): Vite, runtime start-up chain | [`react-ssg`](projects/react-ssg): **a small prerender script** around the unchanged SPA | [`react-ssr`](projects/react-ssr): Next.js 16 App Router |
+
+Alongside them:
+
+- [`edge`](projects/edge): a local CloudFront + S3 stand-in that runs **the same CloudFront Function** as production. It picks the prerendered file per market × locale × journey, and the SPA is always the fallback.
+- [`showcase`](projects/showcase): the host app. It embeds every variant side by side, answers their handshake, and measures TTFB, FCP, LCP, Ready, requests and bytes, with medians, P90s and a "what it costs" panel.
+- [`infra`](projects/infra): an AWS CDK stack that deploys the static variants to S3 + CloudFront behind that function, with immutable assets, a short HTML TTL and a scoped invalidation.
+
+**The SSG wrappers don't change the SPA.** `projects/vue-ssg/src/spa` and `projects/react-ssg/src/spa` are byte-identical copies of the SPAs' `src/`, and CI fails if they drift (`scripts/check-sync.mjs`). Everything the wrapper adds lives next to that copy.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  subgraph Host["Host app (the showcase)"]
+    H[iframe per variant<br/>answers the handshake<br/>collects metrics]
+  end
+  subgraph Edge["Edge: CloudFront Function (viewer request)"]
+    F{"market from the host<br/>locale + page from the query"}
+  end
+  subgraph Origin["Origin: S3 or the local edge server"]
+    SPA["/{variant}/index-v1.2.0.html<br/>SPA entry (the fallback)"]
+    SSG["/{variant}/ssg/{market}/{locale}/{page}/index-v1.2.0.html<br/>prerendered pages"]
+    API["/api, /i18n<br/>mock API"]
+  end
+  SSR["Nuxt :3001 / Next.js :3002<br/>render per request"]
+  H -- "pl.localhost:8080/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit" --> F
+  F -- known combination --> SSG
+  F -- unknown, or entry=spa --> SPA
+  F -- "/vue-ssr, /react-ssr" --> SSR
+  SSR -- "server-side fetch" --> API
+  SPA -. "browser fetch" .-> API
+  SSG -. "client upgrade" .-> API
+```
+
+The browser URL never changes: every variant derives its page model (market, locale, journey, version) from the host and query string, never from a router path.
+
+## What to look at
+
+1. **The SPA's serial start-up chain** ([`vue-spa`](projects/vue-spa#what-it-demonstrates)). The HTML is an empty `#app`, and nothing can paint until these finish, in order:
+   1. the bootstrap;
+   2. the host handshake;
+   3. one parallel group of API calls;
+   4. payments resolution;
+   5. the method chunk.
+
+   LCP ≈ Ready: the form appears already usable, late. The high-latency profile makes every serial stage longer.
+2. **The SSG wrapper's visible-vs-usable gap** ([`vue-ssg`](projects/vue-ssg), [`react-ssg`](projects/react-ssg)). The form is in the first HTML response, so LCP moves to the first paint. Ready doesn't move much, because the same live calls still gate it. *Prerendering moves paint, not readiness.* That gap is the core lesson, and the showcase's presentation mode shows it in large type.
+3. **The handoff** ([`vue-ssg`'s client upgrade](projects/vue-ssg/src/ssg/upgrade.ts)). Build-time stand-ins (no player, no channel, full eligibility) are swapped for live values in a fixed order. Four handoff bugs are each prevented and tested:
+   - ignored URL settings;
+   - a lost Ready;
+   - monitoring in the wrong environment;
+   - over-sampled traces.
+4. **The default state you didn't design.** With no session at build time, a withdrawal page would tell every customer "no saved bank account". The wrappers render a neutral "checking" state instead, and a test checks every prerendered page.
+5. **The cost of SSR** ([`vue-ssr`](projects/vue-ssr), [`react-ssr`](projects/react-ssr)). TTFB includes the server's API calls (`Server-Timing` shows them), there's a server on every request, and Ready comes after hydration plus the handshake.
+6. **The edge** ([`edge`](projects/edge), [`infra`](projects/infra)). One CloudFront Function, the same file locally and in AWS, resolves the request to a static file with no origin round trip. Unknown combinations get the SPA, with HTTP 200.
+
+## The options, and where the boundary is
+
+| Option | What changes | Paint potential | Rewrite effort | New infrastructure |
+|---|---|---|---|---|
+| Keep optimising the SPA | Fewer, parallel waits | Moderate | None | None |
+| Split or tree-shake per market | Less JS per market | Low until the code tree-shakes | Import refactors | A bundle per market |
+| Framework app (Nuxt/Next) | A new app | Highest | Rebuild the journeys | New build and deploy |
+| Request-time SSR | HTML per request | High | Make the app server-safe | A server cluster: render, fetch, cache |
+| **Prerender (SSG wrapper)** | HTML per route, at build time | High | A wrapper plus a new bootstrap | **None: the existing CDN** |
+
+**The boundary rule: if it varies per user or per session, it stays in the SPA.**
+
+| Known at build time (prerender it) | Known only at runtime (keep it live) |
+|---|---|
+| Market and locale | User session and balance |
+| Journey: deposit or withdrawal | Feature flags and experiment arms |
+| Translations and theme | Method eligibility |
+| Payment method layout | Host channel: web, Android or iOS |
+
+Every option is valid, and none is free. The SSG wrapper is worth it when the content is predictable per market × locale × journey. What you accept in return:
+- two places that define the payment UI (the lazy SPA entry and the eager prerender entry);
+- stubs for client-only SDKs;
+- the question "build time or runtime?" on every change.
+
+## Run one project on its own
+
+Every project is an npm workspace and also stands alone:
+
+```bash
+npm run dev -w projects/vue-ssg            # one project, inside the repo
+npm run build -w projects/vue-ssg
+npm test -w projects/vue-ssg
+npm run test:browser -w projects/vue-ssg   # Vitest Browser Mode against the build (npx playwright install chromium, once)
+```
+
+To take one out of the repo, copy its folder anywhere; it has its own dependencies, configs, fixtures and README:
+
+```bash
+cp -r projects/react-ssg ~/somewhere/react-ssg && cd ~/somewhere/react-ssg
+npm install && npm run build && npm test && npm run dev
+```
+
+`node scripts/check-standalone.mjs` proves this for every project, in CI too.
+
+| Command (repo root) | What it does |
+|---|---|
+| `npm start` | Builds everything, then starts Nuxt on 3001, Next.js on 3002 and the edge on 8080 (`--no-build` skips the builds) |
+| `npm run build`, `npm test`, `npm run test:browser` | Every workspace |
+| `npm run measure` | Playwright Chromium, every variant × page, CDP network + CPU throttling → `projects/showcase/results/` |
+| `npm run verify` | Build, test, then `check-sync`, `check-standalone`, `check-links` and the leak scan |
+
+## FAQ
+
+**Can I use SSG without Nuxt?**
+Yes. [`vue-ssg`](projects/vue-ssg) wraps an unchanged Vue 3 + Vite SPA with [vite-ssg](https://github.com/antfu-collective/vite-ssg). It uses a second Vite config, routes generated from the markets config, stand-ins for what only the runtime knows, and a client upgrade before the live mount. The SPA's source isn't touched.
+
+**Can I prerender a React SPA without Next.js?**
+Yes, and you don't need a framework for it. [`react-ssg`](projects/react-ssg) does it with [a 62-line script](projects/react-ssg/scripts/prerender.mjs): a Vite client build, a Vite SSR build, and `renderToString` per page into the client's `index.html`. In the browser, `createRoot` replaces the prerendered DOM after the client upgrade, so there are no hydration mismatches.
+
+**SSG vs SSR: what does each cost?**
+- **SSG:** you pay at build time (N pages, build minutes, invalidation) and in engineering (stand-ins, stubs, eager imports, a handoff with its own bugs). It runs on the CDN you already have.
+- **SSR:** you pay on every request: a server's latency, capacity, cold starts and monitoring, plus a framework migration. In return you get live data in the first HTML.
+
+The showcase's "what it costs" panel puts the measured numbers next to these.
+
+**Why did LCP improve but time to interactive didn't?**
+Because prerendering moves paint, not readiness. The prerendered form is visible from the first response, but it becomes usable only once the same live work is done: the host handshake, the session and eligibility calls, and the payments resolution. Measure LCP (visible) and Ready (usable) separately, and credit each change only for the metric it moved. To move Ready, parallelise or prefetch the chain.
+
+**How do I serve a prerendered page per market or locale from a CDN?**
+Use a CloudFront Function on viewer request, not Lambda@Edge. It reads the market from the host and the locale and page from the query, then rewrites the URI to `ssg/{market}/{locale}/{page}/index-v{version}.html` before the cache lookup. Anything it doesn't know falls through to the SPA. See [`edge`](projects/edge) and [`infra`](projects/infra).
+
+**Does the SSG wrapper hydrate?**
+No. The client restores the build-time state, runs the whole client upgrade, then mounts, and the live render replaces the prerendered DOM. That's simpler to reason about, at the cost of rendering again what's already on screen.
+
+**Will my experiments break?**
+At build time there's no user and no arm, so the build renders control, and users in a variant briefly see control until the live app takes over. Experiments are left out of this demo on purpose. If yours change above-the-fold content, keep them out of the prerendered part.
+
+**How accurate are the numbers?**
+They're directional. The showcase runs variants one at a time in your browser. `npm run measure` gives each cold run a fresh browser context and throttles CPU and network. Both report medians and P90s with the run count. Compare variants within one metric, on the same page and profile. No statistical test is run.
+
+## Background
+
+<!-- links:talk-background -->
+This repository is the runnable companion to the talk *Wrapping Your SPA with SSG: Happier Customers, Lower Costs* (AI + JS Monthly London, 26 January 2027). It stands on its own: you don't need to have seen the talk. Slides and the recording: [the talk page on eduardoac.dev](https://eduardoac.dev/speaker?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs), and the event on [guild.host](https://guild.host/presentations/wrapping-your-spa-with-lj89a7).
+<!-- /links:talk-background -->
+
+The case it's based on: one SPA served many markets from a healthy CDN, yet a market far from the origin, on lower-end devices, waited seconds for the checkout. The problem wasn't delivery. It was what the app serialised at start-up, paid again at every round trip. The business couldn't freeze delivery for a rewrite or a framework migration, so the fix had to be incremental and reversible: prerender what's predictable, keep what's per-user live, and keep the SPA as the fallback. Every name, number and brand here is fictional.
+
+<!-- links:further-reading -->
+## Further reading on eduardoac.dev
+
+- [Read the full write-up on eduardoac.dev](https://eduardoac.dev/projects?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [The conference talk behind this demo](https://eduardoac.dev/speaker?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [The talk's event page on guild.host](https://guild.host/presentations/wrapping-your-spa-with-lj89a7)
+- [Optimising a payment frontend's critical path](https://eduardoac.dev/speaker/optimising-payment-frontend-critical-path-from-16s-to-under-3s?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [Improving Vue SPA performance with hybrid static site generation](https://eduardoac.dev/speaker/improving-vue-spa-performance-with-hybrid-static-site-generation?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [Scaling an embedded payment frontend: engineering evolution](https://eduardoac.dev/speaker/scaling-a-payment-frontend-20-months-of-engineering-evolution?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [How we migrated S3 and CloudFront without customer disruption](https://eduardoac.dev/blog/frontend-infrastructure-at-scale-aws-s3-cloudfront-migration?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [The initialisation trap in TypeScript](https://eduardoac.dev/blog/the-initialisation-trap-in-typescript?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [From release candidates to continuous deployment](https://eduardoac.dev/blog/from-release-candidates-to-continuous-deployment-player-cashier-journey?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [Outside-in testing: building confidence for continuous deployment](https://eduardoac.dev/blog/outside-in-testing-strategy-building-confidence-for-continuous-deployment?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+<!-- /links:further-reading -->
 
 <!-- links:author -->
 ## About the author
@@ -18,3 +197,7 @@ You can add static site generation (prerendering) to an existing Vue or React si
 [Eduardo Aparicio Cardenes](https://eduardoac.dev/?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs) is a frontend engineer and speaker who works on web performance, payment frontends and edge delivery.
 This repository is part of his work on rendering strategies: [read the full write-up](https://eduardoac.dev/projects?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs), see [his talks](https://eduardoac.dev/speaker?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs) and [his articles](https://eduardoac.dev/blog?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs), or [learn more about him](https://eduardoac.dev/about?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs).
 <!-- /links:author -->
+
+## License
+
+[MIT](LICENSE). If you reference this work, GitHub's "Cite this repository" uses [`CITATION.cff`](CITATION.cff).

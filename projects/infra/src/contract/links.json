@@ -30,13 +30,13 @@
     "date": "2027-01-26",
     "page": {
       "url": "https://eduardoac.dev/speaker/prerender-spa-without-nuxt-nextjs",
-      "title": "Wrapping your SPA with SSG (talk page)",
+      "title": "The conference talk behind this demo",
       "pending": true,
       "fallback": "author.speaker"
     },
     "guild": {
       "url": "https://guild.host/presentations/wrapping-your-spa-with-lj89a7",
-      "title": "Wrapping your SPA with SSG on guild.host"
+      "title": "The talk's event page on guild.host"
     }
   },
   "talks": {
