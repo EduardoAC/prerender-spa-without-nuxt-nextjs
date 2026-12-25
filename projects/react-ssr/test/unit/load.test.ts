@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { loadCheckout } from '../../src/checkout/load'
 import { buildCheckoutModel } from '../../src/checkout/model'
+import { createI18nFor } from '../../src/services/i18n'
 
 const fixtures = new URL('../../fixtures/', import.meta.url)
 const calls: string[] = []
@@ -50,6 +51,7 @@ describe('view model', () => {
     const model = buildCheckoutModel(pl, 'bank-transfer')
     expect(model.bankAccount).toEqual({ kind: 'saved', label: 'PL •• 1234' })
     expect(model.player).toEqual({ name: 'Jan Nowak', balance: 480.5 })
-    expect(model.t('submit.withdrawal')).toBe('Wypłać teraz')
+    // The request's own translations, through an i18next instance made for it.
+    expect(createI18nFor(pl.page.locale, pl.messages).t('submit.withdrawal')).toBe('Wypłać teraz')
   })
 })

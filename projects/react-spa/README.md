@@ -14,7 +14,7 @@ It's the same chain as the [Vue SPA](../vue-spa#what-it-demonstrates), step for 
 | 2 | **Bootstrap:** entry JS and CSS, error monitoring first, the runtime context from the URL, then the **skeleton** is painted (synchronously, with `flushSync`). | [`src/main.tsx`](src/main.tsx) |
 | 3 | **Settings handshake** with the host over `postMessage`. It's sequential. | [`handshakeStep`](src/startup/chain.ts) |
 | 4 | **One parallel group:** player, eligibility, translations. | [`liveDataStep`](src/startup/chain.ts) |
-| 5 | **Init the state**, then **payments resolution**, then the checkout renders **hidden** under the skeleton. | [`initStoresStep`](src/startup/chain.ts), [`src/App.tsx`](src/App.tsx) |
+| 5 | **Init the state**, then **payments resolution**, then the checkout renders **hidden** under the skeleton, inside an `<I18nextProvider>` with a new i18next instance from the translations. | [`initStoresStep`](src/startup/chain.ts), [`src/App.tsx`](src/App.tsx) |
 | 6 | **Each method is its own chunk**, requested only now. It's loaded without suspending: see below. | [`src/methods/lazy.ts`](src/methods/lazy.ts) |
 | 7 | **Ready** when the default method mounts: the skeleton goes and the form is revealed in the same commit. | [`src/App.tsx`](src/App.tsx) |
 
@@ -35,11 +35,21 @@ Each phase is `null` until the lifecycle produces it, and carries a `source` (`s
 
 The UI is presentational ([`src/components/checkout`](src/components/checkout)). It renders the same markup and `data-testid`s as the Vue components, including the neutral "no session yet" states.
 
+### Translations with react-i18next
+
+The copy lives in [`fixtures/i18n/{locale}.json`](fixtures/i18n), one file per locale. It's the same files the Vue variants use, synced from the repo's `contract/` and checked by `scripts/check-i18n.ts` at the root.
+
+- **The SPA fetches the file itself**, inside the step 4 `Promise.all`, so the waterfall shows it next to player and eligibility. There's no HTTP backend plugin and no Suspense (`react.useSuspense: false`).
+- **[`createI18nFor(locale, messages)`](src/services/i18n.ts)** makes a new i18next instance with `createInstance()`, for the resolved locale only: `fallbackLng: false`, no language detection, `{name}` placeholders (`interpolation.prefix/suffix`), and `escapeValue: false` because React escapes. `initAsync: false` makes it ready before the first render.
+- **[`App.tsx`](src/App.tsx) builds the instance from the translations in the store**, in the same render that first shows the hidden checkout, and passes it down with `<I18nextProvider>`. The skeleton has no translated copy, so customers never see a raw key. A failed fetch takes the start-up error path.
+- **No `.use(initReactI18next)`.** That plugin stores the instance in react-i18next's module-level default, which every tree without a provider would share. On a server that means across requests, so each tree gets its own instance from a provider instead. A unit test renders without a provider and gets the raw key, which proves nothing was registered globally.
+- **Text only.** Money stays on `Intl.NumberFormat` ([`src/services/money.ts`](src/services/money.ts)).
+
 ### What's shared with the Vue SPA
 
 The framework-agnostic modules are the same files as the Vue SPA's:
 
-- [`src/services`](src/services): monitoring, logger, API client, host adapter, flags, translator;
+- [`src/services`](src/services): monitoring, logger, API client, host adapter, flags, money formatting. `i18n.ts` is the one exception: i18next here, vue-i18n there;
 - [`src/payments`](src/payments);
 - [`src/sdk`](src/sdk): the pretend card SDK that touches `window` as soon as it's imported;
 - [`src/startup/runtime-context.ts`](src/startup/runtime-context.ts).
@@ -70,12 +80,14 @@ Inside the monorepo, use `pnpm -C projects/react-spa run build` and `pnpm -C pro
   - payments resolution;
   - the store (immutable updates) and the checkout model, including the default-state rules;
   - the metrics guard;
+  - `createI18nFor`: two instances in different locales, used alternately, never mix text, each tree renders with its provider's instance, and every message of every locale renders exactly as written;
   - fixtures.
 - **Browser mode** ([`test/browser`](test/browser)): the test page plays the host and embeds the **built** checkout. It checks that:
   - Ready fires exactly once;
   - metrics arrive;
   - the order of requests is hello → settings → API calls → method chunk;
-  - a slow host delays Ready.
+  - a slow host delays Ready;
+  - with a slow translations response, the skeleton stays, no raw key is ever in the page (hidden parts included), and Ready fires once.
 
 <!-- links:browser-tests-reading -->
 Related reading on testing customer journeys from the outside in:
@@ -93,7 +105,7 @@ The UI components come from the **Park UI CLI**: `init`, then `add button field 
 - **Panda CSS 1.12.3**, not 2.x. Panda 2 removes `createStyleContext`, which every Park UI component uses. Upstream is built on Panda 1.8.1.
 - **TypeScript 6.0.3**, not 7.x. TypeScript 7 is the native compiler, and it lacks the compiler API the toolchain still uses. This keeps both frameworks on one compiler.
 - **Hand edits.** The `canvas` token and the `l1`–`l3` radii were added to `panda.config.ts` by hand, with the same values as the upstream preset (the CLI output misses them). `staticCss` lists the eleven recipes the checkout uses, the same list in all six projects, so both frameworks ship comparable CSS. The CLI's extra recipes (table, tabs, segment group) generate no CSS unless used.
-- **Pins:** React 19.3.1, Ark UI 5.40.1, lucide-react 1.80.0, Vite 8.3.8 (each the newest release at least 30 days old).
+- **Pins:** React 19.3.1, Ark UI 5.40.1, lucide-react 1.80.0, Vite 8.3.8, i18next 27.2.9, react-i18next 18.0.3 (each the newest release at least 30 days old; i18next 27.2.17 and react-i18next 18.0.5 were on npm, but too new for the release-age gate).
 
 ## How it compares
 

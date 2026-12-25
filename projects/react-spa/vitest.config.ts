@@ -1,6 +1,18 @@
 import { playwright } from '@vitest/browser-playwright'
 import { defineConfig, mergeConfig } from 'vitest/config'
+import type { BrowserCommand } from 'vitest/node'
 import viteConfig from './vite.config.ts'
+
+/**
+ * Browser command: evaluate an expression inside the embedded checkout frame.
+ * The checkout runs on another origin ({market}.localhost), so the test page
+ * can't read its DOM; Playwright can, from the server side.
+ */
+const frameEval: BrowserCommand<[urlPart: string, expression: string]> = async (context, urlPart, expression) => {
+  const frame = context.page.frames().find((candidate) => candidate.url().includes(urlPart))
+  if (!frame) throw new Error(`No frame whose URL contains ${urlPart}`)
+  return frame.evaluate(expression)
+}
 
 export default mergeConfig(
   viteConfig,
@@ -26,6 +38,7 @@ export default mergeConfig(
               headless: true,
               provider: playwright(),
               instances: [{ browser: 'chromium' }],
+              commands: { frameEval },
             },
           },
         },

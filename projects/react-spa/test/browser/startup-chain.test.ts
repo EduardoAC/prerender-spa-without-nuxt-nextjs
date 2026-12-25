@@ -1,5 +1,17 @@
 import { afterEach, describe, expect, inject, test } from 'vitest'
+import { commands } from 'vitest/browser'
+import messages from '../../fixtures/i18n/pl-PL.json'
 import { embed, type HostRun, requestLog } from './host'
+
+declare module 'vitest/browser' {
+  interface BrowserCommands {
+    frameEval(urlPart: string, expression: string): Promise<any>
+  }
+}
+
+type Tree = { [key: string]: string | Tree }
+const keysOf = (tree: Tree, prefix = ''): string[] =>
+  Object.entries(tree).flatMap(([key, value]) => (typeof value === 'string' ? [`${prefix}${key}`] : keysOf(value, `${prefix}${key}.`)))
 
 const port = inject('previewPort')
 const version = inject('version')
@@ -38,6 +50,41 @@ describe('react-spa start-up chain (built output)', () => {
     const metrics = (await run.metrics).metrics
     expect(metrics.requests.byType.fetch).toBe(3)
     expect(metrics.jsFiles).toBeGreaterThanOrEqual(3)
+  })
+
+  test('slow translations: the skeleton stays, no raw key is ever in the page, Ready fires once', async () => {
+    await fetch(`http://localhost:${port}/__i18n-delay?ms=1500`)
+    try {
+      const runId = `slow-i18n-${Date.now()}`
+      run = embed(page('pl', `locale=pl-PL&page=deposit&run=${runId}`))
+      let ready = false
+      const metrics = run.metrics.then((message) => {
+        ready = true
+        return message
+      })
+      // Sample the frame until Ready: what is on screen, and every text node, hidden ones included.
+      const probe = `({ skeleton: !!document.querySelector('[data-testid="skeleton"]'), checkout: !!document.querySelector('[data-testid="checkout"]'), text: document.body.textContent })`
+      const samples: { skeleton: boolean; checkout: boolean; text: string }[] = []
+      while (!ready) {
+        const sample = await commands.frameEval(runId, probe).catch(() => null)
+        if (sample) samples.push(sample)
+        await new Promise((r) => setTimeout(r, 50))
+      }
+      const message = await metrics
+      await new Promise((r) => setTimeout(r, 300))
+      const keys = keysOf(messages)
+      expect(samples.length).toBeGreaterThan(10)
+      // While the translations are on their way: the skeleton, and no checkout at all.
+      expect(samples.filter((s) => s.skeleton && !s.checkout).length).toBeGreaterThan(10)
+      for (const sample of samples) expect(keys.filter((key) => sample.text.includes(key))).toEqual([])
+      const text = await commands.frameEval(runId, 'document.body.textContent')
+      expect(keys.filter((key) => text.includes(key))).toEqual([])
+      expect(text).toContain(messages.title.deposit)
+      expect(message.metrics.ready).toBeGreaterThan(1500)
+      expect(run.messages.filter((m) => m.type === 'acme:ready')).toHaveLength(1)
+    } finally {
+      await fetch(`http://localhost:${port}/__i18n-delay?ms=0`)
+    }
   })
 
   test('a slow host delays Ready by the reply delay: the handshake is sequential', async () => {

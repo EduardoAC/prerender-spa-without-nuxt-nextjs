@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { mountCardField } from '../../sdk/card-sdk'
 import type { MethodFormProps } from '../checkout/types'
 import { Card, Text } from '../ui'
 import { AmountForm } from './AmountForm'
 
 export default function CardForm({ method, model, onReady }: MethodFormProps) {
+  const { t } = useTranslation()
   const fieldElement = useRef<HTMLDivElement>(null)
 
   // The card SDK only exists in the browser: it is mounted here, after render.
@@ -21,7 +23,7 @@ export default function CardForm({ method, model, onReady }: MethodFormProps) {
         <Card.Body>
           <div ref={fieldElement}>
             <Text textStyle="sm" color="fg.muted">
-              {model.t('card.secure')}
+              {t('card.secure')}
             </Text>
           </div>
         </Card.Body>

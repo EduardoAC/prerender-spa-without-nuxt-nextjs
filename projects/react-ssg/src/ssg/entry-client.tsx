@@ -4,8 +4,13 @@
 // No hydration: createRoot (not hydrateRoot) clears the container on its
 // first commit, so the live render REPLACES the prerendered DOM. The
 // prerendered form stays on screen until then. Same model as the Vue wrapper.
+//
+// i18next: the build rendered each page with its own instance; the browser
+// builds a new one after the upgrade, before the mount (see start()).
 import '@/index.css'
 import { createRoot } from 'react-dom/client'
+import { I18nextProvider } from 'react-i18next'
+import { createI18nFor } from '@/services/i18n'
 import { createLogger } from '@/services/logger'
 import { MONITORING_CONFIG, startMonitoring } from '@/services/monitoring'
 import { mark } from '@/startup/chain'
@@ -29,9 +34,17 @@ async function start() {
     createLogger(__ACME_VARIANT__).error('client upgrade failed', error)
     store.setError(error instanceof Error ? error.message : String(error))
   }
+  // A new i18next instance from the translations the upgrade fetched (or, if
+  // it failed, the restored build-time ones), for the locale the URL names.
+  // Same file as the build's, so the live render draws the prerendered text.
+  const { context, messages } = store.getState().foundations
+  if (!context || !messages) throw new Error('No runtime context or translations to build i18next from')
+  const i18n = createI18nFor(context.page.locale, messages)
   createRoot(document.getElementById('root')!).render(
     <StoreProvider store={store}>
-      <CheckoutPage onReady={onReady} />
+      <I18nextProvider i18n={i18n}>
+        <CheckoutPage onReady={onReady} />
+      </I18nextProvider>
     </StoreProvider>,
   )
 }

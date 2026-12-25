@@ -39,6 +39,8 @@ React SPAs have no `"use client"` boundary outside Next.js, so the wrapper adds 
    `assertCompleteSettings` fails loudly if the channel is still missing after the handshake.
 4. **Side-effect guards.** Monitoring and metrics live in the client entry only, and `renderToString` runs no effects, so the card SDK isn't mounted and Ready isn't reported at build time.
 
+**Translations are baked in.** [`entry-server.tsx`](src/ssg/entry-server.tsx) makes a new i18next instance for each page from the locale's JSON (bundled into the build, no network) and renders inside `<I18nextProvider>`. The SPA's components call `useTranslation()` exactly as they do in the SPA, so all 10 pages carry translated text and the right `<html lang>` before any JS runs. Pages rendered one after another in the same loop never share an instance, and a unit test alternates locales to prove it.
+
 **Default states, designed on purpose.** Withdrawal pages render "checking your saved bank account" (`data-state="unknown"`), never "no saved bank account". A test checks every prerendered page for this.
 
 ## In the browser: the client upgrade, then `createRoot` (no hydration)
@@ -48,7 +50,9 @@ React SPAs have no `"use client"` boundary outside Next.js, so the wrapper adds 
 1. Error monitoring, first, with the one shared config.
 2. Restore the state from `window.__INITIAL_STATE__`.
 3. [`triggerClientUpgrade`](src/ssg/upgrade.ts): context from the URL → real logger and adapter → handshake → live data → URL settings re-applied → payments resolution.
-4. Then `createRoot(...).render()`.
+4. A new i18next instance from the translations the upgrade fetched, then `createRoot(...).render()` inside `<I18nextProvider>`.
+
+The upgrade fetches the translations again on purpose. They're the same file the build used, so the first live render draws the prerendered text. A browser test compares the two.
 
 `createRoot` (not `hydrateRoot`) clears the container on its first commit, so the live render **replaces** the prerendered DOM, which stays on screen until then. This keeps parity with the Vue wrapper, and it means hydration mismatches can't happen. The cost is rendering again what's already on screen.
 
@@ -92,13 +96,14 @@ Inside the monorepo, use `pnpm -C projects/react-ssg run build` and `pnpm -C pro
 
 - **Unit** ([`test/unit`](test/unit)):
   - the routes;
-  - the stand-ins;
+  - the stand-ins, and server renders in alternating locales that never mix text;
   - the server render (the form, no SDK, no effects);
   - the stub plugin;
   - the upgrade's order and its rules for the four handoff bugs.
 - **Dist** ([`test/dist`](test/dist)), on the built files. For every page, checks that:
   - the form is in the HTML;
   - `lang` is set;
+  - every visible string is the locale's own text, with no raw key and no unfilled placeholder;
   - assets come from the prefix;
   - the state holds stand-ins only;
   - no withdrawal page contains the empty-state copy;
@@ -106,7 +111,7 @@ Inside the monorepo, use `pnpm -C projects/react-ssg run build` and `pnpm -C pro
   - the edge function resolves known and unknown combinations correctly.
 - **Browser mode** ([`test/browser`](test/browser)) checks that:
   - the prerendered form is visible while the host is slow;
-  - `createRoot` replaces it;
+  - `createRoot` replaces it, and draws the same text as the prerendered HTML (`pl-PL`, `el-GR`, `en-GR`);
   - LCP comes before Ready;
   - Ready fires once;
   - URL settings win;

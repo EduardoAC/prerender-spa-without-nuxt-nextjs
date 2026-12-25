@@ -15,6 +15,7 @@ page (server component): headers() + searchParams
   → page model → player, eligibility, i18n       settings handshake with the host
   → payments, URL settings applied               Ready (once: hydrated AND handshake done)
 render the client checkout with the data
+  (its own i18next instance, from the messages)
 Server-Timing: render;dur=…, api;dur=…
 ```
 
@@ -35,6 +36,7 @@ Server-Timing: render;dur=…, api;dur=…
   - Behind the edge (`API_BASE` set), the calls go to the edge's mock API over HTTP with `x-acme-origin: server`, so the network profile applies its smaller **server-to-API** latency.
   - Standalone, the calls go to this app's own mock route handlers.
   - The data is passed to the client component as props, inside the RSC payload, so **the browser makes no API calls**.
+- **i18next per request, in the client checkout.** [`CheckoutClient`](src/app/[[...path]]/CheckoutClient.tsx) makes a new i18next instance from the messages in its props and wraps the checkout in `<I18nextProvider>`. On the server that's once per request, so concurrent requests in different locales never share one. In the browser it's built from the same messages, from the RSC payload, so hydration matches and nothing requests `/i18n/`. There's no `initReactI18next`, so no instance is shared through a module-level default ([why](../react-spa#translations-with-react-i18next)).
 - **`<html lang>` needs the query in the layout.** The root layout renders `<html>`, and layouts don't receive `searchParams`. The [proxy](src/proxy.ts) (Next 16's name for middleware) forwards the query as a request header.
 - **Real session, real states.** The session is known on the server, so there's no placeholder. A player without a saved bank account gets the real empty state. (The prerender wrapper can't know this at build time, so it renders a neutral state instead.)
 - **Hydration as normal, then the handshake.** Host settings still arrive over `postMessage` in the browser. Ready fires once, when the hydrated default method has mounted **and** the host has answered. URL settings win over the host's, as everywhere.
@@ -74,10 +76,11 @@ Inside the monorepo, use `pnpm -C projects/react-ssr run build` and `pnpm -C pro
 
 - **Unit** ([`test/unit`](test/unit)):
   - the server-side loader: page model from host and query, three parallel calls, URL preselection, defaults for invalid combinations;
-  - the view model's bank account states;
+  - the view model's bank account states, and the request's text through its own i18next instance;
   - the stub loader.
 - **Server** ([`test/server`](test/server)): requests to the built app through `scripts/start.ts`, with the Host header. They check:
   - the form with live data is in the HTML;
+  - concurrent requests for `pl-PL` and `el-GR` each render their own language, in the markup and in the payload;
   - the card form renders with the SDK stubbed;
   - the `Server-Timing` format;
   - the real empty state only for the player without an account;
@@ -88,7 +91,8 @@ Inside the monorepo, use `pnpm -C projects/react-ssr run build` and `pnpm -C pro
   - Ready fires once after hydration and the handshake;
   - metrics arrive;
   - hydration keeps the server markup, and the real card SDK mounts in the browser;
-  - the browser makes no API calls;
+  - the browser makes no API calls, and never requests `/i18n/`;
+  - hydration logs no warning or React error (the test first proves it can hear the frame's console);
   - a slow host delays Ready but not LCP;
   - URL settings win over the host, and the host preselection applies otherwise.
 
@@ -102,7 +106,7 @@ Related reading on testing customer journeys from the outside in:
 
 ## Versions
 
-Next.js 16.4.6 with Turbopack (the default bundler), React 19.3.1, and the same Panda CSS 1.12.3, Ark UI 5.40.1 and TypeScript 6.0.3 pins as [`react-spa`](../react-spa#styling-park-ui-for-react).
+Next.js 16.4.6 with Turbopack (the default bundler), React 19.3.1, i18next 27.2.9 and react-i18next 18.0.3 (as in the SPA), and the same Panda CSS 1.12.3, Ark UI 5.40.1 and TypeScript 6.0.3 pins as [`react-spa`](../react-spa#styling-park-ui-for-react).
 
 - **React version.** The App Router renders with the React build that ships inside Next.js, not the `react` package in `package.json`, which Next.js uses for its peer check.
 - **Panda** runs through Next's PostCSS support (`postcss.config.cjs`).

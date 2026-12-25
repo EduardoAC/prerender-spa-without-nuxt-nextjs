@@ -19,7 +19,6 @@ export interface CheckoutModel {
   locale: string
   journey: 'deposit' | 'withdrawal'
   currency: string
-  t: (key: string, vars?: Record<string, string | number>) => string
   formatMoney: (amount: number) => string
   /** null → neutral placeholder (no session yet, e.g. at build time). */
   player: { name: string; balance: number } | null

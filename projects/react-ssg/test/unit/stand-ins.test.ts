@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { buildCheckoutModel } from '../../src/spa/checkout/model'
 import markets from '../../src/spa/contract/markets.json'
 import type { MarketsConfig } from '../../src/spa/contract/page-model'
+import { createI18nFor } from '../../src/spa/services/i18n'
 import { createAppStore } from '../../src/spa/stores/store'
 import { pages, render } from '../../src/ssg/entry-server'
 import { applyStandIns, standInEligibility } from '../../src/ssg/stand-ins'
@@ -37,7 +38,20 @@ describe('build-time stand-ins', () => {
     expect(state.payments.defaultMethod).toBe('bank-transfer')
     const model = buildCheckoutModel(state)!
     expect(model.bankAccount).toEqual({ kind: 'unknown' })
-    expect(model.t('title.withdrawal')).toBe('Retrage din cont')
+    // The build renders text from the locale's own file, through i18next.
+    expect(createI18nFor('ro-RO', state.foundations.messages!).t('title.withdrawal')).toBe('Retrage din cont')
+  })
+
+  test('pages rendered one after another, in alternating locales, never mix text', () => {
+    const pl = { market: 'pl', locale: 'pl-PL', journey: 'deposit' } as const
+    const el = { market: 'gr', locale: 'el-GR', journey: 'deposit' } as const
+    for (let round = 0; round < 3; round++) {
+      const plHtml = render(pl).html
+      const elHtml = render(el).html
+      expect(plHtml).toContain('Zasil swoje konto')
+      expect(plHtml).not.toContain(createI18nFor('el-GR', render(el).state.foundations.messages!).t('title.deposit'))
+      expect(elHtml).not.toContain('Zasil swoje konto')
+    }
   })
 
   test('refuses a route that is not a page', () => {

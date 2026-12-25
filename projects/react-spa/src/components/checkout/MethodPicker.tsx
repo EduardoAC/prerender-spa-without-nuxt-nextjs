@@ -1,8 +1,10 @@
 import { Stack } from 'styled-system/jsx'
+import { useTranslation } from 'react-i18next'
 import { RadioCardGroup, Text } from '../ui'
 import type { CheckoutModel } from './types'
 
 export function MethodPicker({ model, onSelect }: { model: CheckoutModel; onSelect: (method: string) => void }) {
+  const { t } = useTranslation()
   // Controlled by the model: the selected method lives in the store.
   return (
     <RadioCardGroup.Root
@@ -12,13 +14,13 @@ export function MethodPicker({ model, onSelect }: { model: CheckoutModel; onSele
       name="method"
       data-testid="method-picker"
     >
-      <RadioCardGroup.Label>{model.t('methods.label')}</RadioCardGroup.Label>
+      <RadioCardGroup.Label>{t('methods.label')}</RadioCardGroup.Label>
       {model.methods.map((method) => (
         <RadioCardGroup.Item key={method.id} value={method.id} data-testid={`method-${method.id}`}>
           <Stack gap="0.5" flex="1">
-            <RadioCardGroup.ItemText>{model.t(`methods.${method.id}`)}</RadioCardGroup.ItemText>
+            <RadioCardGroup.ItemText>{t(`methods.${method.id}`)}</RadioCardGroup.ItemText>
             <Text textStyle="sm" color="fg.muted">
-              {model.t(`hints.${method.id}`)}
+              {t(`hints.${method.id}`)}
             </Text>
           </Stack>
           <RadioCardGroup.ItemControl />

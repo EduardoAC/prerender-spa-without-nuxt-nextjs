@@ -28,12 +28,36 @@ describe('react-ssg in the browser (built output, through the edge function)', (
     await commands.frameEval(run, `window.__prerendered = document.querySelector('[data-testid="checkout"]')`)
     const message = await host.metrics
     expect(message.entry).toBe('ssg')
-    // No hydration: Vue's mount cleared the container and rendered it again.
+    // No hydration: createRoot's first commit cleared the container and rendered it again.
     expect(await commands.frameEval(run, `window.__prerendered.isConnected`)).toBe(false)
     expect(await commands.frameEval(run, `!!document.querySelector('[data-testid="checkout"]')`)).toBe(true)
     expect(await commands.frameEval(run, `document.querySelector('[data-testid="player-card"]').dataset.state`)).toBe('live')
     // Visible long before usable: LCP is the prerendered form, Ready waits for the host.
     expect(message.metrics.lcp).toBeLessThan(message.metrics.ready - 1000)
+  })
+
+  test.each([
+    ['pl', 'pl-PL', 'deposit'],
+    ['gr', 'el-GR', 'withdrawal'],
+    ['gr', 'en-GR', 'deposit'],
+  ])('%s/%s/%s: the first live render draws the prerendered text', async (market, locale, journey) => {
+    const { run, url } = page(market, `locale=${locale}&page=${journey}`)
+    host = embed(url, { channel: 'web', theme: 'light' }, 1000)
+    // Everything but the session-dependent parts, which change on purpose (placeholder → live data).
+    const copy = `(() => {
+      const checkout = document.querySelector('[data-testid="checkout"]')?.cloneNode(true)
+      if (!checkout) return null
+      checkout.querySelectorAll('[data-testid="player-card"], [data-testid="bank-account"]').forEach((node) => node.remove())
+      return checkout.textContent
+    })()`
+    await expect.poll(() => commands.frameEval(run, `!!document.querySelector('#root[data-server-rendered] [data-testid="checkout"]')`), { timeout: 5000 }).toBe(true)
+    const prerendered = await commands.frameEval(run, copy)
+    await commands.frameEval(run, `window.__prerendered = document.querySelector('[data-testid="checkout"]')`)
+    await host.metrics
+    expect(await commands.frameEval(run, `window.__prerendered.isConnected`)).toBe(false)
+    expect(await commands.frameEval(run, copy)).toBe(prerendered)
+    expect(await commands.frameEval(run, 'document.documentElement.lang')).toBe(locale)
+    expect(await commands.frameEval(run, `document.querySelector('[data-testid="player-card"]').dataset.state`)).toBe('live')
   })
 
   test('Ready fires exactly once, after the upgrade, and metrics arrive', async () => {

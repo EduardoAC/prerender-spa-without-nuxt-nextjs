@@ -1,10 +1,14 @@
 import { useMemo } from 'react'
 import type { BankAccountState, CheckoutModel } from '@/components/checkout/types'
-import { createMoneyFormatter, createTranslator } from '@/services/translator'
+import { createMoneyFormatter } from '@/services/money'
 import { MARKETS } from '@/startup/runtime-context'
 import { type AppState, useAppState } from '@/stores/store'
 
-/** Builds the checkout's view model from the three state phases. null until payments are resolved. */
+/**
+ * Builds the checkout's view model from the three state phases. null until
+ * payments are resolved. Text is not in the model: components translate with
+ * react-i18next's useTranslation(), from the instance their provider passes.
+ */
 export function buildCheckoutModel(state: AppState): CheckoutModel | null {
   const { foundations, session, payments } = state
   const context = foundations.context
@@ -23,7 +27,6 @@ export function buildCheckoutModel(state: AppState): CheckoutModel | null {
     locale,
     journey,
     currency,
-    t: createTranslator(foundations.messages),
     formatMoney: createMoneyFormatter(locale, currency),
     player: player ? { name: player.name, balance: player.balance } : null,
     bankAccount,

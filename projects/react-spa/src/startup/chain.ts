@@ -9,7 +9,8 @@
 //  4. One parallel group: player, eligibility for the journey, translations.
 //     Flags are static, but still an explicit step.
 //  5. Init the stores, then payments resolution (flags × eligibility), then
-//     the checkout renders HIDDEN under the skeleton.
+//     the checkout renders HIDDEN under the skeleton, inside an
+//     <I18nextProvider> with a new i18next instance from the translations (App.tsx).
 //  6. Each enabled method is its own lazy chunk, requested only now.
 //  7. Ready when the default method mounts: the skeleton goes, the form is
 //     visible and usable in the same frame (App.tsx).

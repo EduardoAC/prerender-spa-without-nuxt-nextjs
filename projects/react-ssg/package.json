@@ -2,7 +2,7 @@
   "name": "@acme-demo/react-ssg",
   "version": "1.2.0",
   "private": true,
-  "description": "Add static site generation (SSG) to an existing React SPA without Next.js: a small prerender script (Vite SSR build + renderToString) for every market \u00d7 locale \u00d7 journey, then a client upgrade and createRoot that replaces the DOM.",
+  "description": "Add static site generation (SSG) to an existing React SPA without Next.js: a small prerender script (Vite SSR build + renderToString) for every market × locale × journey, then a client upgrade and createRoot that replaces the DOM.",
   "keywords": [
     "react",
     "react19",
@@ -43,9 +43,11 @@
   },
   "dependencies": {
     "@ark-ui/react": "5.40.1",
+    "i18next": "27.2.9",
     "lucide-react": "1.80.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-i18next": "18.0.3"
   },
   "devDependencies": {
     "@pandacss/dev": "1.12.3",

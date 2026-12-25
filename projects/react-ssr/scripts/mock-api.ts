@@ -11,7 +11,8 @@ import { join } from 'node:path'
 
 export type Middleware = (req: IncomingMessage, res: ServerResponse, next: () => void) => void
 
-export function mockApi(fixtures: string, { latencyMs = 0 }: { latencyMs?: number } = {}): Middleware {
+/** `i18nDelayMs` adds time to translation responses only, read per request (tests use it to slow one call of the parallel group). */
+export function mockApi(fixtures: string, { latencyMs = 0, i18nDelayMs = () => 0 }: { latencyMs?: number; i18nDelayMs?: () => number } = {}): Middleware {
   return (req, res, next) => {
     const url = new URL(req.url ?? '/', 'http://localhost')
     const player = /^\/api\/([a-z]+)\/player$/.exec(url.pathname)
@@ -30,6 +31,6 @@ export function mockApi(fixtures: string, { latencyMs = 0 }: { latencyMs?: numbe
       }
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
       res.end(readFileSync(file))
-    }, latencyMs)
+    }, latencyMs + (i18n ? i18nDelayMs() : 0))
   }
 }

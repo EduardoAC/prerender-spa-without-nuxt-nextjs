@@ -1,8 +1,12 @@
 'use client'
 // Browser side: monitoring has already started (src/instrumentation-client.ts)
 // → hydrate → settings handshake → Ready.
+// i18next: a new instance from the messages in the props, so one per request
+// on the server, and in the browser one from the same messages (the RSC
+// payload carries them: no request for /i18n/), so hydration matches.
 // Ready waits for both the hydrated default method AND the handshake.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { I18nextProvider } from 'react-i18next'
 import { Container } from 'styled-system/jsx'
 import type { CheckoutData } from '@/checkout/load'
 import { methodComponents } from '@/checkout/methods'
@@ -12,6 +16,7 @@ import { Alert } from '@/components/ui'
 import { applyUrlSettings, assertCompleteSettings } from '@/contract/handshake'
 import { createMetricsCollector, type MetricsCollector } from '@/contract/metrics'
 import { createHostAdapter } from '@/services/host-adapter'
+import { createI18nFor } from '@/services/i18n'
 import { createLogger } from '@/services/logger'
 
 const logger = createLogger(__ACME_VARIANT__)
@@ -20,6 +25,7 @@ export function CheckoutClient({ data, error }: { data: CheckoutData | null; err
   const [selected, setSelected] = useState(data?.defaultMethod ?? '')
   const [upgradeError, setUpgradeError] = useState<string | null>(null)
   const model = useMemo(() => (data ? buildCheckoutModel(data, selected) : null), [data, selected])
+  const i18n = useMemo(() => (data ? createI18nFor(data.page.locale, data.messages) : null), [data])
 
   const select = useCallback(
     (method: string) => {
@@ -81,5 +87,9 @@ export function CheckoutClient({ data, error }: { data: CheckoutData | null; err
       </Container>
     )
   }
-  return model ? <CheckoutView model={model} methodComponents={methodComponents} onReady={onCheckoutReady} onSelect={select} /> : null
+  return model && i18n ? (
+    <I18nextProvider i18n={i18n}>
+      <CheckoutView model={model} methodComponents={methodComponents} onReady={onCheckoutReady} onSelect={select} />
+    </I18nextProvider>
+  ) : null
 }

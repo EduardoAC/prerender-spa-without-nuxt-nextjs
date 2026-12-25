@@ -12,6 +12,20 @@ const version = readJson<{ version: string }>('package.json').version
 const read = (path: string) => readFileSync(new URL(path, dist), 'utf8')
 /** The rendered markup only, without the serialised state. */
 const appHtml = (html: string) => html.slice(html.indexOf('<div id="root"'), html.indexOf('<script>window.__INITIAL_STATE__'))
+/** Text nodes and the aria-label of the player placeholder, entities decoded: what a reader gets. */
+const visibleText = (markup: string) =>
+  markup
+    .replace(/aria-label="([^"]*)"/g, '>$1<')
+    .replace(/<[^>]+>/g, '\n')
+    .replace(/&#39;/g, "'")
+    .replace(/&#x27;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+type Tree = { [key: string]: string | Tree }
+const keysOf = (tree: Tree, prefix = ''): string[] =>
+  Object.entries(tree).flatMap(([key, value]) => (typeof value === 'string' ? [`${prefix}${key}`] : keysOf(value, `${prefix}${key}.`)))
 const state = (html: string) => JSON.parse(html.match(/window\.__INITIAL_STATE__=(.*?)<\/script>/)![1]!)
 
 describe.each(allPageModels(MARKETS))('$market/$locale/$journey', (page) => {
@@ -32,6 +46,26 @@ describe.each(allPageModels(MARKETS))('$market/$locale/$journey', (page) => {
     expect(app).toContain(t.amount.label.replace('{currency}', MARKETS.markets[page.market]!.currency))
     expect(app).not.toContain('data-testid="skeleton"')
     expect(app).toContain('data-testid="player-card" data-state="placeholder"')
+  })
+
+  test('i18next rendered every visible string in the locale before JS runs, and no raw key', () => {
+    const text = visibleText(appHtml(html))
+    const methods = MARKETS.markets[page.market]!.methods[page.journey]
+    const expected = [
+      t.brand,
+      t.market[page.market],
+      t.title[page.journey],
+      t.player.placeholder,
+      t.methods.label,
+      ...methods.flatMap((method) => [t.methods[method], t.hints[method]]),
+      t.amount.label,
+      t.amount.helper.split('{min}')[0],
+      t.submit[page.journey],
+      ...(page.journey === 'withdrawal' ? [t.bankAccount.title, t.bankAccount.checking] : []),
+    ]
+    for (const string of expected) expect(text).toContain(string)
+    expect(keysOf(t).filter((key) => text.includes(key))).toEqual([])
+    expect(text).not.toMatch(/\{\w+\}/)
   })
 
   test('assets come from the prerender prefix', () => {
