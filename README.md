@@ -15,7 +15,7 @@ You can add static site generation (prerendering) to an existing Vue or React si
 > [Talk page on eduardoac.dev](https://eduardoac.dev/speaker?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs) · [Event on guild.host](https://guild.host/presentations/wrapping-your-spa-with-lj89a7)
 <!-- /links:talk-callout -->
 
-**What "lower costs" and "happier customers" mean here.** The first cost is the customer's: the device time and the serial waits before the checkout appears and becomes usable. Every option in this repo is judged on that first. Infrastructure cost is real but secondary: the SPA and the SSG wrapper reuse a CDN, SSR adds a server on every request, and SSG adds build time, files and invalidation. Engineering cost is real too: two UI definitions, stubs, the handoff, and the question "build time or runtime?" on every change. Happier customers come from the whole performance programme, not from prerendering alone: prerendering moves paint (the form is visible sooner), and readiness moves only when the SPA's own start-up chain gets shorter.
+**What "lower costs" and "happier customers" mean here.** The first cost is the customer's: the device time and the serial waits before the checkout appears and becomes usable. Every option in this repo is judged on that first. Infrastructure cost is real but secondary: the SPA and the SSG wrapper reuse a CDN, SSR adds a server on every request, and SSG adds build time, files and invalidation. Engineering cost is real too: two UI definitions, stubs, the handoff, and the question "build time or runtime?" on every change. Happier customers come from the whole performance programme, not from prerendering alone: prerendering moves paint (the form is visible sooner), and readiness moves when the SPA's own start-up gets cheaper: fewer bytes to download and run, and fewer steps that wait for each other.
 
 ## Explore it yourself
 
@@ -83,7 +83,7 @@ The browser URL never changes: every variant derives its page model (market, loc
    4. payments resolution;
    5. the method chunk.
 
-   LCP ≈ Ready: the form appears already usable, late. The high-latency profile makes every serial stage longer.
+   LCP ≈ Ready: the form appears already usable, late. The high-latency profile lengthens the stages that wait on the network: the live calls pay the origin's round trip, the scripts the CDN edge's. The handshake, the translations and the payments resolution cost no network, so latency doesn't touch them. Add `?startup=serial` to see what two more awaited calls cost, and `?startup=fixed` to see them shortened.
 2. **The SSG wrapper's visible-vs-usable gap** ([`vue-ssg`](projects/vue-ssg), [`react-ssg`](projects/react-ssg)). The form is in the first HTML response, so LCP moves to the first paint. Ready doesn't move much, because the same live calls still gate it. *Prerendering moves paint, not readiness.* That gap is the core lesson, and the showcase's presentation mode shows it in large type.
 3. **The handoff** ([`vue-ssg`'s client upgrade](projects/vue-ssg/src/ssg/upgrade.ts)). Build-time stand-ins (no player, no channel, full eligibility) are swapped for live values in a fixed order. Four handoff bugs are each prevented and tested:
    - ignored URL settings;
@@ -185,7 +185,7 @@ Yes, and you don't need a framework for it. [`react-ssg`](projects/react-ssg) do
 The showcase's "what it costs" panel puts the measured numbers next to these.
 
 **Why did LCP improve but time to interactive didn't?**
-Because prerendering moves paint, not readiness. The prerendered form is visible from the first response, but it becomes usable only once the same live work is done: the host handshake, the session and eligibility calls, and the payments resolution. Measure LCP (visible) and Ready (usable) separately, and credit each change only for the metric it moved. To move Ready, parallelise or prefetch the chain.
+Because prerendering moves paint, not readiness. The prerendered form is visible from the first response, but it becomes usable only once the same live work is done: the host handshake, the session and eligibility calls, and the payments resolution. Measure LCP (visible) and Ready (usable) separately, and credit each change only for the metric it moved. To move Ready, ship fewer bytes and shorten the chain: compression alone moved Ready by about a second in the [committed runs](docs/FINDINGS.md#what-compression-changed), and the checkouts' `?startup=serial` and `?startup=fixed` scenarios let you measure what parallelising two awaited calls moves.
 
 **How do I serve a prerendered page per market or locale from a CDN?**
 Use a CloudFront Function on viewer request, not Lambda@Edge. It reads the market from the host, the page from the path and the locale from the query, then rewrites the URI to `ssg/{market}/{locale}/{page}/index.html` (or a pinned release's `index-v{version}.html`) before the cache lookup. Anything it doesn't know falls through to the SPA. See [`edge`](projects/edge) and [`infra`](projects/infra).
