@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { BankAccountState, CheckoutModel } from '@/components/checkout/types'
+import type { BankAccountState, CheckoutModel, MarketId } from '@/components/checkout/types'
 import { createMoneyFormatter } from '@/services/money'
 import { MARKETS } from '@/startup/runtime-context'
 import { type AppState, useAppState } from '@/stores/store'
@@ -23,7 +23,7 @@ export function buildCheckoutModel(state: AppState): CheckoutModel | null {
         ? { kind: 'saved', label: player.bankAccount.label }
         : { kind: 'none' }
   return {
-    market,
+    market: market as MarketId, // the page model only resolves markets listed in markets.json
     locale,
     journey,
     currency,

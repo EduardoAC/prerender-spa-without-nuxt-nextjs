@@ -1,10 +1,15 @@
 import type { ComponentType } from 'react'
+import type markets from '@/contract/markets.json'
+import type { MethodId } from '@/contract/page-model'
+
+/** A market in markets.json. The page model only resolves markets listed there. */
+export type MarketId = keyof (typeof markets)['markets']
 
 /** Session-dependent: unknown until the live session says otherwise. */
 export type BankAccountState = { kind: 'unknown' } | { kind: 'none' } | { kind: 'saved'; label: string }
 
 export interface CheckoutMethod {
-  id: string
+  id: MethodId
   min: number
   max: number
 }
@@ -15,7 +20,7 @@ export interface CheckoutMethod {
  * the same markup from the same model.
  */
 export interface CheckoutModel {
-  market: string
+  market: MarketId
   locale: string
   journey: 'deposit' | 'withdrawal'
   currency: string

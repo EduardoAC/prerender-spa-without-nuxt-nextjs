@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs'
+import type { TOptions } from 'i18next'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { I18nextProvider, useTranslation } from 'react-i18next'
 import { describe, expect, test, vi } from 'vitest'
-import { createI18nFor } from '../../src/services/i18n'
+import { createI18nFor, type TranslationKey } from '../../src/services/i18n'
 import { createMoneyFormatter } from '../../src/services/money'
 import { loadTranslations } from '../../src/startup/translations'
 
@@ -11,8 +12,9 @@ type Tree = { [key: string]: string | Tree }
 const dir = new URL('../../src/translations/', import.meta.url)
 const locales = readdirSync(dir).map((file) => file.replace(/\.json$/, ''))
 const messages = (locale: string): Tree => JSON.parse(readFileSync(new URL(`${locale}.json`, dir), 'utf8'))
-const flatten = (tree: Tree, prefix = ''): [string, string][] =>
-  Object.entries(tree).flatMap(([key, value]) => (typeof value === 'string' ? [[`${prefix}${key}`, value] as [string, string]] : flatten(value, `${prefix}${key}.`)))
+// Keys read from the files themselves, so they are translation keys by construction.
+const flatten = (tree: Tree, prefix = ''): [TranslationKey, string][] =>
+  Object.entries(tree).flatMap(([key, value]) => (typeof value === 'string' ? [[`${prefix}${key}` as TranslationKey, value] as [TranslationKey, string]] : flatten(value, `${prefix}${key}.`)))
 
 function Title() {
   const { t } = useTranslation()
@@ -75,7 +77,8 @@ describe('createI18nFor', () => {
   test.each(locales)('%s: every message renders as written, placeholders filled', (locale) => {
     const { t } = createI18nFor(locale, messages(locale))
     for (const [key, value] of flatten(messages(locale))) {
-      const vars = Object.fromEntries([...value.matchAll(/\{(\w+)\}/g)].map(([, name]) => [name!, `<${name}>`]))
+      // Built from the message itself, so its type can't name the placeholders: an options object for any key.
+      const vars: TOptions = Object.fromEntries([...value.matchAll(/\{(\w+)\}/g)].map(([, name]) => [name!, `<${name}>`]))
       expect(t(key, vars), key).toBe(value.replace(/\{(\w+)\}/g, (_, name: string) => `<${name}>`))
     }
   })

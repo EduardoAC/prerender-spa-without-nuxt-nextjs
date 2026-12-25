@@ -9,6 +9,7 @@ import { useSessionStore } from '../../src/stores/session'
 import { STATIC_FLAGS } from '../../src/services/flags'
 import player from '../../fixtures/player/ro.json'
 import eligibility from '../../fixtures/eligibility/ro-withdrawal.json'
+import messages from '../../src/translations/ro-RO.json'
 
 const build = { variant: 'vue-spa', entry: 'spa' as const, version: '1.2.0' }
 
@@ -31,7 +32,7 @@ describe('stores and the checkout model', () => {
   test('live session: the real empty state, because this player really has no account', () => {
     const context = resolveRuntimeContext({ host: 'ro.localhost', pathname: '/', search: '?locale=ro-RO&page=withdrawal' }, build)
     useFoundationsStore().setContext(context)
-    initStoresStep(context, { player: player as never, eligibility: eligibility as never, messages: {}, flags: STATIC_FLAGS }, {})
+    initStoresStep(context, { player: player as never, eligibility: eligibility as never, messages, flags: STATIC_FLAGS }, {})
     const model = useCheckoutModel().value!
     expect(model.bankAccount).toEqual({ kind: 'none' })
     expect(model.player).toEqual({ name: 'Ioana Marin', balance: 120 })

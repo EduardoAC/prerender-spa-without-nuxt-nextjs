@@ -1,4 +1,21 @@
-import { createInstance, type i18n } from 'i18next'
+import { createInstance, type i18n, type ParseKeys } from 'i18next'
+import type reference from '../translations/en-GR.json'
+
+// Typed keys: every locale has the reference locale's keys
+// (scripts/check-i18n.ts), so its file is the resource type. With this, `t()`
+// accepts only keys that exist, and a typo fails the type-check. The
+// placeholders are `{name}`, as configured below.
+declare module 'i18next' {
+  interface CustomTypeOptions {
+    defaultNS: 'translation'
+    resources: { translation: typeof reference }
+    interpolationPrefix: '{'
+    interpolationSuffix: '}'
+  }
+}
+
+/** Every key in the translation files, as `t()` accepts it. */
+export type TranslationKey = ParseKeys
 
 /**
  * One locale's messages: src/translations/{locale}.json, nested keys and

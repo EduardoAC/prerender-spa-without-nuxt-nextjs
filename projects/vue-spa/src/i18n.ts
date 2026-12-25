@@ -14,6 +14,15 @@
 // The start-up chain requests it in the same parallel group as the player and
 // eligibility calls (startup/chain.ts, step 4).
 import { createI18n, type DefineLocaleMessage } from 'vue-i18n'
+import type reference from './translations/en-GR.json'
+
+// Typed keys: every locale has the reference locale's keys
+// (scripts/check-i18n.ts), so its file is the schema. With this, `t()` in
+// every component accepts only keys that exist, and a typo fails the type-check.
+type MessageSchema = typeof reference
+declare module 'vue-i18n' {
+  export interface DefineLocaleMessage extends MessageSchema {}
+}
 
 /** One locale's messages as vue-i18n receives them: precompiled from src/translations/{locale}.json. */
 export type LocaleMessages = DefineLocaleMessage

@@ -1,4 +1,4 @@
-import type { BankAccountState, CheckoutModel } from '@/components/checkout/types'
+import type { BankAccountState, CheckoutModel, MarketId } from '@/components/checkout/types'
 import { createMoneyFormatter } from '@/services/money'
 import { type CheckoutData, MARKETS } from './load'
 
@@ -9,7 +9,7 @@ export function buildCheckoutModel(data: CheckoutData, selected: string): Checko
   // The session is live on the server, so the real state is known: no placeholder needed.
   const bankAccount: BankAccountState = data.player.bankAccount ? { kind: 'saved', label: data.player.bankAccount.label } : { kind: 'none' }
   return {
-    market,
+    market: market as MarketId, // the page model only resolves markets listed in markets.json
     locale,
     journey,
     currency,

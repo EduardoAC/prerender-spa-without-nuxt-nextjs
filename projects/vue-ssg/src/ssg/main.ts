@@ -71,9 +71,12 @@ export const createApp = ViteSSG(
     }
     // The translations the upgrade loaded, for the locale the URL names. If it
     // failed before they arrived, load them on their own: the error state
-    // still renders inside the translated page. vite-ssg mounts next.
+    // still renders inside the translated page. If even that chunk fails, the
+    // last resort is no messages at all (vue-i18n then shows the keys), so the
+    // page still mounts and reports the error. vite-ssg mounts next.
     const locale = useFoundationsStore(pinia).context!.page.locale
-    app.use(createI18nFor(locale, messages ?? (await loadTranslations(locale).catch(() => ({})))))
+    const NO_MESSAGES = {} as LocaleMessages
+    app.use(createI18nFor(locale, messages ?? (await loadTranslations(locale).catch(() => NO_MESSAGES))))
   },
   { useHead: false },
 )
