@@ -21,7 +21,9 @@ jobs:
     name: Build the static site
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # v6.0.3 or later: the repository uses SHA-256 object IDs, and older
+      # checkouts init a SHA-1 repo that can't fetch them. Pinned, at least 30 days old.
+      - uses: actions/checkout@v6.1.0
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

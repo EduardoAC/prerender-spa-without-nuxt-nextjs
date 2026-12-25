@@ -22,7 +22,9 @@ jobs:
     name: Type-check, sync, links and leak scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # v6.0.3 or later: the repository uses SHA-256 object IDs, and older
+      # checkouts init a SHA-1 repo that can't fetch them. Pinned, at least 30 days old.
+      - uses: actions/checkout@v6.1.0
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -50,7 +52,7 @@ jobs:
       matrix:
         project: [edge, vue-spa, vue-ssg, vue-ssr, react-spa, react-ssg, react-ssr, showcase, infra]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6.1.0
       # The pnpm version comes from "packageManager" in package.json.
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -76,7 +78,7 @@ jobs:
     name: cdk synth
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6.1.0
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
