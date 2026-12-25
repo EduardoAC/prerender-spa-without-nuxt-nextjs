@@ -169,7 +169,7 @@ Every Node script in the repo is TypeScript that Node 24 runs directly (type str
 Yes. [`vue-ssg`](projects/vue-ssg) wraps an unchanged Vue 3 + Vite SPA with [vite-ssg](https://github.com/antfu-collective/vite-ssg). It uses a second Vite config, routes generated from the markets config, stand-ins for what only the runtime knows, and a client upgrade before the live mount. The SPA's source isn't touched.
 
 **Can I prerender a React SPA without Next.js?**
-Yes, and you don't need a framework for it. [`react-ssg`](projects/react-ssg) does it with [a 62-line script](projects/react-ssg/scripts/prerender.ts): a Vite client build, a Vite SSR build, and `renderToString` per page into the client's `index.html`. In the browser, `createRoot` replaces the prerendered DOM after the client upgrade, so there are no hydration mismatches.
+Yes, and you don't need a framework for it. [`react-ssg`](projects/react-ssg) does it with [a 69-line script](projects/react-ssg/scripts/prerender.ts): a Vite client build, a Vite SSR build, and `renderToString` per page into the client's `index.html`. In the browser, `createRoot` replaces the prerendered DOM after the client upgrade, so there are no hydration mismatches.
 
 **SSG vs SSR: what does each cost?**
 - **SSG:** you pay at build time (N pages, build minutes, invalidation) and in engineering (stand-ins, stubs, eager imports, a handoff with its own bugs). It runs on the CDN you already have.

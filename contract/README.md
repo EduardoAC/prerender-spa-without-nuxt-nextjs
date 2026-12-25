@@ -5,7 +5,7 @@ The canonical copy of everything the projects share. Each project keeps its **ow
 | File | What it is | Copied into |
 |---|---|---|
 | `fixtures/markets.json` | Markets, locales, currencies and payment methods per journey (default first). Routes, the edge allow-list and the fixtures all come from it. | every variant as `src/contract/markets.json` |
-| `fixtures/i18n/{locale}.json` | Copy for the checkout, one file per locale | `fixtures/` of the edge, variants and infra |
+| `fixtures/i18n/{locale}.json` | Copy for the checkout, one file per locale, read by vue-i18n and i18next ([rules](#translation-files)) | `fixtures/` of the edge, variants and infra |
 | `fixtures/player/{market}.json` | The demo player: name, balance, currency, saved bank account (or `null`) | as above |
 | `fixtures/eligibility/{market}-{journey}.json` | Which methods the player may use, with limits | as above |
 | `page-model.ts` | Host + query → `{ market, locale, journey, version }`: normalise → split → validate → canonical path and file | every app |
@@ -24,6 +24,16 @@ The canonical copy of everything the projects share. Each project keeps its **ow
 | `gr` | `el-GR`, `en-GR` | EUR | card, bank-transfer | bank-transfer |
 
 5 market × locale pairs × 2 journeys = **10 prerendered pages** per SSG project. Everything here is fictional: the brand is **Acme Pay**, and payment methods are generic.
+
+## Translation files
+
+`fixtures/i18n/{locale}.json` holds one file for each locale in `markets.json`. The same file feeds vue-i18n in the Vue variants and i18next in the React ones, so it uses only what both read the same way:
+- nested keys, each segment without `.` or `:`;
+- string values, never empty;
+- `{name}` placeholders, with the same set for a key in every locale;
+- no `@` and no `|`: vue-i18n reads them as linked messages and plural forms, and i18next doesn't.
+
+[`scripts/check-i18n.ts`](../scripts/check-i18n.ts) enforces these rules and that every locale has the same keys. It runs in `pnpm run check` and in CI.
 
 ## URL shape and edge resolution
 

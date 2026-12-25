@@ -1,4 +1,4 @@
-# Prerender an existing React SPA without Next.js: a 62-line SSG script
+# Prerender an existing React SPA without Next.js: a 69-line SSG script
 
 This project prerenders an existing React 19 + Vite SPA into one static HTML page per market × locale × journey. It uses no framework, just [`scripts/prerender.ts`](scripts/prerender.ts): a Vite client build, a Vite SSR build, and `renderToString` per page. The SPA's source stays untouched: [`src/spa`](src/spa) is a byte-identical copy of [`react-spa/src`](../react-spa/src), and `scripts/check-sync.ts` enforces it.
 
@@ -74,7 +74,7 @@ The upgrade reuses the SPA's own steps (`handshakeStep`, `liveDataStep`, `initSt
 - **Visible isn't usable.** LCP moves to the first response, but Ready waits for the same handshake and live calls.
 - **A double render.** There's no hydration, so the client renders the page again.
 - **Build time and pages.** Every market × locale × journey is a file.
-- **You own the mechanism.** The 62-line script, the stand-ins, the stubs and the upgrade order are code you maintain and test. That's the price of not adopting a framework, and the reason it's kept small.
+- **You own the mechanism.** The 69-line script, the stand-ins, the stubs and the upgrade order are code you maintain and test. That's the price of not adopting a framework, and the reason it's kept small.
 
 `?hydrate=1` with `hydrateRoot` is a stretch goal in the plan and isn't implemented: hydrating stand-in markup with live data would mismatch by design.
 
