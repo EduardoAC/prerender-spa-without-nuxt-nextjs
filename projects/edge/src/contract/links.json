@@ -19,9 +19,7 @@
     },
     "repo": {
       "url": "https://github.com/EduardoAC/prerender-spa-without-nuxt-nextjs",
-      "title": "Source code on GitHub",
-      "pending": true,
-      "fallback": "author.github"
+      "title": "Source code on GitHub"
     }
   },
   "talk": {
