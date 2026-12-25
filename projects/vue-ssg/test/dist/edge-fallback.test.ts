@@ -23,19 +23,19 @@ const get = (host: string, path: string) =>
 
 describe('edge resolution', () => {
   test('a known combination gets its prerendered page', async () => {
-    const html = await get('pl.localhost', '/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit')
+    const html = await get('pl.localhost', '/vue-ssg/v1.2.0/deposit?locale=pl-PL')
     expect(html).toContain('data-server-rendered="true"')
     expect(html).toContain('<html lang="pl-PL">')
   })
 
   test('an unknown combination falls back to the SPA, not a 404', async () => {
-    for (const path of ['/vue-ssg/index-v1.2.0.html?locale=pt-BR&page=deposit', '/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=bonus']) {
+    for (const path of ['/vue-ssg/v1.2.0/deposit?locale=pt-BR', '/vue-ssg/v1.2.0/bonus?locale=pl-PL']) {
       const html = await get('pl.localhost', path)
       expect(html).toContain('<div id="app"></div>')
     }
   })
 
   test('?entry=spa serves the SPA entry for a known combination', async () => {
-    expect(await get('pl.localhost', '/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit&entry=spa')).toContain('<div id="app"></div>')
+    expect(await get('pl.localhost', '/vue-ssg/v1.2.0/deposit?locale=pl-PL&entry=spa')).toContain('<div id="app"></div>')
   })
 })

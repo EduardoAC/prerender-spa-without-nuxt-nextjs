@@ -38,16 +38,16 @@ The canonical copy of everything the projects share. Each project keeps its **ow
 ## URL shape and edge resolution
 
 ```
-Production:  https://cashier.acme-pay.pl/index-v1.2.0.html?locale=pl-PL&page=deposit
-Local:       http://pl.localhost:8080/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit
+Production:  https://cashier.acme-pay.pl/v1.2.0/deposit?locale=pl-PL
+Local:       http://pl.localhost:8080/vue-ssg/v1.2.0/deposit?locale=pl-PL
 ```
 
 1. **Market** from the host: `cashier.<brand>.{tld}` with `pl`, `ro`, `gr`, `com.br` → `br` in production; `{market}.localhost` locally; `?market=` only as a demo fallback for CloudFront default domains.
 2. **Locale** from `locale`, which must belong to the market. Input is normalised (`PL-pl` → `pl-PL`).
-3. **Page** from `page`: `deposit` or `withdrawal`.
-4. **Rewrite** to `/{prefix}/ssg/{market}/{locale}/{page}/index-v{version}.html`. Anything unknown is left alone, so it falls through to the SPA entry (HTTP 200, not 404). The query string is kept, because the app still reads it.
+3. **Page** from the last path segment: `deposit` or `withdrawal`. An optional `v1.2.0` segment before it pins a release; without one, it's the current release.
+4. **Rewrite** to `/{prefix}/ssg/{market}/{locale}/{page}/index.html` (`index-v{version}.html` for a pinned release). Any other page path goes to the variant's SPA entry (HTTP 200, not 404). The query string is kept, because the app still reads it.
 
-The browser URL never changes, so every app derives its page model from the host and query string, never from the router path.
+The browser URL never changes, so every app derives its page model from the URL it shows (`pageFromPath` reads the page and release from the path), not from a router's state.
 
 ## Mock API
 

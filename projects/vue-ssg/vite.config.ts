@@ -1,6 +1,6 @@
 // The SPA path of this project: the unchanged SPA in src/spa, built as the
 // fallback entry at /vue-ssg/index-v{version}.html. The edge serves it for any
-// combination that isn't prerendered, and for `?entry=spa`.
+// combination that isn't prerendered (any other page path), and for `?entry=spa`.
 import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite'

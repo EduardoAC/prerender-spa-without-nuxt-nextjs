@@ -51,15 +51,15 @@ flowchart LR
     H[iframe per variant<br/>answers the handshake<br/>collects metrics]
   end
   subgraph Edge["Edge: CloudFront Function (viewer request)"]
-    F{"market from the host<br/>locale + page from the query"}
+    F{"market from the host<br/>page from the path, locale from the query"}
   end
   subgraph Origin["Origin: S3 or the local edge server"]
-    SPA["/{variant}/index-v1.2.0.html<br/>SPA entry (the fallback)"]
-    SSG["/{variant}/ssg/{market}/{locale}/{page}/index-v1.2.0.html<br/>prerendered pages"]
+    SPA["/{variant}/index.html<br/>SPA entry (the fallback)"]
+    SSG["/{variant}/ssg/{market}/{locale}/{page}/index.html<br/>prerendered pages"]
     API["/api<br/>mock API"]
   end
   SSR["Nuxt :3001 / Next.js :3002<br/>render per request"]
-  H -- "pl.localhost:8080/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit" --> F
+  H -- "pl.localhost:8080/vue-ssg/v1.2.0/deposit?locale=pl-PL" --> F
   F -- known combination --> SSG
   F -- unknown, or entry=spa --> SPA
   F -- "/vue-ssr, /react-ssr" --> SSR
@@ -68,7 +68,7 @@ flowchart LR
   SSG -. "client upgrade" .-> API
 ```
 
-The browser URL never changes: every variant derives its page model (market, locale, journey, version) from the host and query string, never from a router path.
+The browser URL never changes: every variant derives its page model (market, locale, journey, release) from the URL it shows, the host, the path and the query, not from a router's state.
 
 ## What to look at
 
@@ -181,7 +181,7 @@ The showcase's "what it costs" panel puts the measured numbers next to these.
 Because prerendering moves paint, not readiness. The prerendered form is visible from the first response, but it becomes usable only once the same live work is done: the host handshake, the session and eligibility calls, and the payments resolution. Measure LCP (visible) and Ready (usable) separately, and credit each change only for the metric it moved. To move Ready, parallelise or prefetch the chain.
 
 **How do I serve a prerendered page per market or locale from a CDN?**
-Use a CloudFront Function on viewer request, not Lambda@Edge. It reads the market from the host and the locale and page from the query, then rewrites the URI to `ssg/{market}/{locale}/{page}/index-v{version}.html` before the cache lookup. Anything it doesn't know falls through to the SPA. See [`edge`](projects/edge) and [`infra`](projects/infra).
+Use a CloudFront Function on viewer request, not Lambda@Edge. It reads the market from the host, the page from the path and the locale from the query, then rewrites the URI to `ssg/{market}/{locale}/{page}/index.html` (or a pinned release's `index-v{version}.html`) before the cache lookup. Anything it doesn't know falls through to the SPA. See [`edge`](projects/edge) and [`infra`](projects/infra).
 
 **Does the SSG wrapper hydrate?**
 No. The client restores the build-time state, runs the whole client upgrade, then mounts, and the live render replaces the prerendered DOM. That's simpler to reason about, at the cost of rendering again what's already on screen.

@@ -1,14 +1,14 @@
 # Serve prerendered pages per market and locale with a CloudFront Function (edge resolution, no Lambda@Edge)
 
-A **CloudFront Function rewrite (viewer request)** that maps `?locale=…&page=…` on a market domain to the matching prerendered (SSG) file, with the SPA as the fallback. The browser URL never changes. A dependency-free local edge server runs the same function file, so you can try it on your laptop.
+A **CloudFront Function rewrite (viewer request)** that maps `/{page}?locale=…` on a market domain to the matching prerendered (SSG) file, with the SPA as the fallback. The browser URL never changes. A dependency-free local edge server runs the same function file, so you can try it on your laptop.
 
 **When to use this:** you prerender one page per market × locale × journey and serve them all from one CDN distribution, while keeping a single URL shape for every host app.
 
 ```
-https://cashier.acme-pay.pl/index-v1.2.0.html?locale=pl-PL&page=deposit
-                     │                               │            │
-                market (host)                      locale       page
-→ /ssg/pl/pl-PL/deposit/index-v1.2.0.html
+https://cashier.acme-pay.pl/deposit?locale=pl-PL
+                     │         │             │
+                market (host) page (path)  locale
+→ /ssg/pl/pl-PL/deposit/index.html             (…/v1.2.0/deposit → index-v1.2.0.html)
 ```
 
 ## How the function resolves a request
@@ -20,12 +20,13 @@ https://cashier.acme-pay.pl/index-v1.2.0.html?locale=pl-PL&page=deposit
    - Local: `{market}.localhost`.
    - Demo-only fallback: `?market=`, for CloudFront default domains (`d123.cloudfront.net`). The host always wins when it names a market.
 2. **Locale** from the `locale` query parameter. It must belong to the market. Input is normalised: `PL-pl`, `pl_PL` → `pl-PL`.
-3. **Page** from `page`: `deposit` or `withdrawal`.
-4. **Rewrite** the URI to `/{prefix}/ssg/{market}/{locale}/{page}/index-v{version}.html`.
-   - Under an SSG prefix (`/vue-ssg/`, `/react-ssg/`), `index.html` or a bare `/` maps to the stable alias `…/index.html`.
-   - At the root, only versioned files are rewritten (the production shape).
+3. **Page** from the last path segment: `deposit` or `withdrawal`. An optional `v1.2.0` segment before it pins a release; without one, it's the current release.
+4. **Rewrite** the URI to `/{prefix}/ssg/{market}/{locale}/{page}/index.html`, or `index-v{version}.html` for a pinned release.
+   - Any other page path under a static prefix (`/vue-ssg/`, `/react-ssg/`, `/vue-spa/`, `/react-spa/`) goes to that variant's SPA entry, so S3 never answers a page path with a 404.
+   - At the root (the production shape), only page paths are rewritten.
+   - Paths with a file extension (assets, JSON) are never rewritten.
    - `entry=spa` keeps the SPA entry: that's how the host's per-market flag reaches the edge.
-   - Anything unknown is left untouched and falls through to the SPA entry. **The SPA is always the fallback**, and the answer is a 200, not a 404.
+   - **The SPA is always the fallback**, and the answer is a 200, not a 404.
    - The query string is passed through unchanged, because the app still reads it.
 
 ### Why a CloudFront Function, not Lambda@Edge
@@ -75,7 +76,7 @@ The server and the tests are TypeScript that Node 24 runs directly, with no runt
 Inside the monorepo: `pnpm -C projects/edge start`, or `pnpm start` at the root to build everything and run the whole demo.
 
 ```bash
-curl -H 'host: pl.localhost:8080' 'http://127.0.0.1:8080/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit'
+curl -H 'host: pl.localhost:8080' 'http://127.0.0.1:8080/vue-ssg/v1.2.0/deposit?locale=pl-PL'
 curl 'http://127.0.0.1:8080/api/pl/eligibility?journey=deposit'
 ```
 

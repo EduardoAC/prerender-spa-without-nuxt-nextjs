@@ -25,7 +25,7 @@ const get = (host: string, path: string) =>
 
 describe('server-side rendering', () => {
   test('the form is rendered on the server with live data', async () => {
-    const { status, body } = await get('pl.localhost', '/react-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit')
+    const { status, body } = await get('pl.localhost', '/react-ssr/v1.2.0/deposit?locale=pl-PL')
     expect(status).toBe(200)
     expect(body).toMatch(/<html\s+lang="pl-PL"/)
     expect(body).toContain('name="author" content="Eduardo Aparicio Cardenes"')
@@ -36,7 +36,7 @@ describe('server-side rendering', () => {
   })
 
   test('a client-only SDK is stubbed on the server: the card form renders without it', async () => {
-    const { status, body } = await get('pl.localhost', '/react-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit&method=card')
+    const { status, body } = await get('pl.localhost', '/react-ssr/v1.2.0/deposit?locale=pl-PL&method=card')
     expect(status).toBe(200)
     expect(body).toContain('data-testid="form-card"')
     expect(body).not.toContain('data-card-sdk')
@@ -46,7 +46,7 @@ describe('server-side rendering', () => {
   test('concurrent requests in different locales each render their own language', async () => {
     // One i18next instance per request: interleaved renders never share a locale.
     const pages = Array.from({ length: 8 }, (_, i) => (i % 2 ? { host: 'pl.localhost', locale: 'pl-PL', other: 'el-GR' } : { host: 'gr.localhost', locale: 'el-GR', other: 'pl-PL' }))
-    const responses = await Promise.all(pages.map((p) => get(p.host, `/react-ssr/index-v1.2.0.html?locale=${p.locale}&page=deposit`)))
+    const responses = await Promise.all(pages.map((p) => get(p.host, `/react-ssr/v1.2.0/deposit?locale=${p.locale}`)))
     responses.forEach(({ status, body }, i) => {
       const { locale, other } = pages[i]!
       expect(status).toBe(200)
@@ -58,23 +58,23 @@ describe('server-side rendering', () => {
   })
 
   test('Server-Timing reports the render and API time', async () => {
-    const { headers } = await get('br.localhost', '/react-ssr/index-v1.2.0.html?locale=pt-BR&page=deposit')
+    const { headers } = await get('br.localhost', '/react-ssr/v1.2.0/deposit?locale=pt-BR')
     expect(headers['server-timing']).toMatch(/^render;dur=[\d.]+, api;dur=[\d.]+$/)
   })
 
   test('the real session decides the bank account: empty only for a player without one', async () => {
-    expect((await get('ro.localhost', '/react-ssr/index-v1.2.0.html?locale=ro-RO&page=withdrawal')).body).toContain('data-testid="bank-account" data-state="none"')
-    expect((await get('pl.localhost', '/react-ssr/index-v1.2.0.html?locale=pl-PL&page=withdrawal')).body).toContain('data-testid="bank-account" data-state="saved"')
+    expect((await get('ro.localhost', '/react-ssr/v1.2.0/withdrawal?locale=ro-RO')).body).toContain('data-testid="bank-account" data-state="none"')
+    expect((await get('pl.localhost', '/react-ssr/v1.2.0/withdrawal?locale=pl-PL')).body).toContain('data-testid="bank-account" data-state="saved"')
   })
 
   test('URL settings are applied on the server', async () => {
-    const { body } = await get('gr.localhost', '/react-ssr/index-v1.2.0.html?locale=en-GR&page=deposit&method=bank-transfer&theme=dark')
+    const { body } = await get('gr.localhost', '/react-ssr/v1.2.0/deposit?locale=en-GR&method=bank-transfer&theme=dark')
     expect(body).toMatch(/<html\s+lang="en-GR" class="dark"/)
     expect(body).toContain('data-testid="form-bank-transfer"')
   })
 
   test('an invalid combination renders the market defaults, not an error', async () => {
-    const { status, body } = await get('ro.localhost', '/react-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit')
+    const { status, body } = await get('ro.localhost', '/react-ssr/v1.2.0/deposit?locale=pl-PL')
     expect(status).toBe(200)
     expect(body).toMatch(/<html\s+lang="ro-RO"/)
   })

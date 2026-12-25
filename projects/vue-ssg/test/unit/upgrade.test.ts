@@ -42,7 +42,7 @@ function harness(hostSettings: Record<string, unknown>) {
   return { events, adapter, root, classes }
 }
 
-const at = (search: string) => ({ host: 'pl.localhost:8080', pathname: '/vue-ssg/index-v1.2.0.html', search })
+const at = (page: string, search: string) => ({ host: 'pl.localhost:8080', pathname: `/vue-ssg/v1.2.0/${page}`, search })
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -50,7 +50,7 @@ describe('client upgrade', () => {
   test('wrong environment: refuses to run before error monitoring has started', async () => {
     expect(getMonitor()).toBeNull()
     const { adapter } = harness({ channel: 'web', theme: 'light' })
-    await expect(triggerClientUpgrade({ pinia: restoredPinia(), location: at('?locale=pl-PL&page=deposit'), adapter, build })).rejects.toThrow(/monitoring/)
+    await expect(triggerClientUpgrade({ pinia: restoredPinia(), location: at('deposit', '?locale=pl-PL'), adapter, build })).rejects.toThrow(/monitoring/)
   })
 
   test('monitoring takes its environment from where the page runs, with one shared config', () => {
@@ -64,7 +64,7 @@ describe('client upgrade', () => {
 
   test('order: context → handshake → one parallel group: live calls and the translations chunk', async () => {
     const { events, adapter, root } = harness({ channel: 'web', theme: 'light' })
-    const { messages } = await triggerClientUpgrade({ pinia: restoredPinia(), location: at('?locale=pl-PL&page=deposit'), adapter, root, build })
+    const { messages } = await triggerClientUpgrade({ pinia: restoredPinia(), location: at('deposit', '?locale=pl-PL'), adapter, root, build })
     expect(events[0]).toBe('handshake')
     expect(events.slice(1).sort()).toEqual(['fetch /api/pl/eligibility?journey=deposit', 'fetch /api/pl/player'])
     expect(JSON.stringify((messages.title as Record<string, unknown>).deposit)).toContain('Zasil swoje konto')
@@ -78,7 +78,7 @@ describe('client upgrade', () => {
     const pinia = restoredPinia()
     expect(usePaymentsStore().selected).toBe('instant-transfer') // what the build rendered
     const { adapter, root, classes } = harness({ channel: 'web', theme: 'light', preselectedMethod: 'e-wallet' })
-    await triggerClientUpgrade({ pinia, location: at('?locale=pl-PL&page=deposit&method=card&theme=dark&channel=ios'), adapter, root, build })
+    await triggerClientUpgrade({ pinia, location: at('deposit', '?locale=pl-PL&method=card&theme=dark&channel=ios'), adapter, root, build })
     expect(usePaymentsStore().selected).toBe('card')
     expect(useConfigurationStore().settings).toMatchObject({ channel: 'ios', theme: 'dark', preselectedMethod: 'card' })
     expect(useConfigurationStore().source).toBe('live')
@@ -88,13 +88,13 @@ describe('client upgrade', () => {
   test('the page comes from the URL, not from the restored state', async () => {
     const pinia = restoredPinia('/pl/pl-PL/deposit/')
     const { adapter } = harness({ channel: 'web', theme: 'light' })
-    const { context } = await triggerClientUpgrade({ pinia, location: at('?locale=pl-PL&page=withdrawal'), adapter, build })
+    const { context } = await triggerClientUpgrade({ pinia, location: at('withdrawal', '?locale=pl-PL'), adapter, build })
     expect(context.page).toEqual({ market: 'pl', locale: 'pl-PL', journey: 'withdrawal', version: '1.2.0' })
     expect(usePaymentsStore().defaultMethod).toBe('bank-transfer')
   })
 
   test('honest optionality: a host that never sends a channel fails loudly', async () => {
     const { adapter } = harness({ theme: 'light' })
-    await expect(triggerClientUpgrade({ pinia: restoredPinia(), location: at('?locale=pl-PL&page=deposit'), adapter, build })).rejects.toThrow(/channel/)
+    await expect(triggerClientUpgrade({ pinia: restoredPinia(), location: at('deposit', '?locale=pl-PL'), adapter, build })).rejects.toThrow(/channel/)
   })
 })

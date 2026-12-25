@@ -47,4 +47,4 @@ createServer((req, res) => {
   } as ServerResponse['writeHead']
   res.on('close', () => timings.delete(id))
   void handle(req, res)
-}).listen(port, () => console.log(`react-ssr on http://localhost:${port}/react-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit (market from the host: http://pl.localhost:${port}/…)`))
+}).listen(port, () => console.log(`react-ssr on http://localhost:${port}/react-ssr/v1.2.0/deposit?locale=pl-PL (market from the host: http://pl.localhost:${port}/…)`))

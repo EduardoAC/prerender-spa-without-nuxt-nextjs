@@ -51,9 +51,9 @@ const pages = pageList(options.pages, markets)
 await fetch(new URL('/__edge/session', edge), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ profile: options.profile, cache: options.cache }) })
 
 const url = (variant: string, page: PageRef, run: string): string => {
-  const target = new URL(`/${variant}/index-v${VERSION}.html`, edge)
+  const target = new URL(`/${variant}/v${VERSION}/${page.journey}`, edge)
   target.hostname = `${page.market}.${edge.hostname}`
-  target.search = new URLSearchParams({ locale: page.locale, page: page.journey, run }).toString()
+  target.search = new URLSearchParams({ locale: page.locale, run }).toString()
   return target.toString()
 }
 

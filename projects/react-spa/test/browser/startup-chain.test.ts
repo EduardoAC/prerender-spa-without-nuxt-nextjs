@@ -15,14 +15,14 @@ const keysOf = (tree: Tree, prefix = ''): string[] =>
 
 const port = inject('previewPort')
 const version = inject('version')
-const page = (market: string, query: string) => `http://${market}.localhost:${port}/react-spa/index-v${version}.html?${query}`
+const page = (market: string, journey: string, query: string) => `http://${market}.localhost:${port}/react-spa/v${version}/${journey}?${query}`
 
 let run: HostRun | undefined
 afterEach(() => run?.close())
 
 describe('react-spa start-up chain (built output)', () => {
   test('Ready fires exactly once and the metrics message arrives', async () => {
-    run = embed(page('pl', 'locale=pl-PL&page=deposit&run=t1'))
+    run = embed(page('pl', 'deposit', 'locale=pl-PL&run=t1'))
     const message = await run.metrics
     await new Promise((r) => setTimeout(r, 300))
     expect(run.messages.filter((m) => m.type === 'acme:ready')).toHaveLength(1)
@@ -34,7 +34,7 @@ describe('react-spa start-up chain (built output)', () => {
 
   test('the sequence is hello → settings → API calls and translations → method chunk', async () => {
     const before = (await requestLog(`http://localhost:${port}`)).length
-    run = embed(page('br', 'locale=pt-BR&page=deposit'))
+    run = embed(page('br', 'deposit', 'locale=pt-BR'))
     await run.metrics
     const log = (await requestLog(`http://localhost:${port}`)).slice(before).map((e) => e.path)
     const index = (pattern: RegExp) => log.findIndex((path) => pattern.test(path))
@@ -48,7 +48,7 @@ describe('react-spa start-up chain (built output)', () => {
   })
 
   test('two live calls; the translations and the method UI arrive as separate script chunks', async () => {
-    run = embed(page('gr', 'locale=en-GR&page=deposit'))
+    run = embed(page('gr', 'deposit', 'locale=en-GR'))
     const metrics = (await run.metrics).metrics
     expect(metrics.requests.byType.fetch).toBe(2)
     expect(metrics.jsFiles).toBeGreaterThanOrEqual(4)
@@ -58,7 +58,7 @@ describe('react-spa start-up chain (built output)', () => {
     await fetch(`http://localhost:${port}/__translations-delay?ms=1500`)
     try {
       const runId = `slow-i18n-${Date.now()}`
-      run = embed(page('pl', `locale=pl-PL&page=deposit&run=${runId}`))
+      run = embed(page('pl', 'deposit', `locale=pl-PL&run=${runId}`))
       let ready = false
       const metrics = run.metrics.then((message) => {
         ready = true
@@ -90,7 +90,7 @@ describe('react-spa start-up chain (built output)', () => {
   })
 
   test('a slow host delays Ready by the reply delay: the handshake is sequential', async () => {
-    run = embed(page('ro', 'locale=ro-RO&page=deposit'), { channel: 'web', theme: 'light' }, 600)
+    run = embed(page('ro', 'deposit', 'locale=ro-RO'), { channel: 'web', theme: 'light' }, 600)
     const metrics = (await run.metrics).metrics
     expect(metrics.ready).toBeGreaterThan(600)
   })

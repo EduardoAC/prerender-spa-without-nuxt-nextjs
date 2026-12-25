@@ -12,9 +12,9 @@ const port = inject('previewPort')
 const version = inject('version')
 let runs = 0
 /** Each embed gets a unique `run`, so commands can find its frame. */
-function page(market: string, query: string) {
+function page(market: string, journey: string, query: string) {
   const run = `ssg-${Date.now()}-${runs++}`
-  return { run, url: `http://${market}.localhost:${port}/vue-ssg/index-v${version}.html?${query}&run=${run}` }
+  return { run, url: `http://${market}.localhost:${port}/vue-ssg/v${version}/${journey}?${query}&run=${run}` }
 }
 
 let host: HostRun | undefined
@@ -22,7 +22,7 @@ afterEach(() => host?.close())
 
 describe('vue-ssg in the browser (built output, through the edge function)', () => {
   test('the prerendered form is on screen while the upgrade waits, then the live render replaces it', async () => {
-    const { run, url } = page('pl', 'locale=pl-PL&page=deposit')
+    const { run, url } = page('pl', 'deposit', 'locale=pl-PL')
     host = embed(url, { channel: 'web', theme: 'light' }, 1500)
     await expect.poll(() => commands.frameEval(run, `!!document.querySelector('#app[data-server-rendered] [data-testid="form-instant-transfer"]')`), { timeout: 5000 }).toBe(true)
     await commands.frameEval(run, `window.__prerendered = document.querySelector('[data-testid="checkout"]')`)
@@ -41,7 +41,7 @@ describe('vue-ssg in the browser (built output, through the edge function)', () 
     ['gr', 'el-GR', 'withdrawal'],
     ['gr', 'en-GR', 'deposit'],
   ])('%s/%s/%s: the first live render draws the prerendered text', async (market, locale, journey) => {
-    const { run, url } = page(market, `locale=${locale}&page=${journey}`)
+    const { run, url } = page(market, journey, `locale=${locale}`)
     host = embed(url, { channel: 'web', theme: 'light' }, 1000)
     // Everything but the session-dependent parts, which change on purpose (placeholder → live data).
     const copy = `(() => {
@@ -61,7 +61,7 @@ describe('vue-ssg in the browser (built output, through the edge function)', () 
   })
 
   test('Ready fires exactly once, after the upgrade, and metrics arrive', async () => {
-    const { url } = page('br', 'locale=pt-BR&page=deposit')
+    const { url } = page('br', 'deposit', 'locale=pt-BR')
     host = embed(url)
     const message = await host.metrics
     await new Promise((r) => setTimeout(r, 300))
@@ -71,7 +71,7 @@ describe('vue-ssg in the browser (built output, through the edge function)', () 
   })
 
   test('URL settings win after the upgrade', async () => {
-    const { run, url } = page('gr', 'locale=en-GR&page=deposit&method=card&theme=dark')
+    const { run, url } = page('gr', 'deposit', 'locale=en-GR&method=card&theme=dark')
     host = embed(url, { channel: 'web', theme: 'light', preselectedMethod: 'e-wallet' })
     await host.metrics
     expect(await commands.frameEval(run, `document.querySelector('[data-testid="method-card"]').dataset.state`)).toBe('checked')
@@ -81,7 +81,7 @@ describe('vue-ssg in the browser (built output, through the edge function)', () 
 
   test('every method is in the prerender entry: no method chunk is requested', async () => {
     const before = (await requestLog(`http://localhost:${port}`)).length
-    host = embed(page('ro', 'locale=ro-RO&page=deposit').url)
+    host = embed(page('ro', 'deposit', 'locale=ro-RO').url)
     await host.metrics
     const log = (await requestLog(`http://localhost:${port}`)).slice(before).map((e) => e.path)
     expect(log.some((path) => /\/vue-ssg\/ssg\/assets\/app-.*\.js/.test(path))).toBe(true)
@@ -89,7 +89,7 @@ describe('vue-ssg in the browser (built output, through the edge function)', () 
   })
 
   test('an unknown combination falls back to the SPA entry', async () => {
-    host = embed(page('pl', 'locale=pt-BR&page=deposit').url)
+    host = embed(page('pl', 'deposit', 'locale=pt-BR').url)
     expect((await host.metrics).entry).toBe('spa')
   })
 })

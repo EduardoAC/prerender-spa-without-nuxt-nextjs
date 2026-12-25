@@ -30,7 +30,7 @@ After 5 minutes with the showcase, a visitor should be able to answer each of th
 
 **Acme Pay** is a checkout (deposits and withdrawals) embedded by host apps in an iframe or WebView. It serves several markets and locales.
 
-- **One build for every market.** It's one SPA that decides everything at runtime: the market from the hostname, the locale and journey from the query string, and the payment methods from an eligibility API. That design is good for launching markets quickly.
+- **One build for every market.** It's one SPA that decides everything at runtime: the market from the hostname, the locale from the query string, the journey from the path, and the payment methods from an eligibility API. That design is good for launching markets quickly.
 - **The cost of that design:** the HTML is an empty `#app`. Nothing from the checkout can paint until a **serial start-up chain** finishes (see §6.1).
 - **Who pays it:** a market far from the origin, with lower-end devices, pays every round trip again at every serial stage. The CDN is healthy and cache hits are high, so delivery isn't the problem. Latency is a tax on the serialisation, not the root cause.
 - **The real question** is therefore not "why is market X slow?" but **"what does our app serialise at start-up?"**
@@ -76,7 +76,7 @@ These are **directional expectations**, not targets. The demo must never be tune
 | `*-ssg` | TTFB ≈ SPA (static from the CDN). **LCP much earlier**: the form is in the first HTML response. **Ready ≈ SPA**: the same live calls still gate usability. A slightly larger first load (eager method UI plus serialised state). A possible small CLS when the live render replaces the prerendered DOM. A build that emits N pages. | The visible-vs-usable gap. It's the core lesson. |
 | `*-ssr` (Nuxt/Next) | TTFB higher (server render plus server-side data fetch). LCP early. Ready after hydration plus the client handshake. A server cost on **every request**, shown through `Server-Timing`. | Server time, the hydration payload, and the infrastructure the variant needs |
 | `showcase` | All of the above side by side for the same market, locale, journey and network profile, with medians and P90s and a "what it costs" panel. | A visitor understands the trade-offs without reading code |
-| `edge` | One CloudFront Function resolves market (from the host), locale and page (from the query) to the right prerendered file, with the SPA as the fallback. The same file runs locally and in AWS. | The browser URL never changes |
+| `edge` | One CloudFront Function resolves market (from the host), page (from the path) and locale (from the query) to the right prerendered file, with the SPA as the fallback. The same file runs locally and in AWS. | The browser URL never changes |
 | `infra` | The static variants deploy behind that function with sensible cache policies | Versioned files plus a stable alias, scoped invalidation |
 
 ## 6. Patterns to implement
@@ -147,14 +147,14 @@ Plain Vue and React SPAs have no equivalent of Next.js's `"use client"` or Nuxt'
 
 ### 6.7 Edge resolution
 
-- **The URL shape:** `https://cashier.acme-pay.pl/index-v1.2.0.html?locale=pl-PL&page=deposit`.
+- **The URL shape:** `https://cashier.acme-pay.pl/deposit?locale=pl-PL`, or `…/v1.2.0/deposit?locale=pl-PL` to pin a release.
 - **A CloudFront Function (viewer-request)** does the resolution:
   - the **market** comes from the domain, using a regular expression;
   - the **locale** comes from the `locale` query parameter;
-  - the **page** comes from the `page` query parameter;
-  - it rewrites to `ssg/{market}/{locale}/{page}/index-v1.2.0.html`.
-- Unknown combinations fall through to the SPA entry.
-- The browser URL never changes, so apps derive their page model from the host and query, **not** from the router path.
+  - the **page** comes from the last path segment (`/deposit`), optionally after a release segment (`/v1.2.0/deposit`); without one, the edge serves the current release;
+  - it rewrites to `ssg/{market}/{locale}/{page}/index.html` (or `index-v1.2.0.html` for a pinned release).
+- Any other page path falls through to the SPA entry.
+- The browser URL never changes, so apps derive their page model from the URL they show (host, path and query), not from a router's state.
 
 ## 7. Measuring honestly
 

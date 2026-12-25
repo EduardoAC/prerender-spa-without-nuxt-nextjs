@@ -9,7 +9,7 @@ This project prerenders an existing Vue 3 + Vite + Pinia SPA into one static HTM
 ```
 build time (Node)                          the browser
 ─────────────────                          ───────────
-markets.json → 26 routes                   edge: host + ?locale&page → /vue-ssg/ssg/pl/pl-PL/deposit/index-v1.2.0.html
+markets.json → 26 routes                   edge: host + /deposit + ?locale → /vue-ssg/ssg/pl/pl-PL/deposit/index.html
 stand-ins fill the stores                  HTML arrives WITH the form            ← LCP
 render each route → HTML + Pinia state     monitoring → restore Pinia → client upgrade
                                            (handshake, live calls, URL settings)
@@ -25,7 +25,7 @@ Two configs, two builds, one `dist/`:
 
 `dist/build-report.json` records the page count, the build time, the dist size, and the JS size of each entry.
 
-**The browser URL never changes.** Hosts load `/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit`, and the edge function ([`src/edge/cloudfront-function.js`](src/edge/cloudfront-function.js), a synced copy) rewrites that internally to the prerendered file. Unknown combinations are left untouched, so they get the SPA. `?entry=spa` forces the SPA for a known combination, which is how the showcase compares the two entries.
+**The browser URL never changes.** Hosts load `/vue-ssg/v1.2.0/deposit?locale=pl-PL`, and the edge function ([`src/edge/cloudfront-function.js`](src/edge/cloudfront-function.js), a synced copy) rewrites that internally to the prerendered file. Unknown combinations are left untouched, so they get the SPA. `?entry=spa` forces the SPA for a known combination, which is how the showcase compares the two entries.
 
 ## Build time: making a browser app renderable on Node
 
@@ -104,7 +104,7 @@ pnpm run dev            # the prerender entry in dev (client-only, no prerender)
 pnpm run dev:spa        # the SPA entry in dev
 ```
 
-Open `http://pl.localhost:4174/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit`.
+Open `http://pl.localhost:4174/vue-ssg/v1.2.0/deposit?locale=pl-PL`.
 
 - Add `&method=card&theme=dark` to see URL settings win after the upgrade.
 - Use `locale=pt-BR` on `pl.localhost` to get the SPA fallback.

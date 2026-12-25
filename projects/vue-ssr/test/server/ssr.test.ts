@@ -26,7 +26,7 @@ const get = (host: string, path: string) =>
 
 describe('server-side rendering', () => {
   test('the form is rendered on the server with live data', async () => {
-    const { status, body } = await get('pl.localhost', '/vue-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit')
+    const { status, body } = await get('pl.localhost', '/vue-ssr/v1.2.0/deposit?locale=pl-PL')
     expect(status).toBe(200)
     expect(body).toMatch(/<html\s+lang="pl-PL"/)
     expect(body).toContain('name="author" content="Eduardo Aparicio Cardenes"')
@@ -39,7 +39,7 @@ describe('server-side rendering', () => {
   test('concurrent requests in different locales each render their own language', async () => {
     // One vue-i18n instance per request: interleaved renders never share a locale.
     const pages = Array.from({ length: 8 }, (_, i) => (i % 2 ? { host: 'pl.localhost', locale: 'pl-PL', other: 'el-GR' } : { host: 'gr.localhost', locale: 'el-GR', other: 'pl-PL' }))
-    const responses = await Promise.all(pages.map((p) => get(p.host, `/vue-ssr/index-v1.2.0.html?locale=${p.locale}&page=deposit`)))
+    const responses = await Promise.all(pages.map((p) => get(p.host, `/vue-ssr/v1.2.0/deposit?locale=${p.locale}`)))
     responses.forEach(({ status, body }, i) => {
       const { locale, other } = pages[i]!
       expect(status).toBe(200)
@@ -51,23 +51,23 @@ describe('server-side rendering', () => {
   })
 
   test('Server-Timing reports the render and API time', async () => {
-    const { headers } = await get('br.localhost', '/vue-ssr/index-v1.2.0.html?locale=pt-BR&page=deposit')
+    const { headers } = await get('br.localhost', '/vue-ssr/v1.2.0/deposit?locale=pt-BR')
     expect(headers['server-timing']).toMatch(/^render;dur=[\d.]+, api;dur=[\d.]+$/)
   })
 
   test('the real session decides the bank account: empty only for a player without one', async () => {
-    expect((await get('ro.localhost', '/vue-ssr/index-v1.2.0.html?locale=ro-RO&page=withdrawal')).body).toContain('data-testid="bank-account" data-state="none"')
-    expect((await get('pl.localhost', '/vue-ssr/index-v1.2.0.html?locale=pl-PL&page=withdrawal')).body).toContain('data-testid="bank-account" data-state="saved"')
+    expect((await get('ro.localhost', '/vue-ssr/v1.2.0/withdrawal?locale=ro-RO')).body).toContain('data-testid="bank-account" data-state="none"')
+    expect((await get('pl.localhost', '/vue-ssr/v1.2.0/withdrawal?locale=pl-PL')).body).toContain('data-testid="bank-account" data-state="saved"')
   })
 
   test('URL settings are applied on the server', async () => {
-    const { body } = await get('gr.localhost', '/vue-ssr/index-v1.2.0.html?locale=en-GR&page=deposit&method=bank-transfer&theme=dark')
+    const { body } = await get('gr.localhost', '/vue-ssr/v1.2.0/deposit?locale=en-GR&method=bank-transfer&theme=dark')
     expect(body).toMatch(/<html\s+lang="en-GR" class="dark"/)
     expect(body).toContain('data-testid="form-bank-transfer"')
   })
 
   test('an invalid combination renders the market defaults, not an error', async () => {
-    const { status, body } = await get('ro.localhost', '/vue-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit')
+    const { status, body } = await get('ro.localhost', '/vue-ssr/v1.2.0/deposit?locale=pl-PL')
     expect(status).toBe(200)
     expect(body).toMatch(/<html\s+lang="ro-RO"/)
   })

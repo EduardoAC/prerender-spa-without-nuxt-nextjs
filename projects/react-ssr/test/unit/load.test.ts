@@ -14,12 +14,12 @@ const getJson = async <T,>(path: string): Promise<T> => {
     : `eligibility/${path.split('/')[2]}-${url.searchParams.get('journey')}.json`
   return JSON.parse(readFileSync(new URL(file, fixtures), 'utf8')) as T
 }
-const at = (host: string, search: string) => ({ host, pathname: '/react-ssr/index-v1.2.0.html', search })
+const at = (host: string, page: string, search: string) => ({ host, pathname: `/react-ssr/v1.2.0/${page}`, search })
 
 describe('server-side loading', () => {
   test('page model from the host and query; two API calls and the translations file; payments resolved', async () => {
     calls.length = 0
-    const data = await loadCheckout(at('cashier.acme-pay.com.br', '?locale=pt-BR&page=deposit'), getJson)
+    const data = await loadCheckout(at('cashier.acme-pay.com.br', 'deposit', '?locale=pt-BR'), getJson)
     expect(data.page).toEqual({ market: 'br', locale: 'pt-BR', journey: 'deposit', version: '1.2.0' })
     expect(data.exact).toBe(true)
     expect(calls.sort()).toEqual(['/api/br/eligibility?journey=deposit', '/api/br/player'])
@@ -30,13 +30,13 @@ describe('server-side loading', () => {
   })
 
   test('the URL preselects a method on the server', async () => {
-    const data = await loadCheckout(at('pl.localhost:3002', '?locale=pl-PL&page=deposit&method=card&theme=dark'), getJson)
+    const data = await loadCheckout(at('pl.localhost:3002', 'deposit', '?locale=pl-PL&method=card&theme=dark'), getJson)
     expect(data.defaultMethod).toBe('card')
     expect(data.url).toEqual({ preselectedMethod: 'card', theme: 'dark' })
   })
 
   test('an invalid combination renders the market defaults', async () => {
-    const data = await loadCheckout(at('gr.localhost', '?locale=pt-BR&page=bonus'), getJson)
+    const data = await loadCheckout(at('gr.localhost', 'bonus', '?locale=pt-BR'), getJson)
     expect(data.exact).toBe(false)
     expect(data.page).toMatchObject({ market: 'gr', locale: 'el-GR', journey: 'deposit' })
   })
@@ -44,9 +44,9 @@ describe('server-side loading', () => {
 
 describe('view model', () => {
   test('the live session decides the bank account state on the server', async () => {
-    const ro = await loadCheckout(at('ro.localhost', '?locale=ro-RO&page=withdrawal'), getJson)
+    const ro = await loadCheckout(at('ro.localhost', 'withdrawal', '?locale=ro-RO'), getJson)
     expect(buildCheckoutModel(ro, ro.defaultMethod).bankAccount).toEqual({ kind: 'none' })
-    const pl = await loadCheckout(at('pl.localhost', '?locale=pl-PL&page=withdrawal'), getJson)
+    const pl = await loadCheckout(at('pl.localhost', 'withdrawal', '?locale=pl-PL'), getJson)
     const model = buildCheckoutModel(pl, 'bank-transfer')
     expect(model.bankAccount).toEqual({ kind: 'saved', label: 'PL •• 1234' })
     expect(model.player).toEqual({ name: 'Jan Nowak', balance: 480.5 })

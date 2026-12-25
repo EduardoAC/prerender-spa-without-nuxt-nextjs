@@ -9,7 +9,7 @@ This project prerenders an existing React 19 + Vite SPA into one static HTML pag
 ```
 build time (node scripts/prerender.ts)       the browser
 ───────────────────────────────────────       ───────────
-1. vite build (client entry)                  edge: host + ?locale&page → /react-ssg/ssg/pl/pl-PL/deposit/index-v1.2.0.html
+1. vite build (client entry)                  edge: host + /deposit + ?locale → /react-ssg/ssg/pl/pl-PL/deposit/index.html
 2. vite build --ssr (server entry)            HTML arrives WITH the form            ← LCP
 3. per page: stand-ins → renderToString       monitoring → restore state → client upgrade
    → index.html + serialised state            (handshake, live calls, URL settings)
@@ -21,7 +21,7 @@ build time (node scripts/prerender.ts)       the browser
 | SPA (fallback) | [`vite.config.ts`](vite.config.ts), entry [`src/spa/main.tsx`](src/spa/main.tsx) | `dist/index-v1.2.0.html`, `dist/index.html`, `dist/assets/` |
 | Prerender | [`vite.ssg.config.ts`](vite.ssg.config.ts), entries [`src/ssg/entry-client.tsx`](src/ssg/entry-client.tsx) and [`src/ssg/entry-server.tsx`](src/ssg/entry-server.tsx) | `dist/ssg/{market}/{locale}/{journey}/index-v1.2.0.html` + `index.html`, `dist/ssg/assets/` |
 
-The browser URL never changes. The edge function ([`src/edge/cloudfront-function.js`](src/edge/cloudfront-function.js), a synced copy) rewrites `/react-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit` to the prerendered file. Unknown combinations, and `?entry=spa`, get the SPA.
+The browser URL never changes. The edge function ([`src/edge/cloudfront-function.js`](src/edge/cloudfront-function.js), a synced copy) rewrites `/react-ssg/v1.2.0/deposit?locale=pl-PL` to the prerendered file. Unknown combinations, and `?entry=spa`, get the SPA.
 
 ## Build time: making a browser app renderable on Node
 
@@ -89,7 +89,7 @@ pnpm exec playwright install chromium   # once
 pnpm run test:browser   # Vitest Browser Mode against the built dist/
 ```
 
-Open `http://pl.localhost:4173/react-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit`, and add `&method=card&theme=dark` to see URL settings win. `PREVIEW_LATENCY_MS=300 pnpm run preview` makes the wait before Ready visible.
+Open `http://pl.localhost:4173/react-ssg/v1.2.0/deposit?locale=pl-PL`, and add `&method=card&theme=dark` to see URL settings win. `PREVIEW_LATENCY_MS=300 pnpm run preview` makes the wait before Ready visible.
 
 Inside the monorepo, use `pnpm -C projects/react-ssg run build` and `pnpm -C projects/react-ssg test`. Copied out of the repo, it still installs, builds and tests on its own. Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 

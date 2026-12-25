@@ -58,9 +58,9 @@ for (const page of pages) {
   const keys = keysOf(await messages(page.locale))
   const readings = new Map<string, Reading>()
   for (const variant of VARIANT_IDS) {
-    const target = new URL(`/${variant}/index-v${VERSION}.html`, edge)
+    const target = new URL(`/${variant}/v${VERSION}/${page.journey}`, edge)
     target.hostname = `${page.market}.${edge.hostname}`
-    target.search = new URLSearchParams({ locale: page.locale, page: page.journey, run: `parity-${variant}` }).toString()
+    target.search = new URLSearchParams({ locale: page.locale, run: `parity-${variant}` }).toString()
     const context = await browser.newContext({ viewport: { width: 412, height: 915 } })
     const tab = await context.newPage()
     const logs: string[] = []

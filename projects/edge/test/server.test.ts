@@ -19,6 +19,7 @@ const write = (path: string, body: string): void => {
 write('ssg/index.html', 'SPA alias')
 write('ssg/index-v1.2.0.html', 'SPA v1.2.0')
 write('ssg/ssg/pl/pl-PL/deposit/index-v1.2.0.html', 'PRERENDERED pl deposit')
+write('ssg/ssg/pl/es-ES/deposit/index.html', 'PRERENDERED pl deposit es-ES, current release')
 write('ssg/assets/app-abcdef12.js', 'console.log(1)')
 write('showcase/index.html', 'SHOWCASE')
 
@@ -77,20 +78,26 @@ function get(
 }
 
 test('serves the prerendered file for a known combination, without changing the URL', async () => {
-  const res = await get('/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit', { host: 'pl.localhost:8080' })
+  const res = await get('/vue-ssg/v1.2.0/deposit?locale=pl-PL', { host: 'pl.localhost:8080' })
   assert.equal(res.status, 200)
   assert.equal(res.text, 'PRERENDERED pl deposit')
   assert.match(res.headers['content-type'] ?? '', /text\/html/)
 })
 
+test('the page path without a version serves the current release', async () => {
+  const res = await get('/vue-ssg/deposit?locale=es-ES', { host: 'cashier.acme-pay.pl' })
+  assert.equal(res.status, 200)
+  assert.equal(res.text, 'PRERENDERED pl deposit es-ES, current release')
+})
+
 test('falls back to the SPA entry for an unknown combination (200, not 404)', async () => {
-  const res = await get('/vue-ssg/index-v1.2.0.html?locale=pt-BR&page=deposit', { host: 'pl.localhost:8080' })
+  const res = await get('/vue-ssg/v1.2.0/deposit?locale=pt-BR', { host: 'pl.localhost:8080' })
   assert.equal(res.status, 200)
   assert.equal(res.text, 'SPA v1.2.0')
 })
 
 test('falls back to the SPA alias when a rewritten version does not exist', async () => {
-  const res = await get('/vue-ssg/index-v9.9.9.html?locale=pl-PL&page=deposit', { host: 'pl.localhost:8080' })
+  const res = await get('/vue-ssg/v9.9.9/deposit?locale=pl-PL', { host: 'pl.localhost:8080' })
   assert.equal(res.status, 200)
   assert.equal(res.text, 'SPA alias')
 })
@@ -134,8 +141,8 @@ test('the showcase session sets the profile and cold mode for every host', async
 })
 
 test('proxies SSR prefixes and keeps the host and Server-Timing', async () => {
-  const res = await get('/vue-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit', { host: 'pl.localhost:8080' })
-  assert.equal(res.text, 'SSR /vue-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit host=pl.localhost:8080')
+  const res = await get('/vue-ssr/v1.2.0/deposit?locale=pl-PL', { host: 'pl.localhost:8080' })
+  assert.equal(res.text, 'SSR /vue-ssr/v1.2.0/deposit?locale=pl-PL host=pl.localhost:8080')
   assert.equal(res.headers['server-timing'], 'render;dur=12')
 })
 

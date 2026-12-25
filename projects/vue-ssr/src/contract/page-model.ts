@@ -3,9 +3,13 @@
  * variant, the prerender build and (re-implemented without imports) the
  * CloudFront Function.
  *
- * The browser URL never changes (`/index-v1.2.0.html?locale=pl-PL&page=deposit`
- * on `cashier.acme-pay.pl`), so the page model is derived from the host and
- * the query string, never from the router path.
+ * The URL is `https://cashier.acme-pay.pl/deposit?locale=pl-PL`: the market
+ * from the host, the page (journey) from the last path segment, the locale
+ * from the query. An optional `v1.2.0` segment before the page pins a release
+ * (`/v1.2.0/deposit`); without it, the edge serves the current one. Locally,
+ * each variant sits under its own prefix: `/vue-ssg/deposit`. The edge rewrites
+ * the request to a file, but the browser URL never changes, so every app
+ * derives its page model from what the browser shows.
  *
  * Pipeline: normalise → split → validate → canonical path and file.
  *
@@ -35,16 +39,16 @@ export interface PageModel {
   market: string
   locale: string
   journey: Journey
-  /** `1.2.0` from `index-v1.2.0.html`; null for the stable alias. */
+  /** `1.2.0` from a `/v1.2.0/` segment; null for the current release. */
   version: string | null
 }
 
 export interface PageInput {
   /** `cashier.acme-pay.pl`, `pl.localhost:8080`… */
   host: string
-  /** `/vue-ssg/index-v1.2.0.html` */
+  /** `/vue-ssg/deposit`, `/v1.2.0/deposit` */
   pathname: string
-  /** `?locale=pl-PL&page=deposit` */
+  /** `?locale=pl-PL` */
   search: string
 }
 
@@ -66,7 +70,20 @@ export type ValidationResult =
   | { ok: true; model: PageModel }
   | { ok: false; reason: 'unknown-market' | 'unknown-locale' | 'unknown-journey' }
 
-const VERSIONED_FILE = /\/index-v(\d+\.\d+\.\d+)\.html$/
+const VERSION_SEGMENT = /^v(\d+\.\d+\.\d+)$/
+
+/**
+ * The page and the version from the path: `/vue-ssg/v1.2.0/deposit` →
+ * `{ journey: 'deposit', version: '1.2.0' }`. The page is the last segment,
+ * the version the segment just before it, if it is one.
+ */
+export function pageFromPath(pathname: string): { journey: string | null; version: string | null } {
+  const segments = pathname.split('/').filter(Boolean)
+  const last = segments.at(-1)?.toLowerCase() ?? null
+  if (!last || VERSION_SEGMENT.test(last)) return { journey: null, version: last ? VERSION_SEGMENT.exec(last)![1]! : null }
+  const before = segments.at(-2)?.toLowerCase()
+  return { journey: last, version: before ? (VERSION_SEGMENT.exec(before)?.[1] ?? null) : null }
+}
 
 /** `PL-pl` → `pl-PL`, `EN-gr` → `en-GR`. */
 export function canonicaliseLocale(value: string): string {
@@ -100,8 +117,7 @@ export function split(input: NormalisedInput, config: MarketsConfig): PageCandid
   // Demo-only fallback for CloudFront default domains: `?market=pl`.
   const queryMarket = input.params.get('market')?.toLowerCase() ?? null
   const locale = input.params.get('locale')
-  const journey = input.params.get('page')?.toLowerCase() ?? null
-  const version = VERSIONED_FILE.exec(input.pathname)?.[1] ?? null
+  const { journey, version } = pageFromPath(input.pathname)
   return {
     market: hostMarket ?? queryMarket,
     marketSource: hostMarket ? 'host' : queryMarket ? 'query' : null,
@@ -137,7 +153,7 @@ export function canonicalPath(model: Pick<PageModel, 'market' | 'locale' | 'jour
   return `ssg/${model.market}/${model.locale}/${model.journey}/`
 }
 
-/** 4b. Canonical file: the versioned file, or the stable alias without a version. */
+/** 4b. Canonical file: the release's file, or the current release's alias without a version. */
 export function canonicalFile(model: PageModel): string {
   return canonicalPath(model) + (model.version ? `index-v${model.version}.html` : 'index.html')
 }

@@ -1,6 +1,6 @@
 # React SPA checkout with runtime market resolution: the baseline before adding SSG
 
-This is a React 19 + Vite single-page app (SPA) that decides everything at runtime: the market from the hostname, the locale and journey from the query string, and the payment methods from an eligibility API. It runs an explicit, measurable start-up chain, with one lazy chunk per payment method.
+This is a React 19 + Vite single-page app (SPA) that decides everything at runtime: the market from the hostname, the locale from the query string, the journey from the path, and the payment methods from an eligibility API. It runs an explicit, measurable start-up chain, with one lazy chunk per payment method.
 
 **When to use this:** it's the "before" picture for React. Use it to see what a client-rendered SPA serialises at start-up, and as the unchanged app that the [prerender wrapper](../react-ssg) turns into static HTML without Next.js.
 
@@ -63,7 +63,7 @@ The contracts in [`src/contract`](src/contract) are synced copies of the repo's 
 
 ```bash
 pnpm install
-pnpm run dev            # http://localhost:5176/react-spa/?locale=pl-PL&page=deposit (mock API included)
+pnpm run dev            # http://localhost:5176/react-spa/deposit?locale=pl-PL (mock API included)
 pnpm run build          # tsc + vite build → dist/index-v1.2.0.html, dist/index.html, dist/build-report.json
 pnpm run preview        # dist/ + mock API on :4173
 pnpm test               # unit tests
@@ -71,7 +71,7 @@ pnpm exec playwright install chromium   # once
 pnpm run test:browser   # Vitest Browser Mode against the built dist/
 ```
 
-Open `http://pl.localhost:4173/react-spa/index-v1.2.0.html?locale=pl-PL&page=deposit`. URL settings: `&method=card`, `&channel=ios`, `&theme=dark`.
+Open `http://pl.localhost:4173/react-spa/v1.2.0/deposit?locale=pl-PL`. URL settings: `&method=card`, `&channel=ios`, `&theme=dark`.
 
 Inside the monorepo, use `pnpm -C projects/react-spa run build` and `pnpm -C projects/react-spa test`. Copied out of the repo, it still installs, builds and tests on its own. Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 

@@ -1,6 +1,6 @@
 # Vue 3 SPA checkout with runtime market resolution: the baseline before adding SSG
 
-A Vue 3 + Vite + Pinia single-page app (SPA) that decides everything at runtime: the market from the hostname, the locale and journey from the query string, and the payment methods from an eligibility API. It runs an explicit, measurable start-up chain.
+A Vue 3 + Vite + Pinia single-page app (SPA) that decides everything at runtime: the market from the hostname, the locale from the query string, the journey from the path, and the payment methods from an eligibility API. It runs an explicit, measurable start-up chain.
 
 **When to use this:** it's the "before" picture. Use it to see what a client-rendered SPA serialises at start-up, and as the unchanged app that [`vue-ssg`](../vue-ssg) wraps with static site generation, without Nuxt.
 
@@ -11,7 +11,7 @@ A Vue 3 + Vite + Pinia single-page app (SPA) that decides everything at runtime:
 | # | Stage | Where |
 |---|---|---|
 | 1 | **HTML:** an empty `#app`. The frame is blank. | [`index.html`](index.html) |
-| 2 | **Bootstrap:** entry JS and CSS, error monitoring first, the runtime context from the URL (market from the host, locale, journey and theme from the query), then the **skeleton** is painted. | [`src/main.ts`](src/main.ts), [`src/startup/runtime-context.ts`](src/startup/runtime-context.ts) |
+| 2 | **Bootstrap:** entry JS and CSS, error monitoring first, the runtime context from the URL (market from the host, journey from the path, locale and theme from the query), then the **skeleton** is painted. | [`src/main.ts`](src/main.ts), [`src/startup/runtime-context.ts`](src/startup/runtime-context.ts) |
 | 3 | **Settings handshake** with the host over `postMessage`. Sequential: nothing after it starts until the host replies (10 s timeout). | [`handshakeStep`](src/startup/chain.ts) |
 | 4 | **One parallel group** (`Promise.all`): player, eligibility for the journey, and the locale's translations chunk. Flags are static, but still an explicit step. | [`liveDataStep`](src/startup/chain.ts) |
 | 5 | A new **vue-i18n** instance from the translations is installed on the app. Then **init the stores**, then **payments resolution** (flags × eligibility), then the checkout renders **hidden** under the skeleton. | [`i18nStep`, `initStoresStep`](src/startup/chain.ts), [`src/payments/resolve.ts`](src/payments/resolve.ts), [`src/App.vue`](src/App.vue) |
@@ -64,7 +64,7 @@ The copy lives in [`src/translations/{locale}.json`](src/translations), one file
 
 ```bash
 pnpm install
-pnpm run dev            # http://localhost:5173/vue-spa/?locale=pl-PL&page=deposit (mock API included)
+pnpm run dev            # http://localhost:5173/vue-spa/deposit?locale=pl-PL (mock API included)
 pnpm run build          # dist/index-v1.2.0.html + dist/index.html (alias) + dist/build-report.json
 pnpm run preview        # serves dist/ and the mock API on :4173
 pnpm test               # unit tests (Vitest)
@@ -72,7 +72,7 @@ pnpm exec playwright install chromium   # once
 pnpm run test:browser   # Vitest Browser Mode against the built dist/
 ```
 
-Open `http://pl.localhost:4173/vue-spa/index-v1.2.0.html?locale=pl-PL&page=deposit`. The market comes from the host: try `br.`, `ro.` or `gr.localhost` with a matching locale. URL settings: `&method=card`, `&channel=ios`, `&theme=dark`. `PREVIEW_LATENCY_MS=100 pnpm run preview` adds latency to the API.
+Open `http://pl.localhost:4173/vue-spa/v1.2.0/deposit?locale=pl-PL`. The market comes from the host: try `br.`, `ro.` or `gr.localhost` with a matching locale. URL settings: `&method=card`, `&channel=ios`, `&theme=dark`. `PREVIEW_LATENCY_MS=100 pnpm run preview` adds latency to the API.
 
 Inside the monorepo: `pnpm -C projects/vue-spa run build`, `pnpm -C projects/vue-spa test`. `pnpm start` at the root runs it with the other variants behind the edge server, and in the showcase. Copied anywhere else, it still installs, builds and tests on its own (`scripts/check-standalone.ts` proves it). Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 

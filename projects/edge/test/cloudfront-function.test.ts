@@ -18,74 +18,86 @@ function rewrite(href: string): string {
   return context.handler(event).uri
 }
 
-test('the production example resolves market, locale and page', () => {
-  assert.equal(
-    rewrite('https://cashier.domain.pl/index-v1.2.0.html?locale=pl-PL&page=deposit'),
-    '/ssg/pl/pl-PL/deposit/index-v1.2.0.html',
-  )
+test('the production example: the page in the path, the current release', () => {
+  assert.equal(rewrite('https://cashier.acme-pay.pl/deposit?locale=pl-PL'), '/ssg/pl/pl-PL/deposit/index.html')
+})
+
+test('a v1.2.0 segment pins the release', () => {
+  assert.equal(rewrite('https://cashier.acme-pay.pl/v1.2.0/deposit?locale=pl-PL'), '/ssg/pl/pl-PL/deposit/index-v1.2.0.html')
 })
 
 test('the TLD map covers every production market', () => {
-  assert.equal(rewrite('https://cashier.acme-pay.com.br/index-v1.2.0.html?locale=pt-BR&page=withdrawal'), '/ssg/br/pt-BR/withdrawal/index-v1.2.0.html')
-  assert.equal(rewrite('https://cashier.acme-pay.ro/index-v1.2.0.html?locale=ro-RO&page=deposit'), '/ssg/ro/ro-RO/deposit/index-v1.2.0.html')
-  assert.equal(rewrite('https://cashier.acme-pay.gr/index-v1.2.0.html?locale=en-GR&page=deposit'), '/ssg/gr/en-GR/deposit/index-v1.2.0.html')
+  assert.equal(rewrite('https://cashier.acme-pay.com.br/withdrawal?locale=pt-BR'), '/ssg/br/pt-BR/withdrawal/index.html')
+  assert.equal(rewrite('https://cashier.acme-pay.ro/deposit?locale=ro-RO'), '/ssg/ro/ro-RO/deposit/index.html')
+  assert.equal(rewrite('https://cashier.acme-pay.gr/deposit?locale=en-GR'), '/ssg/gr/en-GR/deposit/index.html')
 })
 
-test('local hosts and project prefixes keep the prefix', () => {
-  assert.equal(
-    rewrite('http://pl.localhost:8080/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit'),
-    '/vue-ssg/ssg/pl/pl-PL/deposit/index-v1.2.0.html',
-  )
-  assert.equal(
-    rewrite('http://gr.localhost:8080/react-ssg/index-v1.2.0.html?locale=el-GR&page=withdrawal'),
-    '/react-ssg/ssg/gr/el-GR/withdrawal/index-v1.2.0.html',
-  )
+test('English and Spanish are offered in every market', () => {
+  for (const tld of ['pl', 'ro', 'gr', 'com.br']) {
+    const market = tld === 'com.br' ? 'br' : tld
+    assert.equal(rewrite(`https://cashier.acme-pay.${tld}/deposit?locale=en-GB`), `/ssg/${market}/en-GB/deposit/index.html`)
+    assert.equal(rewrite(`https://cashier.acme-pay.${tld}/withdrawal?locale=es-ES`), `/ssg/${market}/es-ES/withdrawal/index.html`)
+  }
 })
 
-test('a locale that belongs to another market falls through to the SPA', () => {
-  assert.equal(rewrite('https://cashier.domain.pl/index-v1.2.0.html?locale=pt-BR&page=deposit'), '/index-v1.2.0.html')
-  assert.equal(rewrite('http://ro.localhost:8080/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit'), '/vue-ssg/index-v1.2.0.html')
+test('production names locally (through /etc/hosts) and project prefixes keep the prefix', () => {
+  assert.equal(rewrite('https://cashier.acme-pay.pl/vue-ssg/deposit?locale=pl-PL'), '/vue-ssg/ssg/pl/pl-PL/deposit/index.html')
+  assert.equal(rewrite('https://cashier.acme-pay.gr:8443/react-ssg/v1.2.0/withdrawal?locale=el-GR'), '/react-ssg/ssg/gr/el-GR/withdrawal/index-v1.2.0.html')
+  // {market}.localhost still works, with no setup.
+  assert.equal(rewrite('http://pl.localhost:8080/vue-ssg/deposit?locale=pl-PL'), '/vue-ssg/ssg/pl/pl-PL/deposit/index.html')
 })
 
-test('an unknown page falls through to the SPA', () => {
-  assert.equal(rewrite('https://cashier.domain.pl/index-v1.2.0.html?locale=pl-PL&page=bonus'), '/index-v1.2.0.html')
-  assert.equal(rewrite('https://cashier.domain.pl/index-v1.2.0.html?locale=pl-PL'), '/index-v1.2.0.html')
+test('a combination the build has no page for goes to the SPA entry', () => {
+  // A locale from another market, an unknown market, an unknown page.
+  assert.equal(rewrite('https://cashier.acme-pay.pl/vue-ssg/v1.2.0/deposit?locale=pt-BR'), '/vue-ssg/index-v1.2.0.html')
+  assert.equal(rewrite('https://cashier.domain.example/vue-ssg/deposit?locale=pl-PL'), '/vue-ssg/index.html')
+  assert.equal(rewrite('https://cashier.acme-pay.pl/react-ssg/bonus?locale=pl-PL'), '/react-ssg/index.html')
+  assert.equal(rewrite('https://cashier.acme-pay.pl/v1.2.0/deposit?locale=xx-XX'), '/index-v1.2.0.html')
+  // The prefix alone.
+  assert.equal(rewrite('https://cashier.acme-pay.pl/vue-ssg/'), '/vue-ssg/index.html')
+  assert.equal(rewrite('https://cashier.acme-pay.pl/vue-ssg'), '/vue-ssg/index.html')
 })
 
-test('a missing version maps to the stable alias under an SSG prefix, and is left alone at the root', () => {
-  assert.equal(rewrite('http://pl.localhost:8080/vue-ssg/index.html?locale=pl-PL&page=deposit'), '/vue-ssg/ssg/pl/pl-PL/deposit/index.html')
-  assert.equal(rewrite('http://pl.localhost:8080/vue-ssg/?locale=pl-PL&page=deposit'), '/vue-ssg/ssg/pl/pl-PL/deposit/index.html')
-  assert.equal(rewrite('https://cashier.domain.pl/index.html?locale=pl-PL&page=deposit'), '/index.html')
-  assert.equal(rewrite('https://cashier.domain.pl/?locale=pl-PL&page=deposit'), '/')
+test('SPA prefixes always go to their entry, keeping the release', () => {
+  assert.equal(rewrite('https://cashier.acme-pay.pl/vue-spa/deposit?locale=pl-PL'), '/vue-spa/index.html')
+  assert.equal(rewrite('https://cashier.acme-pay.pl/react-spa/v1.2.0/withdrawal?locale=en-GB'), '/react-spa/index-v1.2.0.html')
+})
+
+test('at the root, only page paths are rewritten', () => {
+  assert.equal(rewrite('https://cashier.acme-pay.pl/'), '/')
+  assert.equal(rewrite('https://cashier.acme-pay.pl/about'), '/about')
+  assert.equal(rewrite('https://cashier.acme-pay.pl/?locale=pl-PL&page=deposit'), '/')
+})
+
+test('the old ?page= query is no longer read', () => {
+  assert.equal(rewrite('https://cashier.acme-pay.pl/vue-ssg/?locale=pl-PL&page=deposit'), '/vue-ssg/index.html')
 })
 
 test('uppercase input is normalised', () => {
-  assert.equal(
-    rewrite('https://CASHIER.DOMAIN.PL/INDEX-V1.2.0.HTML?LOCALE=PL-pl&Page=DEPOSIT'),
-    '/ssg/pl/pl-PL/deposit/index-v1.2.0.html',
-  )
-  assert.equal(rewrite('http://GR.LOCALHOST:8080/vue-ssg/index-v1.2.0.html?locale=EN_gr&page=Withdrawal'), '/vue-ssg/ssg/gr/en-GR/withdrawal/index-v1.2.0.html')
+  assert.equal(rewrite('https://CASHIER.ACME-PAY.PL/V1.2.0/Deposit?LOCALE=PL-pl'), '/ssg/pl/pl-PL/deposit/index-v1.2.0.html')
+  assert.equal(rewrite('http://GR.LOCALHOST:8080/vue-ssg/v1.2.0/Withdrawal?locale=EN_gr'), '/vue-ssg/ssg/gr/en-GR/withdrawal/index-v1.2.0.html')
 })
 
 test('the ?market= fallback works only when the host gives no market', () => {
-  assert.equal(
-    rewrite('https://d1234abcd.cloudfront.net/vue-ssg/index-v1.2.0.html?market=ro&locale=ro-RO&page=deposit'),
-    '/vue-ssg/ssg/ro/ro-RO/deposit/index-v1.2.0.html',
-  )
-  // The host wins: pl.localhost with ?market=ro is still Poland.
-  assert.equal(rewrite('http://pl.localhost:8080/vue-ssg/index-v1.2.0.html?market=ro&locale=ro-RO&page=deposit'), '/vue-ssg/index-v1.2.0.html')
-  assert.equal(rewrite('https://d1234abcd.cloudfront.net/vue-ssg/index-v1.2.0.html?market=xx&locale=ro-RO&page=deposit'), '/vue-ssg/index-v1.2.0.html')
+  assert.equal(rewrite('https://d1234abcd.cloudfront.net/vue-ssg/deposit?market=ro&locale=ro-RO'), '/vue-ssg/ssg/ro/ro-RO/deposit/index.html')
+  assert.equal(rewrite('https://d1234abcd.cloudfront.net/deposit?market=gr&locale=en-GR'), '/ssg/gr/en-GR/deposit/index.html')
+  // The host wins: pl has no ro-RO, so it's the SPA entry.
+  assert.equal(rewrite('http://pl.localhost:8080/vue-ssg/v1.2.0/deposit?market=ro&locale=ro-RO'), '/vue-ssg/index-v1.2.0.html')
+  assert.equal(rewrite('https://d1234abcd.cloudfront.net/vue-ssg/v1.2.0/deposit?market=xx&locale=ro-RO'), '/vue-ssg/index-v1.2.0.html')
 })
 
-test('only SSG prefixes are rewritten', () => {
-  assert.equal(rewrite('http://pl.localhost:8080/vue-spa/index-v1.2.0.html?locale=pl-PL&page=deposit'), '/vue-spa/index-v1.2.0.html')
-  assert.equal(rewrite('http://pl.localhost:8080/vue-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit'), '/vue-ssr/index-v1.2.0.html')
+test('other prefixes (the SSR apps, the showcase) are never rewritten', () => {
+  assert.equal(rewrite('https://cashier.acme-pay.pl/vue-ssr/v1.2.0/deposit?locale=pl-PL'), '/vue-ssr/v1.2.0/deposit')
+  assert.equal(rewrite('https://cashier.acme-pay.pl/react-ssr/deposit?locale=pl-PL'), '/react-ssr/deposit')
+  assert.equal(rewrite('http://localhost:8080/vue-ssr'), '/vue-ssr')
 })
 
-test('assets are never rewritten', () => {
-  assert.equal(rewrite('http://pl.localhost:8080/vue-ssg/assets/index-abc12345.js?locale=pl-PL&page=deposit'), '/vue-ssg/assets/index-abc12345.js')
+test('assets and other files are never rewritten', () => {
+  assert.equal(rewrite('https://cashier.acme-pay.pl/vue-ssg/assets/index-abc12345.js?locale=pl-PL'), '/vue-ssg/assets/index-abc12345.js')
   // A translations chunk is a hashed asset like any other.
-  assert.equal(rewrite('http://pl.localhost:8080/vue-ssg/ssg/assets/pl-PL-abc12345.js?locale=pl-PL&page=deposit'), '/vue-ssg/ssg/assets/pl-PL-abc12345.js')
+  assert.equal(rewrite('https://cashier.acme-pay.pl/vue-ssg/ssg/assets/pl-PL-abc12345.js'), '/vue-ssg/ssg/assets/pl-PL-abc12345.js')
+  assert.equal(rewrite('https://cashier.acme-pay.pl/vue-ssg/build-report.json'), '/vue-ssg/build-report.json')
+  assert.equal(rewrite('https://cashier.acme-pay.pl/vue-ssg/ssg/pl/pl-PL/deposit/index.html'), '/vue-ssg/ssg/pl/pl-PL/deposit/index.html')
 })
 
 test('the mock API maps onto static JSON files, for the S3 deploy', () => {
@@ -98,16 +110,16 @@ test('the mock API maps onto static JSON files, for the S3 deploy', () => {
 })
 
 test('the host can ask for the SPA entry with entry=spa', () => {
-  assert.equal(rewrite('http://pl.localhost:8080/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit&entry=spa'), '/vue-ssg/index-v1.2.0.html')
+  assert.equal(rewrite('https://cashier.acme-pay.pl/vue-ssg/v1.2.0/deposit?locale=pl-PL&entry=spa'), '/vue-ssg/index-v1.2.0.html')
 })
 
 test('the query string is kept for the app', () => {
-  const event = { request: { uri: '/index-v1.2.0.html', querystring: { locale: { value: 'pl-PL' }, page: { value: 'deposit' }, channel: { value: 'ios' } }, headers: { host: { value: 'cashier.domain.pl' } } } }
+  const event = { request: { uri: '/v1.2.0/deposit', querystring: { locale: { value: 'pl-PL' }, channel: { value: 'ios' } }, headers: { host: { value: 'cashier.acme-pay.pl' } } } }
   const request = context.handler(event)
   assert.equal(request.uri, '/ssg/pl/pl-PL/deposit/index-v1.2.0.html')
-  assert.deepEqual(Object.keys(request.querystring), ['locale', 'page', 'channel'])
+  assert.deepEqual(Object.keys(request.querystring), ['locale', 'channel'])
 })
 
-test('a request without a host header is left alone', () => {
-  assert.equal(context.handler({ request: { uri: '/index-v1.2.0.html', querystring: { locale: { value: 'pl-PL' }, page: { value: 'deposit' } }, headers: {} } }).uri, '/index-v1.2.0.html')
+test('a request without a host header gets the SPA entry', () => {
+  assert.equal(context.handler({ request: { uri: '/v1.2.0/deposit', querystring: { locale: { value: 'pl-PL' } }, headers: {} } }).uri, '/index-v1.2.0.html')
 })

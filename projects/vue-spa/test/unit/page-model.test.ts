@@ -5,6 +5,7 @@ import {
   canonicalFile,
   canonicaliseLocale,
   type MarketsConfig,
+  pageFromPath,
   pageModelFromCanonicalPath,
   resolvePageModel,
   resolvePageModelOrDefault,
@@ -14,31 +15,50 @@ const config = markets as MarketsConfig
 const at = (host: string, path: string, search: string) => resolvePageModel({ host, pathname: path, search }, config)
 
 describe('page model: normalise → split → validate → canonical', () => {
-  test('production host, locale and page', () => {
-    const result = at('cashier.acme-pay.pl', '/index-v1.2.0.html', '?locale=pl-PL&page=deposit')
-    expect(result).toEqual({ ok: true, model: { market: 'pl', locale: 'pl-PL', journey: 'deposit', version: '1.2.0' } })
-    if (result.ok) expect(canonicalFile(result.model)).toBe('ssg/pl/pl-PL/deposit/index-v1.2.0.html')
+  test('production host, page in the path, locale in the query', () => {
+    const result = at('cashier.acme-pay.pl', '/deposit', '?locale=pl-PL')
+    expect(result).toEqual({ ok: true, model: { market: 'pl', locale: 'pl-PL', journey: 'deposit', version: null } })
+    if (result.ok) expect(canonicalFile(result.model)).toBe('ssg/pl/pl-PL/deposit/index.html')
+  })
+
+  test('a v1.2.0 segment before the page pins the release', () => {
+    const result = at('cashier.acme-pay.pl', '/v1.2.0/withdrawal', '?locale=en-GB')
+    expect(result).toEqual({ ok: true, model: { market: 'pl', locale: 'en-GB', journey: 'withdrawal', version: '1.2.0' } })
+    if (result.ok) expect(canonicalFile(result.model)).toBe('ssg/pl/en-GB/withdrawal/index-v1.2.0.html')
+  })
+
+  test('the page is the last segment, after a variant prefix and a version', () => {
+    expect(pageFromPath('/vue-ssg/v1.2.0/deposit')).toEqual({ journey: 'deposit', version: '1.2.0' })
+    expect(pageFromPath('/vue-ssg/deposit/')).toEqual({ journey: 'deposit', version: null })
+    expect(pageFromPath('/v1.2.0')).toEqual({ journey: null, version: '1.2.0' })
+    expect(pageFromPath('/')).toEqual({ journey: null, version: null })
   })
 
   test('com.br maps to br, local hosts work, ports are ignored', () => {
-    expect(at('cashier.acme-pay.com.br', '/', '?locale=pt-BR&page=withdrawal')).toMatchObject({ ok: true, model: { market: 'br' } })
-    expect(at('gr.localhost:8080', '/vue-spa/index.html', '?locale=el-GR&page=deposit')).toMatchObject({ ok: true, model: { market: 'gr', version: null } })
+    expect(at('cashier.acme-pay.com.br', '/withdrawal', '?locale=pt-BR')).toMatchObject({ ok: true, model: { market: 'br' } })
+    expect(at('gr.localhost:8080', '/vue-spa/deposit', '?locale=el-GR')).toMatchObject({ ok: true, model: { market: 'gr', version: null } })
+    expect(at('cashier.acme-pay.gr:8443', '/vue-spa/v1.2.0/deposit', '?locale=es-ES')).toMatchObject({ ok: true, model: { market: 'gr', locale: 'es-ES', version: '1.2.0' } })
   })
 
   test('normalises case', () => {
     expect(canonicaliseLocale('PL-pl')).toBe('pl-PL')
-    expect(at('CASHIER.ACME-PAY.PL', '/index-v1.2.0.html', '?LOCALE=pl-pl&PAGE=Deposit')).toMatchObject({ ok: true, model: { locale: 'pl-PL', journey: 'deposit' } })
+    expect(at('CASHIER.ACME-PAY.PL', '/V1.2.0/Deposit', '?LOCALE=pl-pl')).toMatchObject({ ok: true, model: { locale: 'pl-PL', journey: 'deposit', version: '1.2.0' } })
   })
 
-  test('rejects a locale from another market and unknown pages', () => {
-    expect(at('pl.localhost', '/', '?locale=pt-BR&page=deposit')).toEqual({ ok: false, reason: 'unknown-locale' })
-    expect(at('pl.localhost', '/', '?locale=pl-PL&page=bonus')).toEqual({ ok: false, reason: 'unknown-journey' })
-    expect(at('example.com', '/', '?locale=pl-PL&page=deposit')).toEqual({ ok: false, reason: 'unknown-market' })
+  test('English and Spanish in every market; rejects a locale from another market and unknown pages', () => {
+    for (const host of ['cashier.acme-pay.pl', 'cashier.acme-pay.ro', 'cashier.acme-pay.gr', 'cashier.acme-pay.com.br']) {
+      expect(at(host, '/deposit', '?locale=en-GB')).toMatchObject({ ok: true })
+      expect(at(host, '/deposit', '?locale=es-ES')).toMatchObject({ ok: true })
+    }
+    expect(at('pl.localhost', '/deposit', '?locale=pt-BR')).toEqual({ ok: false, reason: 'unknown-locale' })
+    expect(at('pl.localhost', '/bonus', '?locale=pl-PL')).toEqual({ ok: false, reason: 'unknown-journey' })
+    expect(at('pl.localhost', '/', '?locale=pl-PL&page=deposit')).toEqual({ ok: false, reason: 'unknown-journey' })
+    expect(at('example.com', '/deposit', '?locale=pl-PL')).toEqual({ ok: false, reason: 'unknown-market' })
   })
 
   test('?market= is only a fallback', () => {
-    expect(at('d123.cloudfront.net', '/', '?market=ro&locale=ro-RO&page=deposit')).toMatchObject({ ok: true, model: { market: 'ro' } })
-    expect(at('pl.localhost', '/', '?market=ro&locale=ro-RO&page=deposit')).toEqual({ ok: false, reason: 'unknown-locale' })
+    expect(at('d123.cloudfront.net', '/deposit', '?market=ro&locale=ro-RO')).toMatchObject({ ok: true, model: { market: 'ro' } })
+    expect(at('pl.localhost', '/deposit', '?market=ro&locale=ro-RO')).toEqual({ ok: false, reason: 'unknown-locale' })
   })
 
   test('defaults for anything the URL does not name', () => {

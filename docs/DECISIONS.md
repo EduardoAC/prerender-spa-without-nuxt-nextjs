@@ -106,6 +106,10 @@ Every project pins exact versions. Each pin is the newest release that's at leas
 
 | Decision | Why |
 |---|---|
+| The page in the path, the locale in the query: `/{page}?locale=…` | The URL reads like the product (`https://cashier.acme-pay.pl/deposit?locale=en-GB`). The brief first put the page in the query (`?page=`); the author changed it. `?page=` is no longer read, so there's one form to resolve and test. |
+| An optional `v1.2.0` segment pins a release; without it, the edge serves the current one | Keeps the release model: a pinned file never changes, the current-release alias does. The showcase and the measurements pin the release, so runs stay comparable. |
+| The function sends every other page path under a static prefix to the variant's SPA entry | With the page in the path, `/vue-spa/deposit` is no file on S3. Rewriting it at the edge keeps "the SPA is the fallback" true in AWS, not only in the local edge server. |
+| en-GB and es-ES in every market | The author asked for English and Spanish everywhere, after each market's own language. 13 market × locale pairs, so 26 prerendered pages per SSG build. |
 | A CloudFront Function, not Lambda@Edge | It runs at every edge location with no network and no imports, in microseconds. The same file runs locally and in AWS. |
 | The allow-list is embedded in the function, generated from `markets.json` | CloudFront Functions can't import files. One deploy changes the logic and the list together, so they can't drift the way a KeyValueStore could. |
 | The function also maps the mock API onto JSON files | S3 can't key an object by its query string. The local edge answers the API itself, before the function runs. |

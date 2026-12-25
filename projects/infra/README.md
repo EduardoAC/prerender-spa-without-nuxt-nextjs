@@ -8,8 +8,8 @@ This AWS CDK stack deploys the static checkout variants (two SPAs and two SSG wr
 
 ```
 viewer ─▶ CloudFront ─▶ CloudFront Function (viewer request) ─▶ cache ─▶ S3 (private, OAC)
-          https://dxxxx.cloudfront.net/vue-ssg/index-v1.2.0.html?market=pl&locale=pl-PL&page=deposit
-                                      └─▶ /vue-ssg/ssg/pl/pl-PL/deposit/index-v1.2.0.html
+          https://dxxxx.cloudfront.net/vue-ssg/deposit?market=pl&locale=pl-PL
+                                      └─▶ /vue-ssg/ssg/pl/pl-PL/deposit/index.html
 ```
 
 - **One private bucket**: S3-managed encryption, TLS only, and no public access. CloudFront reads it through Origin Access Control.
@@ -50,7 +50,7 @@ To deploy to your own AWS account (credentials needed, and charges apply):
 
 ```bash
 pnpm exec cdk bootstrap        # once per account and region
-pnpm exec cdk deploy           # prints CheckoutUrl, for example …/vue-ssg/index-v1.2.0.html?market=pl&locale=pl-PL&page=deposit
+pnpm exec cdk deploy           # prints CheckoutUrl, for example …/vue-ssg/v1.2.0/deposit?market=pl&locale=pl-PL
 pnpm exec cdk destroy          # removes the stack and the bucket's files
 ```
 

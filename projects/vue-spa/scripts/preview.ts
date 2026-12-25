@@ -3,7 +3,7 @@
 // plus the mock API. Used by `pnpm run preview` and by the browser tests,
 // which run against the BUILT files, not the dev server.
 //
-//   pnpm run preview   → http://localhost:4173/vue-spa/index-v1.2.0.html?locale=pl-PL&page=deposit
+//   pnpm run preview   → http://localhost:4173/vue-spa/v1.2.0/deposit?locale=pl-PL
 //   (use http://pl.localhost:4173/… to get a market from the host)
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -95,7 +95,7 @@ export function startPreview({
     server.listen(port, () => {
       const address = server.address() as AddressInfo
       const origin = `http://localhost:${address.port}`
-      if (!quiet) console.log(`Preview: ${origin}${PREFIX}/index-v${pkg.version}.html?locale=pl-PL&page=deposit (market from the host: http://pl.localhost:${address.port}${PREFIX}/…)`)
+      if (!quiet) console.log(`Preview: ${origin}${PREFIX}/v${pkg.version}/deposit?locale=pl-PL (market from the host: http://pl.localhost:${address.port}${PREFIX}/…)`)
       resolve({ origin, port: address.port, version: pkg.version, prefix: PREFIX, log, close: () => new Promise((r) => server.close(() => r())) })
     })
   })

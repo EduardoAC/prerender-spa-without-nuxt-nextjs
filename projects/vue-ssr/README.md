@@ -9,7 +9,7 @@ This is the Vue checkout as a Nuxt 4 server-side rendering (SSR) app. It renders
 ```
 server, per request                              browser
 ───────────────────                              ───────
-host + ?locale&page → page model                 monitoring (client plugin, first)
+host + /{page} + ?locale → page model           monitoring (client plugin, first)
 player, eligibility (one parallel group)         the locale's messages (@nuxtjs/i18n route)
 payments resolution, URL settings applied        hydrate (default method chunk preloaded)
 setLocale on this request's vue-i18n            settings handshake with the host
@@ -18,7 +18,7 @@ Server-Timing: render;dur=…, api;dur=…
 ```
 
 - **The same UI.** [`src/components`](src/components), [`src/theme`](src/theme), [`src/services`](src/services), [`src/payments`](src/payments) and [`src/sdk`](src/sdk) are byte-identical copies of the Vue SPA's, kept in sync by `scripts/check-sync.ts`. The Nuxt-specific code is [`src/app.vue`](src/app.vue), [`src/checkout`](src/checkout), two plugins, and the Nitro plugin and routes in [`server/`](server) (`Server-Timing`, the mock API, the build report).
-- **No router.** Nuxt runs without `pages/`, so every path renders `app.vue`. The browser URL is the versioned file (`/vue-ssr/index-v1.2.0.html?…`), and the page model comes from the host and query, as in every variant.
+- **No router.** Nuxt runs without `pages/`, so every path renders `app.vue`. The browser URL is the page path (`/vue-ssr/deposit?locale=…`, or `/vue-ssr/v1.2.0/deposit?…` for a pinned release), and the page model comes from the host, the path and the query, as in every variant.
 - **Server-side data.** [`src/checkout/load.ts`](src/checkout/load.ts) runs inside `useAsyncData`, in the plugin [`src/plugins/01.checkout.ts`](src/plugins/01.checkout.ts). Behind the edge (`API_BASE` set), it calls the edge's mock API over HTTP with `x-acme-origin: server`, so the network profile applies its smaller **server-to-API** latency. Standalone, it calls this server's own mock routes. The result goes into the Nuxt payload, so **the browser makes no API calls**.
 - **Translations with `@nuxtjs/i18n`**, the official module, configured in [`nuxt.config.ts`](nuxt.config.ts) only. There's no `i18n/i18n.config.ts`: the module loads that file in a round trip of its own before the messages, and every option it would hold is a default here (the Composition API) or only silences warnings that complete keys never trigger (`scripts/check-i18n.ts` makes sure of that). The files live where the module looks for them, [`i18n/locales/{locale}.json`](i18n/locales), synced from the repo's `contract/`. The module gives every request its own vue-i18n instance, so two requests in different locales never share one.
   - **`strategy: 'no_prefix'` and no browser detection**, because the locale comes from the page model (host and `?locale=`), not from the route or `Accept-Language`. The checkout plugin calls `$i18n.setLocale(page.locale)` after the server-side load, and it runs after the module's plugins (`dependsOn`).
@@ -44,14 +44,14 @@ Server-Timing: render;dur=…, api;dur=…
 ```bash
 pnpm install
 pnpm run build            # panda codegen + nuxt typecheck + nuxt build → .output/
-pnpm start                # http://localhost:3001/vue-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit
+pnpm start                # http://localhost:3001/vue-ssr/v1.2.0/deposit?locale=pl-PL
 pnpm run dev              # nuxt dev on :3001
 pnpm test                 # unit tests + tests against the built server
 pnpm exec playwright install chromium   # once
 pnpm run test:browser     # Vitest Browser Mode against the built server
 ```
 
-The market comes from the host: open `http://pl.localhost:3001/vue-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit`. `API_BASE=http://127.0.0.1:8080 pnpm start` sends the server-side calls to the edge's mock API. That's what the root `pnpm start` does, with this server on port 3001 behind the edge on 8080.
+The market comes from the host: open `http://pl.localhost:3001/vue-ssr/v1.2.0/deposit?locale=pl-PL`. `API_BASE=http://127.0.0.1:8080 pnpm start` sends the server-side calls to the edge's mock API. That's what the root `pnpm start` does, with this server on port 3001 behind the edge on 8080.
 
 Inside the monorepo, use `pnpm -C projects/vue-ssr run build` and `pnpm -C projects/vue-ssr test`. Copied out of the repo, it still installs, builds and tests on its own. Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 

@@ -9,7 +9,7 @@ This is a React + Park UI host app. It embeds the same checkout built six ways (
 - **Can I use SSG without Nuxt or Next.js?** The two SSG wrappers are visible from the first response, and their SPA source is unchanged.
 - **Which is faster, and what does each cost?** The results table has TTFB, FCP, LCP and Ready (median and P90), requests and bytes by type, SSR server time, and the build facts. The cost panel turns them into the trade-off.
 - **Why did LCP improve but time to interactive didn't?** "Visible → usable" is the gap between LCP and Ready. It's large for the SSG wrappers on a slow host or network, because the live calls still gate Ready.
-- **How do I serve a prerendered page per market or locale?** Every iframe URL has the production shape (`{market}.localhost/{variant}/index-v1.2.0.html?locale=…&page=…`), and the edge's CloudFront Function picks the file.
+- **How do I serve a prerendered page per market or locale?** Every iframe URL has the production shape (`{market}.localhost/{variant}/v1.2.0/…?locale=…`), and the edge's CloudFront Function picks the file.
 
 ## How it works
 

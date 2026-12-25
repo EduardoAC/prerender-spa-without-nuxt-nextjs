@@ -9,11 +9,11 @@ import messages from '../../src/translations/ro-RO.json'
 import player from '../../fixtures/player/ro.json'
 
 const build = { variant: 'react-spa', entry: 'spa' as const, version: '1.2.0' }
-const roWithdrawal = () => resolveRuntimeContext({ host: 'ro.localhost', pathname: '/', search: '?locale=ro-RO&page=withdrawal' }, build)
+const roWithdrawal = () => resolveRuntimeContext({ host: 'ro.localhost', pathname: '/withdrawal', search: '?locale=ro-RO' }, build)
 
 describe('runtime context', () => {
   test('market from the host, the rest from the query, never from the path', () => {
-    const context = resolveRuntimeContext({ host: 'ro.localhost:8080', pathname: '/anything/else.html', search: '?locale=ro-RO&page=withdrawal&theme=dark&channel=ios' }, build)
+    const context = resolveRuntimeContext({ host: 'ro.localhost:8080', pathname: '/anything/else/withdrawal', search: '?locale=ro-RO&theme=dark&channel=ios' }, build)
     expect(context.page).toEqual({ market: 'ro', locale: 'ro-RO', journey: 'withdrawal', version: null })
     expect(context).toMatchObject({ exact: true, theme: 'dark', url: { channel: 'ios', theme: 'dark' } })
   })

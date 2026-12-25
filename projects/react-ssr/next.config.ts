@@ -5,7 +5,7 @@ import type { NextConfig } from 'next'
 const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')) as { version: string }
 
 const config: NextConfig = {
-  // Served under the same prefix as the other variants: /react-ssr/index-v{version}.html
+  // Served under the same prefix as the other variants: /react-ssr/v{version}/{page}
   basePath: '/react-ssr',
   poweredByHeader: false,
   compiler: {

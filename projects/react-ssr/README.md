@@ -32,7 +32,7 @@ Server-Timing: render;dur=…, api;dur=…
   - [`src/checkout`](src/checkout): the loader and the view model, the same as the Nuxt app's;
   - [`src/proxy.ts`](src/proxy.ts);
   - [`src/instrumentation-client.ts`](src/instrumentation-client.ts).
-- **One optional catch-all route.** [`src/app/[[...path]]/page.tsx`](src/app/[[...path]]/page.tsx) renders every path, with `basePath: '/react-ssr'`. The browser URL is the versioned file (`/react-ssr/index-v1.2.0.html?…`), and the page model comes from the host and query, as in every variant.
+- **One optional catch-all route.** [`src/app/[[...path]]/page.tsx`](src/app/[[...path]]/page.tsx) renders every path, with `basePath: '/react-ssr'`. The browser URL is the page path (`/react-ssr/deposit?locale=…`, or `/react-ssr/v1.2.0/deposit?…` for a pinned release), and the page model comes from the host, the path and the query, as in every variant.
 - **Server-side data in a server component.** The page reads `headers()` (the host) and `searchParams`, then calls [`loadCheckout`](src/checkout/load.ts).
   - Behind the edge (`API_BASE` set), the calls go to the edge's mock API over HTTP with `x-acme-origin: server`, so the network profile applies its smaller **server-to-API** latency.
   - Standalone, the calls go to this app's own mock route handlers.
@@ -65,14 +65,14 @@ Server-Timing: render;dur=…, api;dur=…
 ```bash
 pnpm install
 pnpm run build            # panda codegen + tsc + next build (Turbopack) → .next/ + build report
-pnpm start                # http://localhost:3002/react-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit
+pnpm start                # http://localhost:3002/react-ssr/v1.2.0/deposit?locale=pl-PL
 pnpm run dev              # next dev on :3002 (no Server-Timing)
 pnpm test                 # unit tests + tests against the built app
 pnpm exec playwright install chromium   # once
 pnpm run test:browser     # Vitest Browser Mode against the built app
 ```
 
-The market comes from the host: open `http://pl.localhost:3002/react-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit`. `API_BASE=http://127.0.0.1:8080 pnpm start` sends the server-side calls to the edge's mock API. That's what the root `pnpm start` does, with this app on port 3002 behind the edge on 8080.
+The market comes from the host: open `http://pl.localhost:3002/react-ssr/v1.2.0/deposit?locale=pl-PL`. `API_BASE=http://127.0.0.1:8080 pnpm start` sends the server-side calls to the edge's mock API. That's what the root `pnpm start` does, with this app on port 3002 behind the edge on 8080.
 
 Inside the monorepo, use `pnpm -C projects/react-ssr run build` and `pnpm -C projects/react-ssr test`. Copied out of the repo, it still installs, builds and tests on its own. Outside the repo, also copy the root `pnpm-workspace.yaml` without its `packages` list, so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 

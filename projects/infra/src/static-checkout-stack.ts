@@ -169,7 +169,7 @@ export class StaticCheckoutStack extends cdk.Stack {
 
     new cdk.CfnOutput(this, 'CheckoutUrl', {
       description: 'The demo-only ?market= fallback picks the market on the CloudFront default domain',
-      value: `https://${this.distribution.distributionDomainName}/vue-ssg/index-v1.2.0.html?market=pl&locale=pl-PL&page=deposit`,
+      value: `https://${this.distribution.distributionDomainName}/vue-ssg/v1.2.0/deposit?market=pl&locale=pl-PL`,
     })
     new cdk.CfnOutput(this, 'BucketName', { value: this.bucket.bucketName })
   }

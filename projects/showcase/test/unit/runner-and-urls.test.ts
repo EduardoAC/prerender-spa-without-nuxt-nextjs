@@ -5,11 +5,11 @@ import { summarise } from '../../src/lib/stats'
 import { checkoutUrl, localesFor, VARIANTS } from '../../src/lib/variants'
 
 describe('checkout URLs, shaped like production', () => {
-  test('market in the host, locale and journey in the query, the run id for stale-metrics checks', () => {
+  test('market in the host, page in the path after the pinned release, locale in the query, the run id for stale-metrics checks', () => {
     const url = new URL(checkoutUrl(new URL('http://localhost:8080'), 'vue-ssg', { market: 'pl', locale: 'pl-PL', journey: 'deposit' }, 'r1'))
     expect(url.host).toBe('pl.localhost:8080')
-    expect(url.pathname).toBe('/vue-ssg/index-v1.2.0.html')
-    expect(Object.fromEntries(url.searchParams)).toEqual({ locale: 'pl-PL', page: 'deposit', run: 'r1' })
+    expect(url.pathname).toBe('/vue-ssg/v1.2.0/deposit')
+    expect(Object.fromEntries(url.searchParams)).toEqual({ locale: 'pl-PL', run: 'r1' })
   })
 
   test("the host's per-market flag asks SSG projects for their SPA entry, and only them", () => {

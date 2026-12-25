@@ -35,9 +35,9 @@ if (!import.meta.env.SSR) {
   startMonitoring(MONITORING_CONFIG) // first, with the one shared config
 }
 
-// The browser URL is the versioned file (`/vue-ssg/index-v1.2.0.html?…`),
-// whatever page the edge served, so one catch-all route renders the page;
-// the page model comes from the host and query, never from the route.
+// The browser URL is the page path (`/vue-ssg/v1.2.0/deposit?locale=…`),
+// whatever file the edge served, so one catch-all route renders the page;
+// the page model comes from the URL (pageFromPath), not from the router.
 const routes: RouteRecordRaw[] = [{ path: '/:pathMatch(.*)*', component: CheckoutPage }]
 
 export const createApp = ViteSSG(

@@ -29,8 +29,8 @@ These are canonical in `contract/`, and copied into each project that needs them
 This is the same shape as production.
 
 ```
-Production:  https://cashier.acme-pay.pl/index-v1.2.0.html?locale=pl-PL&page=deposit
-Local:       http://pl.localhost:8080/vue-ssg/index-v1.2.0.html?locale=pl-PL&page=deposit
+Production:  https://cashier.acme-pay.pl/v1.2.0/deposit?locale=pl-PL
+Local:       http://pl.localhost:8080/vue-ssg/v1.2.0/deposit?locale=pl-PL
 ```
 
 The CloudFront Function (viewer-request, `cloudfront-js-2.0`) resolves the request in four steps:
@@ -40,14 +40,14 @@ The CloudFront Function (viewer-request, `cloudfront-js-2.0`) resolves the reque
    - Local: `{market}.localhost`.
    - Demo-only fallback: `?market=`, for CloudFront default domains.
 2. **Locale** comes from the `locale` query parameter, and must belong to the market.
-3. **Page** comes from the `page` query parameter, and must be `deposit` or `withdrawal`.
-4. **Rewrite** the URI to `/{prefix}/ssg/{market}/{locale}/{page}/index-v{version}.html`.
-   - Unknown or invalid combinations are left untouched and fall through to the SPA entry. **The SPA is the fallback.**
+3. **Page** comes from the last path segment (`/deposit`, `/vue-ssg/deposit`), and must be `deposit` or `withdrawal`. An optional `v1.2.0` segment before it pins a release; without one, the edge serves the current release (`index.html`).
+4. **Rewrite** the URI to `/{prefix}/ssg/{market}/{locale}/{page}/index.html` (`index-v{version}.html` for a pinned release).
+   - Any other page path under a static prefix goes to that variant's SPA entry (`/{prefix}/index.html`). **The SPA is the fallback.** At the root, only page paths are rewritten.
    - The function also strips nothing from the query string, because the app still reads it.
 
 Things to keep in mind:
 
-- **The browser URL never changes.** Every app derives its page model (`{market, locale, journey, version}`) from the host and query string, never from the router path. This affects router setup in the SSG and SSR projects.
+- **The browser URL never changes.** Every app derives its page model (`{market, locale, journey, version}`) from the URL it shows: the host, the path and the query (`pageFromPath` in `page-model.ts`), not from a router's state. The SSG and SSR projects use one catch-all route.
 - The allow-list of combinations is generated from `markets.json` at build time. It's embedded in the function code, or put in a KeyValueStore. Pick one and document it.
 - Document it in the README as a **CloudFront Function rewrite (viewer-request), not Lambda@Edge**. It's lightweight, runs at every edge location, and has no origin round trip.
 
@@ -182,7 +182,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
 
 - **`src/cloudfront-function.js`**, written to the CloudFront Functions JS 2.0 constraints (no imports, `function handler(event)`).
   - Unit tests load it with `node:vm`.
-  - Cases must include the exact example `https://cashier.domain.pl/index-v1.2.0.html?locale=pl-PL&page=deposit` → `/ssg/pl/pl-PL/deposit/index-v1.2.0.html`.
+  - Cases must include the exact example `https://cashier.domain.pl/v1.2.0/deposit?locale=pl-PL` → `/ssg/pl/pl-PL/deposit/index-v1.2.0.html`.
   - Also cover: wrong locale for the market, unknown page, missing version, uppercase input, and the `?market=` fallback.
 - **`src/server.ts`**, a dependency-free Node `http` server on port 8080. It:
   - reads `edge.config.json` (prefix → static `dist` path, or a proxy target for SSR);

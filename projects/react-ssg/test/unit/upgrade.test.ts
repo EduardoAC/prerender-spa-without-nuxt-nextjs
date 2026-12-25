@@ -35,7 +35,7 @@ function harness(hostSettings: Record<string, unknown>) {
   return { events, adapter, root, classes }
 }
 
-const at = (search: string) => ({ host: 'pl.localhost:8080', pathname: '/react-ssg/index-v1.2.0.html', search })
+const at = (page: string, search: string) => ({ host: 'pl.localhost:8080', pathname: `/react-ssg/v1.2.0/${page}`, search })
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -43,7 +43,7 @@ describe('client upgrade', () => {
   test('wrong environment: refuses to run before error monitoring has started', async () => {
     expect(getMonitor()).toBeNull()
     const { adapter } = harness({ channel: 'web', theme: 'light' })
-    await expect(triggerClientUpgrade({ store: restoredStore(), location: at('?locale=pl-PL&page=deposit'), adapter, build })).rejects.toThrow(/monitoring/)
+    await expect(triggerClientUpgrade({ store: restoredStore(), location: at('deposit', '?locale=pl-PL'), adapter, build })).rejects.toThrow(/monitoring/)
   })
 
   test('monitoring takes its environment from where the page runs, with one shared config', () => {
@@ -58,7 +58,7 @@ describe('client upgrade', () => {
   test('order: context → handshake → one parallel group: live calls and the translations chunk', async () => {
     const { events, adapter, root } = harness({ channel: 'web', theme: 'light' })
     const store = restoredStore()
-    await triggerClientUpgrade({ store, location: at('?locale=pl-PL&page=deposit'), adapter, root, build })
+    await triggerClientUpgrade({ store, location: at('deposit', '?locale=pl-PL'), adapter, root, build })
     expect(events[0]).toBe('handshake')
     expect(events.slice(1).sort()).toEqual(['fetch /api/pl/eligibility?journey=deposit', 'fetch /api/pl/player'])
     // The translations came from the SPA's own chunk, not from an API call, and replaced the stand-ins.
@@ -74,7 +74,7 @@ describe('client upgrade', () => {
     const store = restoredStore()
     expect(store.getState().payments.selected).toBe('instant-transfer') // what the build rendered
     const { adapter, root, classes } = harness({ channel: 'web', theme: 'light', preselectedMethod: 'e-wallet' })
-    await triggerClientUpgrade({ store, location: at('?locale=pl-PL&page=deposit&method=card&theme=dark&channel=ios'), adapter, root, build })
+    await triggerClientUpgrade({ store, location: at('deposit', '?locale=pl-PL&method=card&theme=dark&channel=ios'), adapter, root, build })
     expect(store.getState().payments.selected).toBe('card')
     expect(store.getState().configuration.settings).toMatchObject({ channel: 'ios', theme: 'dark', preselectedMethod: 'card' })
     expect(store.getState().configuration.source).toBe('live')
@@ -84,13 +84,13 @@ describe('client upgrade', () => {
   test('the page comes from the URL, not from the restored state', async () => {
     const store = restoredStore('/pl/pl-PL/deposit/')
     const { adapter } = harness({ channel: 'web', theme: 'light' })
-    const { context } = await triggerClientUpgrade({ store, location: at('?locale=pl-PL&page=withdrawal'), adapter, build })
+    const { context } = await triggerClientUpgrade({ store, location: at('withdrawal', '?locale=pl-PL'), adapter, build })
     expect(context.page).toEqual({ market: 'pl', locale: 'pl-PL', journey: 'withdrawal', version: '1.2.0' })
     expect(store.getState().payments.defaultMethod).toBe('bank-transfer')
   })
 
   test('honest optionality: a host that never sends a channel fails loudly', async () => {
     const { adapter } = harness({ theme: 'light' })
-    await expect(triggerClientUpgrade({ store: restoredStore(), location: at('?locale=pl-PL&page=deposit'), adapter, build })).rejects.toThrow(/channel/)
+    await expect(triggerClientUpgrade({ store: restoredStore(), location: at('deposit', '?locale=pl-PL'), adapter, build })).rejects.toThrow(/channel/)
   })
 })
