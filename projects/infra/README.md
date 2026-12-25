@@ -54,7 +54,7 @@ pnpm exec cdk deploy           # prints CheckoutUrl, for example …/vue-ssg/v1.
 pnpm exec cdk destroy          # removes the stack and the bucket's files
 ```
 
-On the CloudFront default domain, the market comes from the demo-only `?market=` parameter. With your own domains, add `cashier.<brand>.{tld}` aliases and a certificate, and the function reads the market from the host, as in production.
+On the CloudFront default domain, the market comes from the demo-only `?market=` parameter. With your own domains, add `checkout.<brand>.{tld}` aliases and a certificate, and the function reads the market from the host, as in production.
 
 ## Tests
 

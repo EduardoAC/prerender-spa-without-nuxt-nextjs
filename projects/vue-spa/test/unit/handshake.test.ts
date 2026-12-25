@@ -17,8 +17,8 @@ describe('host handshake', () => {
   })
 
   test('settings messages are validated', () => {
-    expect(isSettingsMessage({ type: 'acme:settings', settings: { channel: 'ios', theme: 'light', hostStartTime: 1 } })).toBe(true)
-    expect(isSettingsMessage({ type: 'acme:settings', settings: { channel: 'tv' } })).toBe(false)
+    expect(isSettingsMessage({ type: 'prerender-pay:settings', settings: { channel: 'ios', theme: 'light', hostStartTime: 1 } })).toBe(true)
+    expect(isSettingsMessage({ type: 'prerender-pay:settings', settings: { channel: 'tv' } })).toBe(false)
   })
 
   test('standalone resolves at once, a silent host times out with defaults', async () => {

@@ -24,7 +24,7 @@ process.env.PORT = String(port)
 process.env.NEXT_TELEMETRY_DISABLED = '1'
 
 // Shared with src/checkout/server-timing.ts, which records the API wait per request id.
-const timings = ((globalThis as { __acmeServerTiming?: Map<string, number> }).__acmeServerTiming ??= new Map<string, number>())
+const timings = ((globalThis as { __prerenderPayServerTiming?: Map<string, number> }).__prerenderPayServerTiming ??= new Map<string, number>())
 const app = next({ dev: false, dir, port, hostname: '127.0.0.1' })
 const handle = app.getRequestHandler()
 await app.prepare()
@@ -32,7 +32,7 @@ await app.prepare()
 createServer((req, res) => {
   const started = performance.now()
   const id = randomUUID()
-  req.headers['x-acme-request-id'] = id
+  req.headers['x-prerender-pay-request-id'] = id
   const writeHead = res.writeHead
   res.writeHead = function (this: ServerResponse, ...args: unknown[]) {
     const type = String(res.getHeader('content-type') ?? '')

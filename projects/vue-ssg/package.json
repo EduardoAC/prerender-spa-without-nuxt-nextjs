@@ -1,5 +1,5 @@
 {
-  "name": "@acme-demo/vue-ssg",
+  "name": "@prerender-pay/vue-ssg",
   "version": "1.2.0",
   "private": true,
   "description": "Add static site generation (SSG) to an existing Vue 3 SPA with vite-ssg, without Nuxt: prerender every market × locale × journey, then upgrade the page on the client without hydration.",

@@ -1,5 +1,5 @@
 {
-  "brand": "Acme Pay",
+  "brand": "Prerender Pay",
   "market": { "br": "Βραζιλία", "pl": "Πολωνία", "ro": "Ρουμανία", "gr": "Ελλάδα" },
   "journey": { "deposit": "Κατάθεση", "withdrawal": "Ανάληψη" },
   "title": { "deposit": "Προσθέστε χρήματα στον λογαριασμό σας", "withdrawal": "Ανάληψη από τον λογαριασμό σας" },

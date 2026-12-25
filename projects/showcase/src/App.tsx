@@ -123,8 +123,8 @@ export function App() {
 
   const onExport = (kind: 'json' | 'csv') => {
     const stamp = new Date().toISOString().replace(/[:.]/g, '-')
-    if (kind === 'csv') download(`acme-checkout-runs-${stamp}.csv`, 'text/csv', toCsv(results))
-    else download(`acme-checkout-runs-${stamp}.json`, 'application/json', `${JSON.stringify({ exportedAt: new Date().toISOString(), summaries, buildReports: reports, runs: results }, null, 2)}\n`)
+    if (kind === 'csv') download(`prerender-pay-checkout-runs-${stamp}.csv`, 'text/csv', toCsv(results))
+    else download(`prerender-pay-checkout-runs-${stamp}.json`, 'application/json', `${JSON.stringify({ exportedAt: new Date().toISOString(), summaries, buildReports: reports, runs: results }, null, 2)}\n`)
   }
 
   const toggle = (id: string) => setSelected((current) => (current.includes(id) ? current.filter((v) => v !== id) : [...current, id]))

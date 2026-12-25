@@ -5,7 +5,7 @@ import type { Variant } from '@/lib/variants'
 
 export interface FrameState {
   status: 'idle' | 'loading' | 'ready' | 'measured' | 'timeout'
-  /** ms since the host started the frame, live, from `acme:ready`. */
+  /** ms since the host started the frame, live, from `prerender-pay:ready`. */
   readyAt?: number
   /** From the metrics message, ms since the frame's navigation start. */
   lcp?: number | null

@@ -3,7 +3,7 @@
  * variant, the prerender build and (re-implemented without imports) the
  * CloudFront Function.
  *
- * The URL is `https://cashier.acme-pay.pl/deposit?locale=pl-PL`: the market
+ * The URL is `https://checkout.prerender-pay.pl/deposit?locale=pl-PL`: the market
  * from the host, the page (journey) from the last path segment, the locale
  * from the query. An optional `v1.2.0` segment before the page pins a release
  * (`/v1.2.0/deposit`); without it, the edge serves the current one. Locally,
@@ -44,7 +44,7 @@ export interface PageModel {
 }
 
 export interface PageInput {
-  /** `cashier.acme-pay.pl`, `pl.localhost:8080`… */
+  /** `checkout.prerender-pay.pl`, `pl.localhost:8080`… */
   host: string
   /** `/vue-ssg/deposit`, `/v1.2.0/deposit` */
   pathname: string

@@ -1,5 +1,5 @@
 {
-  "brand": "Acme Pay",
+  "brand": "Prerender Pay",
   "market": { "br": "Brazylia", "pl": "Polska", "ro": "Rumunia", "gr": "Grecja" },
   "journey": { "deposit": "Wpłata", "withdrawal": "Wypłata" },
   "title": { "deposit": "Zasil swoje konto", "withdrawal": "Wypłać środki z konta" },

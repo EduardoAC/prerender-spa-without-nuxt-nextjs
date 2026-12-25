@@ -46,7 +46,7 @@ export default defineNuxtConfig({
   app: {
     baseURL: `/${VARIANT}/`,
     head: {
-      title: 'Acme Pay checkout',
+      title: 'Prerender Pay checkout',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1.0' },
         { name: 'author', content: 'Eduardo Aparicio Cardenes' },
@@ -59,8 +59,8 @@ export default defineNuxtConfig({
   vite: {
     plugins: [clientOnlyStubs()],
     define: {
-      __ACME_VARIANT__: JSON.stringify(VARIANT),
-      __ACME_ENTRY__: JSON.stringify('ssr'),
+      __PRERENDER_PAY_VARIANT__: JSON.stringify(VARIANT),
+      __PRERENDER_PAY_ENTRY__: JSON.stringify('ssr'),
       __APP_VERSION__: JSON.stringify(pkg.version),
       // The i18n module sets the other vue-i18n build flags (see `i18n.bundle`).
       __INTLIFY_PROD_DEVTOOLS__: 'false',

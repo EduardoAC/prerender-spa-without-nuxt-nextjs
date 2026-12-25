@@ -11,7 +11,7 @@ const VARIANT = 'vue-spa'
 
 /** Serves the mock API from fixtures/ in `vite dev`. */
 const devApi = (): Plugin => ({
-  name: 'acme-dev-api',
+  name: 'prerender-pay-dev-api',
   configureServer(server) {
     server.middlewares.use(mockApi(fileURLToPath(new URL('./fixtures', import.meta.url))))
   },
@@ -37,8 +37,8 @@ export default defineConfig({
   base: `/${VARIANT}/`,
   plugins: [vue(), i18n(), devApi(), versionedEntry({ variant: VARIANT, version: pkg.version })],
   define: {
-    __ACME_VARIANT__: JSON.stringify(VARIANT),
-    __ACME_ENTRY__: JSON.stringify('spa'),
+    __PRERENDER_PAY_VARIANT__: JSON.stringify(VARIANT),
+    __PRERENDER_PAY_ENTRY__: JSON.stringify('spa'),
     __APP_VERSION__: JSON.stringify(pkg.version),
     // The i18n plugin sets the other vue-i18n flags; it names this one
     // __VUE_I18N_PROD_DEVTOOLS__, which vue-i18n doesn't read.

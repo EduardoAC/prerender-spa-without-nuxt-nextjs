@@ -14,7 +14,7 @@ import type { Locale } from 'vue-i18n'
 import { type CheckoutData, loadCheckout } from '~/checkout/load'
 
 export default defineNuxtPlugin({
-  name: 'acme-checkout',
+  name: 'prerender-pay-checkout',
   dependsOn: ['i18n:plugin', 'i18n:plugin:route-locale-detect'],
   async setup(nuxtApp) {
     const requestUrl = useRequestURL()
@@ -26,14 +26,14 @@ export default defineNuxtPlugin({
     // or, standalone, straight to this server's own mock routes.
     async function getJson<T>(path: string): Promise<T> {
       if (!apiBase) return (await $fetch(path)) as T
-      const response = await fetch(`${apiBase}${path}`, { headers: { ...forwarded, 'x-acme-origin': 'server', accept: 'application/json' } })
+      const response = await fetch(`${apiBase}${path}`, { headers: { ...forwarded, 'x-prerender-pay-origin': 'server', accept: 'application/json' } })
       if (!response.ok) throw new Error(`GET ${path} → ${response.status}`)
       return (await response.json()) as T
     }
 
     const { data, error } = await useAsyncData<CheckoutData>('checkout', async () => {
       const result = await loadCheckout(requestUrl, getJson)
-      if (event) event.context.acmeApiMs = result.apiMs
+      if (event) event.context.prerenderPayApiMs = result.apiMs
       return result
     })
 

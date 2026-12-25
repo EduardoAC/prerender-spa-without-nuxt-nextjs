@@ -1,5 +1,5 @@
 {
-  "name": "@acme-demo/showcase",
+  "name": "@prerender-pay/showcase",
   "version": "1.2.0",
   "private": true,
   "description": "Compare SPA, SSG and SSR side by side: a host app that embeds the Vue and React checkout variants, answers their handshake, and measures TTFB, FCP, LCP, Ready, requests and bytes per variant, with medians, P90s and a \"what it costs\" panel.",

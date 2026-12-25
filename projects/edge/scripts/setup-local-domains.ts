@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Local production host names, over HTTPS: https://cashier.acme-pay.pl/deposit
+// Local production host names, over HTTPS: https://checkout.prerender-pay.pl/deposit
 // and friends, served by the local edge server.
 //
 //   node scripts/setup-local-domains.ts           check, and print what's missing
@@ -22,15 +22,15 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const BRAND = 'acme-pay'
+export const BRAND = 'prerender-pay'
 
 interface MarketsFile {
   tldToMarket: Record<string, string>
 }
 
-/** The production host of every market: cashier.acme-pay.{tld}. */
+/** The production host of every market: checkout.prerender-pay.{tld}. */
 export function productionHosts(markets: MarketsFile): string[] {
-  return Object.keys(markets.tldToMarket).map((tld) => `cashier.${BRAND}.${tld}`)
+  return Object.keys(markets.tldToMarket).map((tld) => `checkout.${BRAND}.${tld}`)
 }
 
 /** Every name the certificate must cover: the production hosts, localhost, and {market}.localhost. */
@@ -116,7 +116,7 @@ async function main(): Promise<void> {
 
   console.log(
     ready
-      ? '\nReady. Start the demo (pnpm start at the repo root) and open https://localhost, or https://localhost:8443 if port 443 is taken.\nA checkout on its own: https://cashier.acme-pay.pl/vue-ssg/deposit?locale=en-GB'
+      ? '\nReady. Start the demo (pnpm start at the repo root) and open https://localhost, or https://localhost:8443 if port 443 is taken.\nA checkout on its own: https://checkout.prerender-pay.pl/vue-ssg/deposit?locale=en-GB'
       : '\nUntil then, everything works on http://localhost:8080 with {market}.localhost hosts.',
   )
 }

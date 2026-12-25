@@ -5,7 +5,7 @@ import { StaticCheckoutStack } from '../src/static-checkout-stack.ts'
 
 const app = new cdk.App()
 const distRoot = resolve(String(app.node.tryGetContext('distRoot') ?? '..'))
-new StaticCheckoutStack(app, 'AcmeCheckoutStatic', {
+new StaticCheckoutStack(app, 'PrerenderPayCheckoutStatic', {
   distRoot,
-  description: 'Acme Pay demo checkout: SPA and SSG variants on S3 + CloudFront, resolved by a CloudFront Function (prerender-spa-without-nuxt-nextjs).',
+  description: 'Prerender Pay demo checkout: SPA and SSG variants on S3 + CloudFront, resolved by a CloudFront Function (prerender-spa-without-nuxt-nextjs).',
 })

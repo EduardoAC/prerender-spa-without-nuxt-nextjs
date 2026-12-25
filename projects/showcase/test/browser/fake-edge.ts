@@ -17,9 +17,9 @@ const checkout = (variant: string): string => `<!doctype html><html lang="en"><b
 const variant = ${JSON.stringify(variant)}
 const run = new URLSearchParams(location.search).get('run')
 const strategy = variant.split('-')[1]
-parent.postMessage({ type: 'acme:hello', variant, version: '1.2.0' }, '*')
+parent.postMessage({ type: 'prerender-pay:hello', variant, version: '1.2.0' }, '*')
 addEventListener('message', (event) => {
-  if (event.data?.type !== 'acme:settings') return
+  if (event.data?.type !== 'prerender-pay:settings') return
   const ready = Math.round(performance.now())
   const metrics = {
     ttfb: 10, fcp: 20, lcp: strategy === 'spa' ? ready : 30, ready, readyFromHostStart: Date.now() - event.data.settings.hostStartTime,
@@ -28,8 +28,8 @@ addEventListener('message', (event) => {
     decodedBytes: { total: 5120, byType: { document: 1024, script: 2048, css: 1024, fetch: 1024, font: 0, img: 0, other: 0 } },
     htmlBytes: 1024, jsFiles: 2, jsBytes: 2048, ...(strategy === 'ssr' ? { serverTimingMs: 15 } : {}),
   }
-  parent.postMessage({ type: 'acme:ready', variant }, '*')
-  parent.postMessage({ type: 'acme:metrics', variant, runId: run, page: { market: 'pl', locale: 'pl-PL', journey: 'deposit' }, metrics }, '*')
+  parent.postMessage({ type: 'prerender-pay:ready', variant }, '*')
+  parent.postMessage({ type: 'prerender-pay:metrics', variant, runId: run, page: { market: 'pl', locale: 'pl-PL', journey: 'deposit' }, metrics }, '*')
 })
 </script></body></html>`
 

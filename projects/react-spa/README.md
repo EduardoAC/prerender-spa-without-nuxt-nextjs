@@ -18,7 +18,7 @@ It's the same chain as the [Vue SPA](../vue-spa#what-it-demonstrates), step for 
 | 6 | **Each method is its own chunk**, requested only now. It's loaded without suspending: see below. | [`src/methods/lazy.ts`](src/methods/lazy.ts) |
 | 7 | **Ready** when the default method mounts: the skeleton goes and the form is revealed in the same commit. | [`src/App.tsx`](src/App.tsx) |
 
-Each stage leaves a `performance.mark('acme:…')`.
+Each stage leaves a `performance.mark('prerender-pay:…')`.
 
 **Why not `React.lazy`?** A `React.lazy` form suspends, and React 19 throttles the reveal of a suspended boundary by about 300 ms. In the showcase that showed up as a React-only delay before Ready of about 300 ms. The method chunks here render nothing until they arrive, then the form, which is what the Vue SPA's `defineAsyncComponent` does. The comparison measures the rendering strategy, not this one framework detail.
 

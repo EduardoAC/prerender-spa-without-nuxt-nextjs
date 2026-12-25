@@ -5,7 +5,7 @@
  * - Ready is reported once, when the default method's form is mounted with
  *   live data and handlers attached.
  * - LCP is finalised at Ready + 500 ms (or on `visibilitychange`), then one
- *   `acme:metrics` message goes to the host.
+ *   `prerender-pay:metrics` message goes to the host.
  * - Side-effect guard: without `window` (build-time prerender, server render)
  *   the collector is a no-op, so a prerender never counts as a visit.
  *
@@ -40,7 +40,7 @@ export interface PageRef {
 export type Entry = 'spa' | 'ssg' | 'ssr'
 
 export interface MetricsMessage {
-  type: 'acme:metrics'
+  type: 'prerender-pay:metrics'
   variant: string
   /** Which entry produced the page: an SSG project can also serve its SPA fallback. */
   entry?: Entry
@@ -155,8 +155,8 @@ export function createMetricsCollector(options: CollectorOptions): MetricsCollec
     options.onMessage?.(message)
     if (window.parent !== window) window.parent.postMessage(message, '*')
     // Exposed for the Playwright measurement runner, which loads pages top-level.
-    ;(window as unknown as { __acmeMessages?: object[] }).__acmeMessages ??= []
-    ;(window as unknown as { __acmeMessages: object[] }).__acmeMessages.push(message)
+    ;(window as unknown as { __prerenderPayMessages?: object[] }).__prerenderPayMessages ??= []
+    ;(window as unknown as { __prerenderPayMessages: object[] }).__prerenderPayMessages.push(message)
   }
 
   let observer: PerformanceObserver | null = null
@@ -183,7 +183,7 @@ export function createMetricsCollector(options: CollectorOptions): MetricsCollec
       observer.disconnect()
     }
     const message: MetricsMessage = {
-      type: 'acme:metrics',
+      type: 'prerender-pay:metrics',
       variant: options.variant,
       entry: options.entry,
       runId,
@@ -201,7 +201,7 @@ export function createMetricsCollector(options: CollectorOptions): MetricsCollec
       readyCount += 1
       if (readyAt !== null) return
       readyAt = performance.now()
-      send({ type: 'acme:ready', variant: options.variant, entry: options.entry })
+      send({ type: 'prerender-pay:ready', variant: options.variant, entry: options.entry })
       setTimeout(finalise, settleMs)
       document.addEventListener('visibilitychange', finalise, { once: true })
     },

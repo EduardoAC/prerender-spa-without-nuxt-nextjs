@@ -51,7 +51,7 @@ The repo is a **pnpm workspaces** monorepo, so the whole demo installs and runs 
   - No relative imports outside the project folder, and no TS path aliases or Vite aliases that point outside it.
   - Never rely on a package that's hoisted to the root `node_modules`. Every package a project imports must be declared in **its own** `package.json`.
   - Each project has its own `tsconfig`, Panda config (generating its own `styled-system/`), test config, README and package scripts: `dev`, `build`, `test`, `test:browser`, `preview` where they apply.
-- **Unique package names:** `@acme-demo/vue-spa`, `@acme-demo/vue-ssg` and so on, all `"private": true`.
+- **Unique package names:** `@prerender-pay/vue-spa`, `@prerender-pay/vue-ssg` and so on, all `"private": true`.
 - **Duplication is intentional.** The fixtures, contracts and edge resolver are copied into each project that needs them.
   - Each copy lives in a clearly named folder inside the project (`src/contract/`, `fixtures/`).
   - `scripts/check-sync.ts` at the root verifies that the copies are byte-identical to the canonical copy in `contract/`. Run it in CI.
@@ -105,7 +105,8 @@ The repo is a **pnpm workspaces** monorepo, so the whole demo installs and runs 
 The demo is public and **fictional**.
 
 - No code, names, logos, ticket IDs, internal URLs, traffic figures or market shares from any real employer or client. The specific names to avoid are listed in `.context/talk-baseline.md`.
-- The brand is **Acme Pay**. Payment methods are generic: `instant-transfer`, `card`, `e-wallet`, `bank-transfer`.
+- The brand is **Prerender Pay**, its market hosts are `checkout.prerender-pay.{tld}`, and its packages are `@prerender-pay/*`. Payment methods are generic: `instant-transfer`, `card`, `e-wallet`, `bank-transfer`.
+- The leak scan allows no exception for the brand or the hosts: only the exact URL of the author's continuous-deployment article.
 - Never use real payment-scheme brand names.
 - The patterns in `docs/PROJECT-BRIEF.md` (handshake, client upgrade, stand-ins, edge resolution) are re-implemented from scratch.
 - Before every commit, run `git diff --cached` and check for the names listed in `.context/talk-baseline.md`. Never stage `.context/`.

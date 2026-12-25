@@ -3,16 +3,16 @@
 // Resolves a checkout request to a file at the edge, without an origin round
 // trip and without changing the browser URL:
 //
-//   https://cashier.acme-pay.pl/deposit?locale=pl-PL
+//   https://checkout.prerender-pay.pl/deposit?locale=pl-PL
 //   → /ssg/pl/pl-PL/deposit/index.html                (the current release)
 //
-//   https://cashier.acme-pay.pl/v1.2.0/deposit?locale=pl-PL
+//   https://checkout.prerender-pay.pl/v1.2.0/deposit?locale=pl-PL
 //   → /ssg/pl/pl-PL/deposit/index-v1.2.0.html         (a pinned release)
 //
-//   https://cashier.acme-pay.pl/vue-ssg/deposit?locale=pl-PL   (local demo)
+//   https://checkout.prerender-pay.pl/vue-ssg/deposit?locale=pl-PL   (local demo)
 //   → /vue-ssg/ssg/pl/pl-PL/deposit/index.html
 //
-// 1. Market from the host (regular expression): cashier.<brand>.{tld} with a
+// 1. Market from the host (regular expression): checkout.<brand>.{tld} with a
 //    TLD → market map (the same names locally, through /etc/hosts), with
 //    {market}.localhost and `?market=` as demo fallbacks.
 // 2. Page from the last path segment: deposit or withdrawal, optionally after
@@ -40,7 +40,7 @@
 // BEGIN ALLOW-LIST (generated from markets.json by scripts/generate-edge-allowlist.ts)
 var MARKET_LOCALES = { br: ['pt-BR', 'en-GB', 'es-ES'], pl: ['pl-PL', 'en-GB', 'es-ES'], ro: ['ro-RO', 'en-GB', 'es-ES'], gr: ['el-GR', 'en-GR', 'en-GB', 'es-ES'] };
 var TLD_TO_MARKET = { pl: 'pl', ro: 'ro', gr: 'gr', 'com.br': 'br' };
-var PRODUCTION_HOST = /^cashier\.[a-z0-9-]+\.(pl|ro|gr|com\.br)$/;
+var PRODUCTION_HOST = /^checkout\.[a-z0-9-]+\.(pl|ro|gr|com\.br)$/;
 var LOCAL_HOST = /^(br|pl|ro|gr)\.localhost$/;
 var JOURNEYS = ['deposit', 'withdrawal'];
 // END ALLOW-LIST

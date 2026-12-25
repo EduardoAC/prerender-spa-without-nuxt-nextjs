@@ -28,7 +28,7 @@ After 5 minutes with the showcase, a visitor should be able to answer each of th
 
 ## 3. The problem story (fictional, but true to life)
 
-**Acme Pay** is a checkout (deposits and withdrawals) embedded by host apps in an iframe or WebView. It serves several markets and locales.
+**Prerender Pay** is a checkout (deposits and withdrawals) embedded by host apps in an iframe or WebView. It serves several markets and locales.
 
 - **One build for every market.** It's one SPA that decides everything at runtime: the market from the hostname, the locale from the query string, the journey from the path, and the payment methods from an eligibility API. That design is good for launching markets quickly.
 - **The cost of that design:** the HTML is an empty `#app`. Nothing from the checkout can paint until a **serial start-up chain** finishes (see §6.1).
@@ -147,7 +147,7 @@ Plain Vue and React SPAs have no equivalent of Next.js's `"use client"` or Nuxt'
 
 ### 6.7 Edge resolution
 
-- **The URL shape:** `https://cashier.acme-pay.pl/deposit?locale=pl-PL`, or `…/v1.2.0/deposit?locale=pl-PL` to pin a release.
+- **The URL shape:** `https://checkout.prerender-pay.pl/deposit?locale=pl-PL`, or `…/v1.2.0/deposit?locale=pl-PL` to pin a release.
 - **A CloudFront Function (viewer-request)** does the resolution:
   - the **market** comes from the domain, using a regular expression;
   - the **locale** comes from the `locale` query parameter;

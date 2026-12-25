@@ -1,5 +1,5 @@
 {
-  "name": "@acme-demo/vue-spa",
+  "name": "@prerender-pay/vue-spa",
   "version": "1.2.0",
   "private": true,
   "description": "Vue 3 single-page app (SPA) checkout that resolves market, locale and journey at runtime, with an explicit, measurable start-up chain. The baseline for adding SSG (prerendering) without Nuxt.",

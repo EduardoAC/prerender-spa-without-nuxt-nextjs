@@ -2,7 +2,7 @@
 // Reproducible measurement: every variant × page, N times, in Playwright
 // Chromium with CDP network and CPU throttling. Each checkout loads top-level
 // (no host), so it uses its default settings at once, and its collector leaves
-// the metrics in `window.__acmeMessages`.
+// the metrics in `window.__prerenderPayMessages`.
 //
 // Writes results/{date}.json (settings, environment, summaries, every run) and
 // results/{date}.md (a table to share). Run `pnpm start` at the repo root first.
@@ -76,7 +76,7 @@ async function load(context: BrowserContext, target: string): Promise<MetricsMes
   try {
     await page.goto(target, { waitUntil: 'domcontentloaded', timeout: TIMEOUT_MS })
     const handle = await page.waitForFunction(
-      () => ((window as unknown as { __acmeMessages?: { type: string }[] }).__acmeMessages ?? []).find((m) => m.type === 'acme:metrics'),
+      () => ((window as unknown as { __prerenderPayMessages?: { type: string }[] }).__prerenderPayMessages ?? []).find((m) => m.type === 'prerender-pay:metrics'),
       null,
       { timeout: TIMEOUT_MS },
     )

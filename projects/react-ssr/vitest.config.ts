@@ -23,7 +23,7 @@ const consoleMessages: BrowserCommand<[]> = async (context) => {
 
 export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-  define: { __ACME_VARIANT__: '"react-ssr"', __ACME_ENTRY__: '"ssr"', __APP_VERSION__: '"1.2.0"' },
+  define: { __PRERENDER_PAY_VARIANT__: '"react-ssr"', __PRERENDER_PAY_ENTRY__: '"ssr"', __APP_VERSION__: '"1.2.0"' },
   test: {
     projects: [
       {

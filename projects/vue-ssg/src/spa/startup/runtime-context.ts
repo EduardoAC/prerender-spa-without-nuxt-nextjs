@@ -28,7 +28,7 @@ export interface LocationLike {
  * host-channel overrides from the query too. Never from the router path:
  * the browser URL is the versioned file, whatever page it shows.
  */
-export function resolveRuntimeContext(location: LocationLike, build = { variant: __ACME_VARIANT__, entry: __ACME_ENTRY__, version: __APP_VERSION__ }): RuntimeContext {
+export function resolveRuntimeContext(location: LocationLike, build = { variant: __PRERENDER_PAY_VARIANT__, entry: __PRERENDER_PAY_ENTRY__, version: __APP_VERSION__ }): RuntimeContext {
   const input = { host: location.host, pathname: location.pathname, search: location.search }
   const exact = resolvePageModel(input, MARKETS).ok
   const page = resolvePageModelOrDefault(input, MARKETS)

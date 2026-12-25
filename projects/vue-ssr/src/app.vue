@@ -19,7 +19,7 @@ import { createHostAdapter } from '~/services/host-adapter'
 import { createLogger } from '~/services/logger'
 
 
-const logger = createLogger(__ACME_VARIANT__)
+const logger = createLogger(__PRERENDER_PAY_VARIANT__)
 // Loaded once per request by plugins/01.checkout.ts, which also set the locale.
 const { data, error } = useNuxtApp().$checkout
 
@@ -44,7 +44,7 @@ const upgradeError = ref<string | null>(null)
 function maybeReady() {
   if (reported || !formReady || !settingsReady || !collector) return
   reported = true
-  performance.mark('acme:ready')
+  performance.mark('prerender-pay:ready')
   collector.markReady()
 }
 function onCheckoutReady() {
@@ -53,15 +53,15 @@ function onCheckoutReady() {
 }
 
 onMounted(async () => {
-  performance.mark('acme:hydrated')
+  performance.mark('prerender-pay:hydrated')
   if (!data.value) return
-  collector = createMetricsCollector({ variant: __ACME_VARIANT__, entry: __ACME_ENTRY__, page: data.value.page })
+  collector = createMetricsCollector({ variant: __PRERENDER_PAY_VARIANT__, entry: __PRERENDER_PAY_ENTRY__, page: data.value.page })
   try {
-    performance.mark('acme:handshake:start')
-    const result = await createHostAdapter({ variant: __ACME_VARIANT__, version: __APP_VERSION__ }).connect()
+    performance.mark('prerender-pay:handshake:start')
+    const result = await createHostAdapter({ variant: __PRERENDER_PAY_VARIANT__, version: __APP_VERSION__ }).connect()
     // The URL wins over the host, as in every variant.
     const settings = assertCompleteSettings(applyUrlSettings(result.settings, data.value.url))
-    performance.mark('acme:handshake:end')
+    performance.mark('prerender-pay:handshake:end')
     collector.setHostStartTime(settings.hostStartTime)
     if (settings.preselectedMethod) select(settings.preselectedMethod)
     theme.value = settings.theme
@@ -79,7 +79,7 @@ onMounted(async () => {
     <Alert.Root data-testid="error">
       <Alert.Indicator />
       <Alert.Content>
-        <Alert.Title>Acme Pay</Alert.Title>
+        <Alert.Title>Prerender Pay</Alert.Title>
         <Alert.Description>{{ upgradeError ?? error?.message }}</Alert.Description>
       </Alert.Content>
     </Alert.Root>

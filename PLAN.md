@@ -29,15 +29,15 @@ These are canonical in `contract/`, and copied into each project that needs them
 This is the same shape as production.
 
 ```
-Production:  https://cashier.acme-pay.pl/deposit?locale=pl-PL            (…/v1.2.0/deposit pins a release)
+Production:  https://checkout.prerender-pay.pl/deposit?locale=pl-PL            (…/v1.2.0/deposit pins a release)
 Local:       http://pl.localhost:8080/vue-ssg/deposit?locale=pl-PL      (no setup)
-             https://cashier.acme-pay.pl/vue-ssg/deposit?locale=pl-PL  (pnpm run setup:domains)
+             https://checkout.prerender-pay.pl/vue-ssg/deposit?locale=pl-PL  (pnpm run setup:domains)
 ```
 
 The CloudFront Function (viewer-request, `cloudfront-js-2.0`) resolves the request in four steps:
 
 1. **Market** comes from the host, using a regular expression.
-   - Production: `cashier.acme-pay.{tld}`, with a TLD → market map (`pl`, `ro`, `gr`, `com.br` → `br`).
+   - Production: `checkout.prerender-pay.{tld}`, with a TLD → market map (`pl`, `ro`, `gr`, `com.br` → `br`).
    - Local: `{market}.localhost` with no setup, or the production hosts over HTTPS after `pnpm run setup:domains` (hosts file + mkcert, run by you).
    - Demo-only fallback: `?market=`, for CloudFront default domains.
 2. **Locale** comes from the `locale` query parameter, and must belong to the market.
@@ -65,8 +65,8 @@ Latency is added by the edge server according to the active network profile (see
 
 The showcase acts as the host app.
 
-1. The app sends `{ type: 'acme:hello', variant, version }` to `window.parent`.
-2. The host replies `{ type: 'acme:settings', settings: { channel: 'web'|'android'|'ios', theme: 'light'|'dark', preselectedMethod?, hostStartTime } }`.
+1. The app sends `{ type: 'prerender-pay:hello', variant, version }` to `window.parent`.
+2. The host replies `{ type: 'prerender-pay:settings', settings: { channel: 'web'|'android'|'ios', theme: 'light'|'dark', preselectedMethod?, hostStartTime } }`.
    - The showcase can delay the reply (the "host reply delay" control).
 3. The app waits for the settings, with a configurable timeout (default 10 s).
    - When the app runs standalone (`window.parent === window`), it uses defaults immediately.
@@ -74,11 +74,11 @@ The showcase acts as the host app.
 
 ### 0.5 Ready and metrics
 
-- The app sends `{ type: 'acme:ready' }` **once**. That happens when the default method's form is mounted with live data and event handlers attached.
+- The app sends `{ type: 'prerender-pay:ready' }` **once**. That happens when the default method's form is mounted with live data and event handlers attached.
 - After Ready, the app finalises LCP (at Ready + 500 ms, or on `visibilitychange`). Then it posts:
 
 ```ts
-{ type: 'acme:metrics', variant: 'vue-ssg', runId, page: { market, locale, journey },
+{ type: 'prerender-pay:metrics', variant: 'vue-ssg', runId, page: { market, locale, journey },
   metrics: {
     ttfb, fcp, lcp, ready,                // ms since navigationStart
     readyFromHostStart,                   // ms since settings.hostStartTime
@@ -163,12 +163,12 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - `test`: `pnpm -r --workspace-concurrency=1 --if-present run test`
   - `test:browser`: `pnpm -r --workspace-concurrency=1 --if-present run test:browser`
   - `start`: `node scripts/start-all.ts`. It builds the static variants, starts the edge server (8080), the Nuxt server (3001) and the Next server (3002), and serves the showcase at `/`.
-  - `measure`: `pnpm --filter @acme-demo/showcase run measure`
+  - `measure`: `pnpm --filter @prerender-pay/showcase run measure`
   - `check`: `node scripts/check-sync.ts && node scripts/check-standalone.ts && node scripts/check-links.ts && node scripts/check-leaks.ts`
   - `verify`: `pnpm run build && pnpm run test && pnpm run check`
 - `scripts/start-all.ts` must tolerate projects that don't exist yet, so every commit stays runnable.
 - `scripts/check-standalone.ts` runs each project outside the repo, as described in `CLAUDE.md` Rule 1.
-- `scripts/check-leaks.ts` scans tracked files for the names in `.context/talk-baseline.md`. It reads that list from `.context/leak-terms.txt`, a local-only file that already exists, with one case-insensitive regex per line. It ignores matches inside the exact URL of `articles.continuousDeployment` from `links.json`, and inside the fictional hostname `cashier.acme-pay.*`. When the file is missing (for example in CI or a fresh clone), it falls back to generic patterns and **never prints the terms**.
+- `scripts/check-leaks.ts` scans tracked files for the names in `.context/talk-baseline.md`. It reads that list from `.context/leak-terms.txt`, a local-only file that already exists, with one case-insensitive regex per line. It ignores matches only inside the exact URL of `articles.continuousDeployment` from `links.json`. When the file is missing (for example in CI or a fresh clone), it falls back to generic patterns and **never prints the terms**.
 - `contract/`:
   - the fixtures;
   - `page-model.ts` (normalise → split → validate → canonical path and file);
@@ -183,13 +183,13 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
 
 - **`src/cloudfront-function.js`**, written to the CloudFront Functions JS 2.0 constraints (no imports, `function handler(event)`).
   - Unit tests load it with `node:vm`.
-  - Cases must include the exact example `https://cashier.domain.pl/v1.2.0/deposit?locale=pl-PL` → `/ssg/pl/pl-PL/deposit/index-v1.2.0.html`.
+  - Cases must include the exact example `https://checkout.domain.pl/v1.2.0/deposit?locale=pl-PL` → `/ssg/pl/pl-PL/deposit/index-v1.2.0.html`.
   - Also cover: wrong locale for the market, unknown page, missing version, uppercase input, and the `?market=` fallback.
 - **`src/server.ts`**, a dependency-free Node `http` server on port 8080. It:
   - reads `edge.config.json` (prefix → static `dist` path, or a proxy target for SSR);
   - applies **the same function file** to SSG prefixes;
   - serves the mock API;
-  - adds latency per network profile: `none`, `europe` (~20 ms per round trip), `brazil` (~100 ms per round trip). Select it with the `x-acme-profile` cookie set by the showcase;
+  - adds latency per network profile: `none`, `europe` (~20 ms per round trip), `brazil` (~100 ms per round trip). Select it with the `x-prerender-pay-profile` cookie set by the showcase;
   - supports a `cold` mode (`Cache-Control: no-store` plus cache-busting);
   - logs each request with its variant.
 - With zero targets configured, it still runs and serves the mock API, so it stays self-contained.
@@ -352,7 +352,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
 
 These are pre-answered so the build can run in one go. The maintainer can override any of them at kickoff. If something else comes up, choose the safest reasonable option and record it in `.context/PROGRESS.md`.
 
-1. **Host → market in production:** TLD-based, `cashier.acme-pay.{tld}` with `pl`, `ro`, `gr` and `com.br` → `br`. Locally it's `{market}.localhost`, with a demo-only `?market=` fallback. **An unknown or invalid combination falls back to the SPA entry (HTTP 200), not a 404.**
+1. **Host → market in production:** TLD-based, `checkout.prerender-pay.{tld}` with `pl`, `ro`, `gr` and `com.br` → `br`. Locally it's `{market}.localhost`, with a demo-only `?market=` fallback. **An unknown or invalid combination falls back to the SPA entry (HTTP 200), not a 404.**
 2. **How the host chooses SSG vs SPA:** a per-market flag in the host.
    - The showcase plays the host. It has a per-market "entry" toggle (`spa` or `ssg`, defaulting to `ssg` where a prerender exists), as well as choosing variants explicitly.
    - Both entries are always deployed, and the SPA is the fallback.

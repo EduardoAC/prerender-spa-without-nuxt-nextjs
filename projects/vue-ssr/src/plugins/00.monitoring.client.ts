@@ -2,10 +2,10 @@
 import { MONITORING_CONFIG, startMonitoring } from '~/services/monitoring'
 
 export default defineNuxtPlugin({
-  name: 'acme-monitoring',
+  name: 'prerender-pay-monitoring',
   enforce: 'pre',
   setup() {
-    performance.mark('acme:bootstrap')
+    performance.mark('prerender-pay:bootstrap')
     startMonitoring(MONITORING_CONFIG)
   },
 })

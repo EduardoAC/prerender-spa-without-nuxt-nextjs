@@ -1,5 +1,5 @@
 {
-  "name": "@acme-demo/vue-ssr",
+  "name": "@prerender-pay/vue-ssr",
   "version": "1.2.0",
   "private": true,
   "description": "The same Vue checkout as a Nuxt 4 server-side rendering (SSR) app: market from the host, data fetched on the server per request, hydration, then the host handshake. The SSR comparison point for prerendering a Vue SPA without Nuxt.",

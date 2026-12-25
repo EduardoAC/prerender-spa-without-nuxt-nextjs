@@ -18,7 +18,7 @@ const at = (host: string, page: string, search: string) => ({ host, pathname: `/
 describe('server-side loading', () => {
   test('page model from the host and query; two API calls (the translations are files of the app); payments resolved', async () => {
     calls.length = 0
-    const data = await loadCheckout(at('cashier.acme-pay.com.br', 'deposit', '?locale=pt-BR'), getJson)
+    const data = await loadCheckout(at('checkout.prerender-pay.com.br', 'deposit', '?locale=pt-BR'), getJson)
     expect(data.page).toEqual({ market: 'br', locale: 'pt-BR', journey: 'deposit', version: '1.2.0' })
     expect(data.exact).toBe(true)
     expect(calls.sort()).toEqual(['/api/br/eligibility?journey=deposit', '/api/br/player'])

@@ -44,13 +44,13 @@ export const localesFor = (market: string): string[] => MARKETS.markets[market]?
 
 /**
  * The host that names a market. Over HTTPS (local domains set up with
- * `pnpm run setup:domains`) it's the production host, cashier.acme-pay.{tld};
+ * `pnpm run setup:domains`) it's the production host, checkout.prerender-pay.{tld};
  * over plain HTTP it's {market}.localhost, which needs no setup.
  */
 export function marketHost(edge: URL, market: string): string {
   if (edge.protocol === 'https:') {
     const tld = Object.entries(MARKETS.tldToMarket).find(([, id]) => id === market)?.[0]
-    if (tld) return `cashier.acme-pay.${tld}`
+    if (tld) return `checkout.prerender-pay.${tld}`
   }
   return `${market}.${edge.hostname}`
 }

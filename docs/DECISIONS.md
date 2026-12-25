@@ -76,9 +76,9 @@ Every project pins exact versions. Each pin is the newest release that's at leas
 | Nuxt and Next.js stub the card SDK in the server build | The RO and GR deposit pages default to card, and the card SDK touches `window`. |
 | Next.js: the card SDK stub is a Turbopack loader rule with a path condition: `{ all: [{ not: 'browser' }, { path: /(^\|[\\/])src[\\/]sdk[\\/]card-sdk\.ts$/ }] }` | Turbopack's `*` glob doesn't cross `/`. The path is root-relative when the project runs outside the repo, and `check-standalone` caught that. |
 | Next.js: `Server-Timing` comes from a custom server (`scripts/start.ts`) that wraps `res.writeHead` | Render time is known only once rendering ends, and the App Router has no hook to add it as a header. API time is collected per request in a `globalThis` map. |
-| Next.js: values are injected with `compiler.define` (`__ACME_*__`, `__APP_VERSION__`, `import.meta.env.DEV`) | The same build-time constants as the Vite variants. |
+| Next.js: values are injected with `compiler.define` (`__PRERENDER_PAY_*__`, `__APP_VERSION__`, `import.meta.env.DEV`) | The same build-time constants as the Vite variants. |
 | Ready in SSR = the default method has hydrated AND the handshake has finished | The same definition as the other variants. |
-| SSR data fetches go through the edge with `x-acme-origin: server` | The edge applies the smaller server-to-API latency of the active network profile. When run standalone, each SSR project serves its own mock routes. |
+| SSR data fetches go through the edge with `x-prerender-pay-origin: server` | The edge applies the smaller server-to-API latency of the active network profile. When run standalone, each SSR project serves its own mock routes. |
 
 ## Translations
 
@@ -106,12 +106,13 @@ Every project pins exact versions. Each pin is the newest release that's at leas
 
 | Decision | Why |
 |---|---|
-| The page in the path, the locale in the query: `/{page}?locale=…` | The URL reads like the product (`https://cashier.acme-pay.pl/deposit?locale=en-GB`). The brief first put the page in the query (`?page=`); the author changed it. `?page=` is no longer read, so there's one form to resolve and test. |
+| The page in the path, the locale in the query: `/{page}?locale=…` | The URL reads like the product (`https://checkout.prerender-pay.pl/deposit?locale=en-GB`). The brief first put the page in the query (`?page=`); the author changed it. `?page=` is no longer read, so there's one form to resolve and test. |
 | An optional `v1.2.0` segment pins a release; without it, the edge serves the current one | Keeps the release model: a pinned file never changes, the current-release alias does. The showcase and the measurements pin the release, so runs stay comparable. |
 | The function sends every other page path under a static prefix to the variant's SPA entry | With the page in the path, `/vue-spa/deposit` is no file on S3. Rewriting it at the edge keeps "the SPA is the fallback" true in AWS, not only in the local edge server. |
 | en-GB and es-ES in every market | The author asked for English and Spanish everywhere, after each market's own language. 13 market × locale pairs, so 26 prerendered pages per SSG build. |
 | Production host names locally are opt-in: hosts file + mkcert, run by you | They need admin rights and a new trusted CA, which a demo shouldn't take on its own. `pnpm run setup:domains` checks and prints the steps. `{market}.localhost` on HTTP 8080 stays the zero-setup default, and the measurements use it. |
-| The edge serves root page paths from one variant (`rootCheckout`) | In production one checkout answers `https://cashier.acme-pay.pl/deposit`. Locally the showcase owns `/`, so only the page paths the function rewrites go to the variant. |
+| The edge serves root page paths from one variant (`rootCheckout`) | In production one checkout answers `https://checkout.prerender-pay.pl/deposit`. Locally the showcase owns `/`, so only the page paths the function rewrites go to the variant. |
+| The fictional brand is Prerender Pay, on `checkout.prerender-pay.{tld}`, with `@prerender-pay/*` packages | It replaced Acme Pay on `cashier.acme-pay.{tld}`. The subdomain must not echo any real product, and the brand names the technique the repo teaches, so screenshots and demos carry the topic. |
 | A CloudFront Function, not Lambda@Edge | It runs at every edge location with no network and no imports, in microseconds. The same file runs locally and in AWS. |
 | The allow-list is embedded in the function, generated from `markets.json` | CloudFront Functions can't import files. One deploy changes the logic and the list together, so they can't drift the way a KeyValueStore could. |
 | The function also maps the mock API onto JSON files | S3 can't key an object by its query string. The local edge answers the API itself, before the function runs. |

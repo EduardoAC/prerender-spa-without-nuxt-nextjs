@@ -31,7 +31,7 @@ import { MARKETS, type RuntimeContext } from './runtime-context'
 import { createI18nFor, type LocaleMessages, loadTranslations } from '@/i18n'
 
 export const mark = (name: string) => {
-  if (typeof performance !== 'undefined') performance.mark(`acme:${name}`)
+  if (typeof performance !== 'undefined') performance.mark(`prerender-pay:${name}`)
 }
 
 /** Step 3: the settings handshake. The URL wins over the host. */

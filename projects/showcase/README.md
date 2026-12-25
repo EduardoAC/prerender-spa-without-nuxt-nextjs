@@ -13,7 +13,7 @@ This is a React + Park UI host app. It embeds the same checkout built six ways (
 
 ## How it works
 
-- **It's the host.** Each checkout runs in an iframe and sends `acme:hello`. The showcase answers with `acme:settings`, including `hostStartTime`, after the **host reply delay** you choose ([`src/lib/host.ts`](src/lib/host.ts)). It listens for `acme:ready` (the live "usable" badge) and `acme:metrics` (the numbers). Metrics from an earlier run are ignored by run id.
+- **It's the host.** Each checkout runs in an iframe and sends `prerender-pay:hello`. The showcase answers with `prerender-pay:settings`, including `hostStartTime`, after the **host reply delay** you choose ([`src/lib/host.ts`](src/lib/host.ts)). It listens for `prerender-pay:ready` (the live "usable" badge) and `prerender-pay:metrics` (the numbers). Metrics from an earlier run are ignored by run id.
 - **One at a time.** The runner ([`src/lib/runner.ts`](src/lib/runner.ts)) loads the selected variants one after the other, N times, so they don't compete for the same CPU and network while they're measured. Each frame is scrolled into view before it loads, because Chrome doesn't render off-screen cross-origin frames.
 - **Network profile and cache mode** are set on the edge server (`POST /__edge/session`), because cookies set on `localhost` don't reach the `{market}.localhost` iframes. Cold mode makes the edge answer with `Cache-Control: no-store`. Files the browser cached during earlier warm runs can still come from its memory cache; for strictly cold numbers, use `pnpm run measure`, which starts a fresh browser context for every run.
 - **The host's per-market flag.** In production the host chooses the entry per market. The "SSG entry" control is that flag: "SPA fallback" adds `?entry=spa`, the edge serves the SSG project's SPA entry, and its runs get their own row ("· SPA entry"). The SPA is always deployed next to the prerendered pages, as the fallback.
@@ -86,7 +86,7 @@ It prints a table of the 60 loads. Run it with the demo running (`pnpm start` at
 
 From the repo root, `pnpm install && pnpm start` builds everything and serves the showcase at **http://localhost:8080**, through the edge server. Each variant loads from `{market}.localhost`.
 
-Opened over HTTPS (**https://localhost**, after `pnpm run setup:domains`, see the [edge README](../edge/README.md#production-host-names-on-your-machine-https)), the showcase loads each variant from its production host instead: `https://cashier.acme-pay.pl/vue-ssg/v1.2.0/deposit?locale=en-GB`. `pnpm run measure` and `pnpm run parity` stay on `{market}.localhost`, so they need no setup and their numbers stay comparable.
+Opened over HTTPS (**https://localhost**, after `pnpm run setup:domains`, see the [edge README](../edge/README.md#production-host-names-on-your-machine-https)), the showcase loads each variant from its production host instead: `https://checkout.prerender-pay.pl/vue-ssg/v1.2.0/deposit?locale=en-GB`. `pnpm run measure` and `pnpm run parity` stay on `{market}.localhost`, so they need no setup and their numbers stay comparable.
 
 On its own:
 

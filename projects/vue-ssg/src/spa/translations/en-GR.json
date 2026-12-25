@@ -1,5 +1,5 @@
 {
-  "brand": "Acme Pay",
+  "brand": "Prerender Pay",
   "market": { "br": "Brazil", "pl": "Poland", "ro": "Romania", "gr": "Greece" },
   "journey": { "deposit": "Deposit", "withdrawal": "Withdrawal" },
   "title": { "deposit": "Add funds to your account", "withdrawal": "Withdraw from your account" },

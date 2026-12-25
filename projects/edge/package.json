@@ -1,5 +1,5 @@
 {
-  "name": "@acme-demo/edge",
+  "name": "@prerender-pay/edge",
   "version": "1.0.0",
   "private": true,
   "description": "CloudFront Function (viewer request) that resolves market, locale and page to a prerendered file at the edge, plus a dependency-free local edge server with network profiles and a mock API.",

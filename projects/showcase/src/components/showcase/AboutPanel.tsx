@@ -11,7 +11,7 @@ export function AboutPanel() {
       <Card.Header>
         <Card.Title>About this demo</Card.Title>
         <Card.Description>
-          One fictional multi-market checkout, Acme Pay, built six ways: a Vue and a React SPA, an SSG wrapper around each (no rewrite of the SPA), and the same checkout in
+          One fictional multi-market checkout, Prerender Pay, built six ways: a Vue and a React SPA, an SSG wrapper around each (no rewrite of the SPA), and the same checkout in
           Nuxt and Next.js. It backs the talk “{TALK.title}”, {TALK.event}, {talkDate}.
         </Card.Description>
       </Card.Header>

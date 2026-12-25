@@ -13,7 +13,7 @@ const STUBS: Record<string, string> = {
 
 export function clientOnlyStubs(stubs: Record<string, string> = STUBS): Plugin {
   return {
-    name: 'acme-client-only-stubs',
+    name: 'prerender-pay-client-only-stubs',
     enforce: 'pre',
     load(id, options) {
       if (!options?.ssr) return null

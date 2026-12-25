@@ -76,7 +76,7 @@ if (!children.length) {
 
 setTimeout(() => {
   const https = existsSync(join(root, 'projects/edge/.certs/cert.pem'))
-    ? '  With HTTPS: https://localhost (or :8443, the edge log says which), variants on https://cashier.acme-pay.{tld}/{variant}/{page}\n'
+    ? '  With HTTPS: https://localhost (or :8443, the edge log says which), variants on https://checkout.prerender-pay.{tld}/{variant}/{page}\n'
     : '  Production host names over HTTPS: pnpm run setup:domains\n'
   console.log(`\n  Demo running → http://localhost:${EDGE_PORT}\n  (variants load from http://{market}.localhost:${EDGE_PORT}/{variant}/{page}?locale=…)\n${https}  Press Ctrl+C to stop.\n`)
 }, 1500)

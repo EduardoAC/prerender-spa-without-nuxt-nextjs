@@ -4,7 +4,7 @@ import type { Channel, HostSettings, Theme } from '../contract/handshake'
 import type { MetricsMessage } from '../contract/metrics'
 
 export interface HostOptions {
-  /** Delay before answering `acme:hello`: a slow host. */
+  /** Delay before answering `prerender-pay:hello`: a slow host. */
   delayMs: number
   channel: Channel
   theme: Theme
@@ -42,17 +42,17 @@ export function createHost(win: HostWindow, initial: HostOptions, now: () => num
 
   const listener: Listener = (event) => {
     const data = event.data as { type?: string; runId?: string | null } | null
-    if (!data?.type?.startsWith('acme:')) return
+    if (!data?.type?.startsWith('prerender-pay:')) return
     const slot = [...slots.values()].find((candidate) => candidate.frame() !== null && candidate.frame() === event.source)
     if (!slot) return
-    if (data.type === 'acme:hello') {
+    if (data.type === 'prerender-pay:hello') {
       slot.events.onHello?.(now() - slot.hostStartTime)
       const settings: HostSettings = { channel: options.channel, theme: options.theme, hostStartTime: slot.hostStartTime }
       const source = event.source as Window
-      setTimeout(() => source.postMessage({ type: 'acme:settings', settings }, '*'), options.delayMs)
-    } else if (data.type === 'acme:ready') {
+      setTimeout(() => source.postMessage({ type: 'prerender-pay:settings', settings }, '*'), options.delayMs)
+    } else if (data.type === 'prerender-pay:ready') {
       slot.events.onReady?.(now() - slot.hostStartTime)
-    } else if (data.type === 'acme:metrics' && data.runId === slot.runId) {
+    } else if (data.type === 'prerender-pay:metrics' && data.runId === slot.runId) {
       // Metrics from an earlier run of the same frame are ignored.
       slot.events.onMetrics?.(data as MetricsMessage)
     }

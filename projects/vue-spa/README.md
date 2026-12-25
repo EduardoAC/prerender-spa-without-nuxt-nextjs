@@ -18,7 +18,7 @@ A Vue 3 + Vite + Pinia single-page app (SPA) that decides everything at runtime:
 | 6 | **Each enabled method is its own async chunk** (`defineAsyncComponent`), requested only now: one more round trip. | [`src/methods/lazy.ts`](src/methods/lazy.ts) |
 | 7 | **Ready** when the default method mounts: the skeleton goes, and the form is visible and usable in the same frame. | [`src/App.vue`](src/App.vue) |
 
-Each stage leaves a `performance.mark('acme:…')`, so the DevTools Performance panel shows the chain directly.
+Each stage leaves a `performance.mark('prerender-pay:…')`, so the DevTools Performance panel shows the chain directly.
 
 **What to look for** (directional, never tuned):
 

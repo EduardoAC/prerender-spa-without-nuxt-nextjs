@@ -70,9 +70,9 @@ for (const page of pages) {
     tab.on('pageerror', (error) => logs.push(`pageerror: ${error.message}`))
     try {
       await tab.goto(target.toString(), { waitUntil: 'domcontentloaded' })
-      await tab.waitForFunction(() => ((window as unknown as { __acmeMessages?: { type: string }[] }).__acmeMessages ?? []).some((m) => m.type === 'acme:metrics'), null, { timeout: 30_000 })
+      await tab.waitForFunction(() => ((window as unknown as { __prerenderPayMessages?: { type: string }[] }).__prerenderPayMessages ?? []).some((m) => m.type === 'prerender-pay:metrics'), null, { timeout: 30_000 })
       const reading = await tab.evaluate(() => ({
-        entry: ((window as unknown as { __acmeMessages?: { type: string; entry?: string }[] }).__acmeMessages ?? []).find((m) => m.type === 'acme:metrics')?.entry,
+        entry: ((window as unknown as { __prerenderPayMessages?: { type: string; entry?: string }[] }).__prerenderPayMessages ?? []).find((m) => m.type === 'prerender-pay:metrics')?.entry,
         lang: document.documentElement.lang,
         text: (document.querySelector('[data-testid="checkout"]')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
         resources: performance.getEntriesByType('resource').map((entry) => new URL(entry.name).pathname),

@@ -2,5 +2,5 @@
 // the one shared config, as in every variant.
 import { MONITORING_CONFIG, startMonitoring } from '@/services/monitoring'
 
-performance.mark('acme:bootstrap')
+performance.mark('prerender-pay:bootstrap')
 startMonitoring(MONITORING_CONFIG)

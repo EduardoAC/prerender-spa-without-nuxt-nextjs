@@ -23,12 +23,12 @@ describe('the host role', () => {
     const events = { onHello: vi.fn(), onReady: vi.fn(), onMetrics: vi.fn() }
     host.start('vue-ssg', () => frame as unknown as Window, 'run-1', events)
     clock = 1_040
-    send({ type: 'acme:hello', variant: 'vue-ssg', version: '1.2.0' })
+    send({ type: 'prerender-pay:hello', variant: 'vue-ssg', version: '1.2.0' })
     expect(events.onHello).toHaveBeenCalledWith(40)
     vi.advanceTimersByTime(299)
     expect(frame.postMessage).not.toHaveBeenCalled()
     vi.advanceTimersByTime(1)
-    expect(frame.postMessage).toHaveBeenCalledWith({ type: 'acme:settings', settings: { channel: 'web', theme: 'light', hostStartTime: 1_000 } }, '*')
+    expect(frame.postMessage).toHaveBeenCalledWith({ type: 'prerender-pay:settings', settings: { channel: 'web', theme: 'light', hostStartTime: 1_000 } }, '*')
   })
 
   test('Ready and metrics go to the frame they came from; stale metrics and other windows are ignored', () => {
@@ -36,10 +36,10 @@ describe('the host role', () => {
     const host = createHost(win, { delayMs: 0, channel: 'web', theme: 'light' }, () => 0)
     const events = { onReady: vi.fn(), onMetrics: vi.fn() }
     host.start('react-ssr', () => frame as unknown as Window, 'run-2', events)
-    send({ type: 'acme:ready', variant: 'react-ssr' })
-    send({ type: 'acme:metrics', runId: 'run-1' })
-    send({ type: 'acme:metrics', runId: 'run-2' }, { postMessage() {} })
-    send({ type: 'acme:metrics', runId: 'run-2' })
+    send({ type: 'prerender-pay:ready', variant: 'react-ssr' })
+    send({ type: 'prerender-pay:metrics', runId: 'run-1' })
+    send({ type: 'prerender-pay:metrics', runId: 'run-2' }, { postMessage() {} })
+    send({ type: 'prerender-pay:metrics', runId: 'run-2' })
     send({ type: 'something-else' })
     expect(events.onReady).toHaveBeenCalledTimes(1)
     expect(events.onMetrics).toHaveBeenCalledTimes(1)

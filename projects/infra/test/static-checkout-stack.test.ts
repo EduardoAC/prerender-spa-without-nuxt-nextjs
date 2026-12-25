@@ -12,7 +12,7 @@ const { Template, Match, Annotations } = assertions
 const markets = JSON.parse(readFileSync(new URL('../fixtures/markets.json', import.meta.url), 'utf8'))
 
 function fakeDistRoot(variants: readonly string[]) {
-  const root = mkdtempSync(join(tmpdir(), 'acme-infra-'))
+  const root = mkdtempSync(join(tmpdir(), 'prerender-pay-infra-'))
   for (const variant of variants) {
     mkdirSync(join(root, variant, 'dist', 'assets'), { recursive: true })
     writeFileSync(join(root, variant, 'dist', 'index-v1.2.0.html'), '<!doctype html>')

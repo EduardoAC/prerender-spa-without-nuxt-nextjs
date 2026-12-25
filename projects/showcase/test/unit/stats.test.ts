@@ -5,7 +5,7 @@ import { median, p90, percentile, resultKey, type RunResult, summarise, toCsv } 
 const byType = (script: number, fetch = 0) => ({ document: 1000, script, css: 500, fetch, font: 0, img: 0, other: 0 })
 function message(variant: string, ready: number, lcp: number | null, extra: Partial<MetricsMessage['metrics']> = {}): MetricsMessage {
   return {
-    type: 'acme:metrics',
+    type: 'prerender-pay:metrics',
     variant,
     runId: 'r',
     page: { market: 'pl', locale: 'pl-PL', journey: 'deposit' },

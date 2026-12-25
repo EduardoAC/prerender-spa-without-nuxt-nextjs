@@ -86,18 +86,18 @@ test('serves the prerendered file for a known combination, without changing the 
 })
 
 test('a page path at the root is answered by the root checkout, like production; / stays the showcase', async () => {
-  const page = await get('/v1.2.0/deposit?locale=pl-PL', { host: 'cashier.acme-pay.pl' })
+  const page = await get('/v1.2.0/deposit?locale=pl-PL', { host: 'checkout.prerender-pay.pl' })
   assert.equal(page.text, 'PRERENDERED pl deposit')
   // A known page the build has no file for: the root checkout's SPA entry.
-  assert.equal((await get('/deposit?locale=pt-BR', { host: 'cashier.acme-pay.pl' })).text, 'SPA alias')
+  assert.equal((await get('/deposit?locale=pt-BR', { host: 'checkout.prerender-pay.pl' })).text, 'SPA alias')
   // Not a checkout page: the showcase, as before.
-  assert.equal((await get('/bonus', { host: 'cashier.acme-pay.pl' })).text, 'SHOWCASE')
-  assert.equal((await get('/', { host: 'cashier.acme-pay.pl' })).text, 'SHOWCASE')
+  assert.equal((await get('/bonus', { host: 'checkout.prerender-pay.pl' })).text, 'SHOWCASE')
+  assert.equal((await get('/', { host: 'checkout.prerender-pay.pl' })).text, 'SHOWCASE')
   assert.equal((await get('/index.html')).text, 'SHOWCASE')
 })
 
 test('the page path without a version serves the current release', async () => {
-  const res = await get('/vue-ssg/deposit?locale=es-ES', { host: 'cashier.acme-pay.pl' })
+  const res = await get('/vue-ssg/deposit?locale=es-ES', { host: 'checkout.prerender-pay.pl' })
   assert.equal(res.status, 200)
   assert.equal(res.text, 'PRERENDERED pl deposit es-ES, current release')
 })
@@ -136,10 +136,10 @@ test('serves the mock API from fixtures', async () => {
 
 test('the network profile cookie adds one round trip per request', async () => {
   const fast = await get('/api/pl/player')
-  const slow = await get('/api/pl/player', { headers: { cookie: 'x-acme-profile=brazil' } })
+  const slow = await get('/api/pl/player', { headers: { cookie: 'x-prerender-pay-profile=brazil' } })
   assert.ok(slow.ms >= 95, `expected ~100 ms, got ${slow.ms}`)
   assert.ok(fast.ms < 80, `expected no added latency, got ${fast.ms}`)
-  const server = await get('/api/pl/player', { headers: { cookie: 'x-acme-profile=brazil', 'x-acme-origin': 'server' } })
+  const server = await get('/api/pl/player', { headers: { cookie: 'x-prerender-pay-profile=brazil', 'x-prerender-pay-origin': 'server' } })
   assert.ok(server.ms < 60, `server-to-API latency should be smaller, got ${server.ms}`)
 })
 

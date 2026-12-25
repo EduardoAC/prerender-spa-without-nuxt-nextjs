@@ -16,7 +16,7 @@ import { usePaymentsStore } from './stores/payments'
 mark('bootstrap')
 // Error monitoring first, with the one shared config.
 startMonitoring(MONITORING_CONFIG)
-const logger = createLogger(__ACME_VARIANT__)
+const logger = createLogger(__PRERENDER_PAY_VARIANT__)
 
 // The runtime context: market from the host, locale, journey and theme from the query.
 const context = resolveRuntimeContext(window.location)

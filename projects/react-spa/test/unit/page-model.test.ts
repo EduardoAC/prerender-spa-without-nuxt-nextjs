@@ -16,13 +16,13 @@ const at = (host: string, path: string, search: string) => resolvePageModel({ ho
 
 describe('page model: normalise → split → validate → canonical', () => {
   test('production host, page in the path, locale in the query', () => {
-    const result = at('cashier.acme-pay.pl', '/deposit', '?locale=pl-PL')
+    const result = at('checkout.prerender-pay.pl', '/deposit', '?locale=pl-PL')
     expect(result).toEqual({ ok: true, model: { market: 'pl', locale: 'pl-PL', journey: 'deposit', version: null } })
     if (result.ok) expect(canonicalFile(result.model)).toBe('ssg/pl/pl-PL/deposit/index.html')
   })
 
   test('a v1.2.0 segment before the page pins the release', () => {
-    const result = at('cashier.acme-pay.pl', '/v1.2.0/withdrawal', '?locale=en-GB')
+    const result = at('checkout.prerender-pay.pl', '/v1.2.0/withdrawal', '?locale=en-GB')
     expect(result).toEqual({ ok: true, model: { market: 'pl', locale: 'en-GB', journey: 'withdrawal', version: '1.2.0' } })
     if (result.ok) expect(canonicalFile(result.model)).toBe('ssg/pl/en-GB/withdrawal/index-v1.2.0.html')
   })
@@ -35,18 +35,18 @@ describe('page model: normalise → split → validate → canonical', () => {
   })
 
   test('com.br maps to br, local hosts work, ports are ignored', () => {
-    expect(at('cashier.acme-pay.com.br', '/withdrawal', '?locale=pt-BR')).toMatchObject({ ok: true, model: { market: 'br' } })
+    expect(at('checkout.prerender-pay.com.br', '/withdrawal', '?locale=pt-BR')).toMatchObject({ ok: true, model: { market: 'br' } })
     expect(at('gr.localhost:8080', '/vue-spa/deposit', '?locale=el-GR')).toMatchObject({ ok: true, model: { market: 'gr', version: null } })
-    expect(at('cashier.acme-pay.gr:8443', '/vue-spa/v1.2.0/deposit', '?locale=es-ES')).toMatchObject({ ok: true, model: { market: 'gr', locale: 'es-ES', version: '1.2.0' } })
+    expect(at('checkout.prerender-pay.gr:8443', '/vue-spa/v1.2.0/deposit', '?locale=es-ES')).toMatchObject({ ok: true, model: { market: 'gr', locale: 'es-ES', version: '1.2.0' } })
   })
 
   test('normalises case', () => {
     expect(canonicaliseLocale('PL-pl')).toBe('pl-PL')
-    expect(at('CASHIER.ACME-PAY.PL', '/V1.2.0/Deposit', '?LOCALE=pl-pl')).toMatchObject({ ok: true, model: { locale: 'pl-PL', journey: 'deposit', version: '1.2.0' } })
+    expect(at('CHECKOUT.PRERENDER-PAY.PL', '/V1.2.0/Deposit', '?LOCALE=pl-pl')).toMatchObject({ ok: true, model: { locale: 'pl-PL', journey: 'deposit', version: '1.2.0' } })
   })
 
   test('English and Spanish in every market; rejects a locale from another market and unknown pages', () => {
-    for (const host of ['cashier.acme-pay.pl', 'cashier.acme-pay.ro', 'cashier.acme-pay.gr', 'cashier.acme-pay.com.br']) {
+    for (const host of ['checkout.prerender-pay.pl', 'checkout.prerender-pay.ro', 'checkout.prerender-pay.gr', 'checkout.prerender-pay.com.br']) {
       expect(at(host, '/deposit', '?locale=en-GB')).toMatchObject({ ok: true })
       expect(at(host, '/deposit', '?locale=es-ES')).toMatchObject({ ok: true })
     }

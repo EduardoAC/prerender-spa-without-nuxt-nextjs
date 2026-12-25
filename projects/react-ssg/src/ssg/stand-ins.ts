@@ -22,7 +22,7 @@ const translations = import.meta.glob<Messages>('../spa/translations/*.json', { 
 const limits = import.meta.glob<Eligibility>('../../fixtures/eligibility/*.json', { eager: true, import: 'default' })
 
 export function buildTimeContext(page: PageModel): RuntimeContext {
-  return { variant: __ACME_VARIANT__, entry: 'ssg', version: __APP_VERSION__, page, exact: true, theme: 'light', url: {} }
+  return { variant: __PRERENDER_PAY_VARIANT__, entry: 'ssg', version: __APP_VERSION__, page, exact: true, theme: 'light', url: {} }
 }
 
 /** Every method the market offers for the journey, enabled, with its published limits. */

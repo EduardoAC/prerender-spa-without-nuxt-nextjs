@@ -65,7 +65,7 @@ describe('vue-ssg in the browser (built output, through the edge function)', () 
     host = embed(url)
     const message = await host.metrics
     await new Promise((r) => setTimeout(r, 300))
-    expect(host.messages.filter((m) => m.type === 'acme:ready')).toHaveLength(1)
+    expect(host.messages.filter((m) => m.type === 'prerender-pay:ready')).toHaveLength(1)
     expect(message).toMatchObject({ variant: 'vue-ssg', entry: 'ssg', page: { market: 'br', locale: 'pt-BR', journey: 'deposit' } })
     expect(message.metrics.readyFromHostStart).toBeGreaterThan(0)
   })

@@ -4,14 +4,14 @@
 //
 // - Also serves HTTPS (443, or 8443 when 443 is taken) when .certs/ holds a
 //   certificate, so the production host names work locally:
-//   https://cashier.acme-pay.pl/vue-ssg/deposit?locale=en-GB. See
+//   https://checkout.prerender-pay.pl/vue-ssg/deposit?locale=en-GB. See
 //   scripts/setup-local-domains.ts.
 // - Runs the real CloudFront Function file (src/cloudfront-function.js) on
 //   every request, exactly as the viewer-request trigger does in AWS.
 // - Serves static targets (a prefix → a dist folder) and proxies SSR targets.
 // - Serves the mock API from fixtures/.
 // - Adds latency per network profile (none, europe, brazil), selected by the
-//   `x-acme-profile` cookie or by the session the showcase sets.
+//   `x-prerender-pay-profile` cookie or by the session the showcase sets.
 // - Supports a cold mode: `Cache-Control: no-store` everywhere.
 // - Logs each request with its variant.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
@@ -141,11 +141,11 @@ export function createEdgeServer(
     const started = Date.now()
     const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
     const cookies = parseCookies(req.headers.cookie)
-    const fromCookie = cookies['x-acme-profile']
+    const fromCookie = cookies['x-prerender-pay-profile']
     const profileName: ProfileName = isProfile(fromCookie) ? fromCookie : session.profile
     const profile = PROFILES[profileName]
-    const cold = (cookies['x-acme-cache'] ?? session.cache) === 'cold'
-    const fromServer = req.headers['x-acme-origin'] === 'server'
+    const cold = (cookies['x-prerender-pay-cache'] ?? session.cache) === 'cold'
+    const fromServer = req.headers['x-prerender-pay-origin'] === 'server'
     let variant = 'edge'
     let rewritten: string | null = null
     const finish = (status: number) =>
@@ -321,7 +321,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       })
       secure.listen(httpsPort, () => {
         const suffix = httpsPort === 443 ? '' : `:${httpsPort}`
-        console.log(`[edge] listening on https://localhost${suffix} (production host names: https://cashier.acme-pay.pl${suffix}/vue-ssg/deposit?locale=en-GB)`)
+        console.log(`[edge] listening on https://localhost${suffix} (production host names: https://checkout.prerender-pay.pl${suffix}/vue-ssg/deposit?locale=en-GB)`)
       })
     }
     listenTls(ports)

@@ -34,7 +34,7 @@ Server-Timing: render;dur=…, api;dur=…
   - [`src/instrumentation-client.ts`](src/instrumentation-client.ts).
 - **One optional catch-all route.** [`src/app/[[...path]]/page.tsx`](src/app/[[...path]]/page.tsx) renders every path, with `basePath: '/react-ssr'`. The browser URL is the page path (`/react-ssr/deposit?locale=…`, or `/react-ssr/v1.2.0/deposit?…` for a pinned release), and the page model comes from the host, the path and the query, as in every variant.
 - **Server-side data in a server component.** The page reads `headers()` (the host) and `searchParams`, then calls [`loadCheckout`](src/checkout/load.ts).
-  - Behind the edge (`API_BASE` set), the calls go to the edge's mock API over HTTP with `x-acme-origin: server`, so the network profile applies its smaller **server-to-API** latency.
+  - Behind the edge (`API_BASE` set), the calls go to the edge's mock API over HTTP with `x-prerender-pay-origin: server`, so the network profile applies its smaller **server-to-API** latency.
   - Standalone, the calls go to this app's own mock route handlers.
   - The data is passed to the client component as props, inside the RSC payload, so **the browser makes no API calls**.
 - **Translations are server-side imports.** The files live in [`src/translations/{locale}.json`](src/translations), synced from the repo's `contract/`. [`loadTranslations`](src/checkout/translations.ts) imports the page's locale on the server, in the same `Promise.all` as the two API calls, and the page passes the messages to the client checkout in its props. That's the App Router's own pattern for translations: no middleware or library routing, since the locale comes from the host and query, not from a `[lang]` segment. Only the page's locale travels to the browser, in the RSC payload with the HTML.
@@ -114,7 +114,7 @@ Next.js 16.4.6 with Turbopack (the default bundler), React 19.3.1, i18next 27.2.
 
 - **React version.** The App Router renders with the React build that ships inside Next.js, not the `react` package in `package.json`, which Next.js uses for its peer check.
 - **Panda** runs through Next's PostCSS support (`postcss.config.cjs`).
-- **Build-time globals.** The shared code reads `__ACME_VARIANT__`, `__APP_VERSION__` and Vite's `import.meta.env.DEV`. They're set with `compiler.define`.
+- **Build-time globals.** The shared code reads `__PRERENDER_PAY_VARIANT__`, `__APP_VERSION__` and Vite's `import.meta.env.DEV`. They're set with `compiler.define`.
 
 ## How it compares
 

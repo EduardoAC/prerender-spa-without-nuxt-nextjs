@@ -27,7 +27,7 @@ describe('vue-spa start-up chain (built output)', () => {
     run = embed(page('pl', 'deposit', 'locale=pl-PL&run=t1'))
     const message = await run.metrics
     await new Promise((r) => setTimeout(r, 300))
-    expect(run.messages.filter((m) => m.type === 'acme:ready')).toHaveLength(1)
+    expect(run.messages.filter((m) => m.type === 'prerender-pay:ready')).toHaveLength(1)
     expect(message).toMatchObject({ variant: 'vue-spa', entry: 'spa', runId: 't1', page: { market: 'pl', locale: 'pl-PL', journey: 'deposit' } })
     expect(message.metrics.ready).toBeGreaterThan(message.metrics.ttfb)
     expect(message.metrics.readyFromHostStart).toBeGreaterThan(0)
@@ -85,7 +85,7 @@ describe('vue-spa start-up chain (built output)', () => {
       expect(keys.filter((key) => text.includes(key))).toEqual([])
       expect(text).toContain(messages.title.deposit)
       expect(message.metrics.ready).toBeGreaterThan(1500)
-      expect(run.messages.filter((m) => m.type === 'acme:ready')).toHaveLength(1)
+      expect(run.messages.filter((m) => m.type === 'prerender-pay:ready')).toHaveLength(1)
     } finally {
       await fetch(`http://localhost:${port}/__translations-delay?ms=0`)
     }

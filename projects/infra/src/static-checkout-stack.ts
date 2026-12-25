@@ -94,7 +94,7 @@ export class StaticCheckoutStack extends cdk.Stack {
 
     const origin = origins.S3BucketOrigin.withOriginAccessControl(this.bucket)
     this.distribution = new cloudfront.Distribution(this, 'Cdn', {
-      comment: 'Acme Pay demo checkout (static variants)',
+      comment: 'Prerender Pay demo checkout (static variants)',
       httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,
       priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
       defaultBehavior: {

@@ -7,14 +7,14 @@ import { resolvePageModelOrDefault } from '@/contract/page-model'
 import { MARKETS } from '@/checkout/markets'
 
 export const metadata: Metadata = {
-  title: 'Acme Pay checkout',
+  title: 'Prerender Pay checkout',
   // Only <meta name="author">: no visible links inside the measured checkout.
   authors: [{ name: 'Eduardo Aparicio Cardenes' }],
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const requestHeaders = await headers()
-  const search = requestHeaders.get('x-acme-search') ?? ''
+  const search = requestHeaders.get('x-prerender-pay-search') ?? ''
   const page = resolvePageModelOrDefault({ host: requestHeaders.get('host') ?? '', pathname: '/', search }, MARKETS)
   const theme = parseUrlSettings(search).theme
   return (

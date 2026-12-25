@@ -42,7 +42,7 @@ const routes: RouteRecordRaw[] = [{ path: '/:pathMatch(.*)*', component: Checkou
 
 export const createApp = ViteSSG(
   Root,
-  { routes, base: `/${__ACME_VARIANT__}/` },
+  { routes, base: `/${__PRERENDER_PAY_VARIANT__}/` },
   async ({ app, initialState, routePath }) => {
     const pinia = createPinia()
     app.use(pinia)
@@ -66,7 +66,7 @@ export const createApp = ViteSSG(
       messages = upgrade.messages
       app.provide(READY, () => upgrade.collector.markReady())
     } catch (error) {
-      createLogger(__ACME_VARIANT__).error('client upgrade failed', error)
+      createLogger(__PRERENDER_PAY_VARIANT__).error('client upgrade failed', error)
       usePaymentsStore(pinia).setError(error instanceof Error ? error.message : String(error))
     }
     // The translations the upgrade loaded, for the locale the URL names. If it

@@ -1,10 +1,10 @@
 /**
  * Host handshake over `postMessage` (PLAN.md §0.4).
  *
- *   app  → host  { type: 'acme:hello', variant, version }
- *   host → app   { type: 'acme:settings', settings }
- *   app  → host  { type: 'acme:ready' }            (once)
- *   app  → host  { type: 'acme:metrics', ... }     (once, after Ready)
+ *   app  → host  { type: 'prerender-pay:hello', variant, version }
+ *   host → app   { type: 'prerender-pay:settings', settings }
+ *   app  → host  { type: 'prerender-pay:ready' }            (once)
+ *   app  → host  { type: 'prerender-pay:metrics', ... }     (once, after Ready)
  *
  * The handshake is sequential: nothing after it can start until the host
  * replies. That makes it the first serial stage of the start-up chain.
@@ -37,18 +37,18 @@ export interface PartialHostSettings {
 }
 
 export interface HelloMessage {
-  type: 'acme:hello'
+  type: 'prerender-pay:hello'
   variant: string
   version: string
 }
 
 export interface SettingsMessage {
-  type: 'acme:settings'
+  type: 'prerender-pay:settings'
   settings: HostSettings
 }
 
 export interface ReadyMessage {
-  type: 'acme:ready'
+  type: 'prerender-pay:ready'
   variant: string
 }
 
@@ -115,7 +115,7 @@ export function isSettingsMessage(data: unknown): data is SettingsMessage {
   if (!data || typeof data !== 'object') return false
   const message = data as Partial<SettingsMessage>
   return (
-    message.type === 'acme:settings' &&
+    message.type === 'prerender-pay:settings' &&
     !!message.settings &&
     isChannel(message.settings.channel) &&
     typeof message.settings.hostStartTime === 'number'
@@ -137,7 +137,7 @@ export interface HandshakeResult {
 }
 
 /**
- * Send `acme:hello` and wait for `acme:settings`.
+ * Send `prerender-pay:hello` and wait for `prerender-pay:settings`.
  * Standalone (`window.parent === window`) resolves immediately with defaults.
  * A host that never answers resolves with defaults after the timeout.
  */
@@ -160,7 +160,7 @@ export function requestSettings(options: HandshakeOptions): Promise<HandshakeRes
     }
     const timer = setTimeout(() => finish(defaultSettings(), 'timeout'), timeoutMs)
     win.addEventListener('message', onMessage)
-    const hello: HelloMessage = { type: 'acme:hello', variant: options.variant, version: options.version }
+    const hello: HelloMessage = { type: 'prerender-pay:hello', variant: options.variant, version: options.version }
     // The settings are not secret, and the host checks `event.source`.
     win.parent.postMessage(hello, '*')
   })

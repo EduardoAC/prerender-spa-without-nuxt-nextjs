@@ -1,6 +1,6 @@
 {
   "$comment": "Single source of truth for markets, locales and journeys. Routes, the edge allow-list and the fixtures are all derived from this file.",
-  "productionHostPattern": "^cashier\\.[a-z0-9-]+\\.(pl|ro|gr|com\\.br)$",
+  "productionHostPattern": "^checkout\\.[a-z0-9-]+\\.(pl|ro|gr|com\\.br)$",
   "localHostPattern": "^(br|pl|ro|gr)\\.localhost$",
   "tldToMarket": { "pl": "pl", "ro": "ro", "gr": "gr", "com.br": "br" },
   "journeys": ["deposit", "withdrawal"],

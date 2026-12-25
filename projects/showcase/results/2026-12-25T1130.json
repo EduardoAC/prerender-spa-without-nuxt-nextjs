@@ -1328,7 +1328,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-spa",
         "entry": "spa",
         "runId": "vue-spa-br-pt-BR-deposit-1",
@@ -1400,7 +1400,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-spa",
         "entry": "spa",
         "runId": "vue-spa-br-pt-BR-deposit-2",
@@ -1472,7 +1472,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-spa",
         "entry": "spa",
         "runId": "vue-spa-br-pt-BR-deposit-3",
@@ -1544,7 +1544,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssg",
         "entry": "ssg",
         "runId": "vue-ssg-br-pt-BR-deposit-1",
@@ -1616,7 +1616,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssg",
         "entry": "ssg",
         "runId": "vue-ssg-br-pt-BR-deposit-2",
@@ -1688,7 +1688,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssg",
         "entry": "ssg",
         "runId": "vue-ssg-br-pt-BR-deposit-3",
@@ -1760,7 +1760,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssr",
         "entry": "ssr",
         "runId": "vue-ssr-br-pt-BR-deposit-1",
@@ -1833,7 +1833,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssr",
         "entry": "ssr",
         "runId": "vue-ssr-br-pt-BR-deposit-2",
@@ -1906,7 +1906,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssr",
         "entry": "ssr",
         "runId": "vue-ssr-br-pt-BR-deposit-3",
@@ -1979,7 +1979,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-spa",
         "entry": "spa",
         "runId": "react-spa-br-pt-BR-deposit-1",
@@ -2051,7 +2051,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-spa",
         "entry": "spa",
         "runId": "react-spa-br-pt-BR-deposit-2",
@@ -2123,7 +2123,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-spa",
         "entry": "spa",
         "runId": "react-spa-br-pt-BR-deposit-3",
@@ -2195,7 +2195,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssg",
         "entry": "ssg",
         "runId": "react-ssg-br-pt-BR-deposit-1",
@@ -2267,7 +2267,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssg",
         "entry": "ssg",
         "runId": "react-ssg-br-pt-BR-deposit-2",
@@ -2339,7 +2339,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssg",
         "entry": "ssg",
         "runId": "react-ssg-br-pt-BR-deposit-3",
@@ -2411,7 +2411,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssr",
         "entry": "ssr",
         "runId": "react-ssr-br-pt-BR-deposit-1",
@@ -2484,7 +2484,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssr",
         "entry": "ssr",
         "runId": "react-ssr-br-pt-BR-deposit-2",
@@ -2557,7 +2557,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssr",
         "entry": "ssr",
         "runId": "react-ssr-br-pt-BR-deposit-3",
@@ -2630,7 +2630,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-spa",
         "entry": "spa",
         "runId": "vue-spa-pl-pl-PL-deposit-1",
@@ -2702,7 +2702,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-spa",
         "entry": "spa",
         "runId": "vue-spa-pl-pl-PL-deposit-2",
@@ -2774,7 +2774,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-spa",
         "entry": "spa",
         "runId": "vue-spa-pl-pl-PL-deposit-3",
@@ -2846,7 +2846,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssg",
         "entry": "ssg",
         "runId": "vue-ssg-pl-pl-PL-deposit-1",
@@ -2918,7 +2918,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssg",
         "entry": "ssg",
         "runId": "vue-ssg-pl-pl-PL-deposit-2",
@@ -2990,7 +2990,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssg",
         "entry": "ssg",
         "runId": "vue-ssg-pl-pl-PL-deposit-3",
@@ -3062,7 +3062,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssr",
         "entry": "ssr",
         "runId": "vue-ssr-pl-pl-PL-deposit-1",
@@ -3135,7 +3135,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssr",
         "entry": "ssr",
         "runId": "vue-ssr-pl-pl-PL-deposit-2",
@@ -3208,7 +3208,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssr",
         "entry": "ssr",
         "runId": "vue-ssr-pl-pl-PL-deposit-3",
@@ -3281,7 +3281,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-spa",
         "entry": "spa",
         "runId": "react-spa-pl-pl-PL-deposit-1",
@@ -3353,7 +3353,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-spa",
         "entry": "spa",
         "runId": "react-spa-pl-pl-PL-deposit-2",
@@ -3425,7 +3425,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-spa",
         "entry": "spa",
         "runId": "react-spa-pl-pl-PL-deposit-3",
@@ -3497,7 +3497,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssg",
         "entry": "ssg",
         "runId": "react-ssg-pl-pl-PL-deposit-1",
@@ -3569,7 +3569,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssg",
         "entry": "ssg",
         "runId": "react-ssg-pl-pl-PL-deposit-2",
@@ -3641,7 +3641,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssg",
         "entry": "ssg",
         "runId": "react-ssg-pl-pl-PL-deposit-3",
@@ -3713,7 +3713,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssr",
         "entry": "ssr",
         "runId": "react-ssr-pl-pl-PL-deposit-1",
@@ -3786,7 +3786,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssr",
         "entry": "ssr",
         "runId": "react-ssr-pl-pl-PL-deposit-2",
@@ -3859,7 +3859,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssr",
         "entry": "ssr",
         "runId": "react-ssr-pl-pl-PL-deposit-3",
@@ -3932,7 +3932,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-spa",
         "entry": "spa",
         "runId": "vue-spa-ro-ro-RO-deposit-1",
@@ -4004,7 +4004,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-spa",
         "entry": "spa",
         "runId": "vue-spa-ro-ro-RO-deposit-2",
@@ -4076,7 +4076,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-spa",
         "entry": "spa",
         "runId": "vue-spa-ro-ro-RO-deposit-3",
@@ -4148,7 +4148,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssg",
         "entry": "ssg",
         "runId": "vue-ssg-ro-ro-RO-deposit-1",
@@ -4220,7 +4220,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssg",
         "entry": "ssg",
         "runId": "vue-ssg-ro-ro-RO-deposit-2",
@@ -4292,7 +4292,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssg",
         "entry": "ssg",
         "runId": "vue-ssg-ro-ro-RO-deposit-3",
@@ -4364,7 +4364,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssr",
         "entry": "ssr",
         "runId": "vue-ssr-ro-ro-RO-deposit-1",
@@ -4437,7 +4437,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssr",
         "entry": "ssr",
         "runId": "vue-ssr-ro-ro-RO-deposit-2",
@@ -4510,7 +4510,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssr",
         "entry": "ssr",
         "runId": "vue-ssr-ro-ro-RO-deposit-3",
@@ -4583,7 +4583,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-spa",
         "entry": "spa",
         "runId": "react-spa-ro-ro-RO-deposit-1",
@@ -4655,7 +4655,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-spa",
         "entry": "spa",
         "runId": "react-spa-ro-ro-RO-deposit-2",
@@ -4727,7 +4727,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-spa",
         "entry": "spa",
         "runId": "react-spa-ro-ro-RO-deposit-3",
@@ -4799,7 +4799,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssg",
         "entry": "ssg",
         "runId": "react-ssg-ro-ro-RO-deposit-1",
@@ -4871,7 +4871,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssg",
         "entry": "ssg",
         "runId": "react-ssg-ro-ro-RO-deposit-2",
@@ -4943,7 +4943,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssg",
         "entry": "ssg",
         "runId": "react-ssg-ro-ro-RO-deposit-3",
@@ -5015,7 +5015,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssr",
         "entry": "ssr",
         "runId": "react-ssr-ro-ro-RO-deposit-1",
@@ -5088,7 +5088,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssr",
         "entry": "ssr",
         "runId": "react-ssr-ro-ro-RO-deposit-2",
@@ -5161,7 +5161,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssr",
         "entry": "ssr",
         "runId": "react-ssr-ro-ro-RO-deposit-3",
@@ -5234,7 +5234,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-spa",
         "entry": "spa",
         "runId": "vue-spa-gr-el-GR-deposit-1",
@@ -5306,7 +5306,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-spa",
         "entry": "spa",
         "runId": "vue-spa-gr-el-GR-deposit-2",
@@ -5378,7 +5378,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-spa",
         "entry": "spa",
         "runId": "vue-spa-gr-el-GR-deposit-3",
@@ -5450,7 +5450,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssg",
         "entry": "ssg",
         "runId": "vue-ssg-gr-el-GR-deposit-1",
@@ -5522,7 +5522,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssg",
         "entry": "ssg",
         "runId": "vue-ssg-gr-el-GR-deposit-2",
@@ -5594,7 +5594,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssg",
         "entry": "ssg",
         "runId": "vue-ssg-gr-el-GR-deposit-3",
@@ -5666,7 +5666,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssr",
         "entry": "ssr",
         "runId": "vue-ssr-gr-el-GR-deposit-1",
@@ -5739,7 +5739,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssr",
         "entry": "ssr",
         "runId": "vue-ssr-gr-el-GR-deposit-2",
@@ -5812,7 +5812,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "vue-ssr",
         "entry": "ssr",
         "runId": "vue-ssr-gr-el-GR-deposit-3",
@@ -5885,7 +5885,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-spa",
         "entry": "spa",
         "runId": "react-spa-gr-el-GR-deposit-1",
@@ -5957,7 +5957,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-spa",
         "entry": "spa",
         "runId": "react-spa-gr-el-GR-deposit-2",
@@ -6029,7 +6029,7 @@
       "hostDelayMs": 0,
       "entry": "spa",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-spa",
         "entry": "spa",
         "runId": "react-spa-gr-el-GR-deposit-3",
@@ -6101,7 +6101,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssg",
         "entry": "ssg",
         "runId": "react-ssg-gr-el-GR-deposit-1",
@@ -6173,7 +6173,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssg",
         "entry": "ssg",
         "runId": "react-ssg-gr-el-GR-deposit-2",
@@ -6245,7 +6245,7 @@
       "hostDelayMs": 0,
       "entry": "ssg",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssg",
         "entry": "ssg",
         "runId": "react-ssg-gr-el-GR-deposit-3",
@@ -6317,7 +6317,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssr",
         "entry": "ssr",
         "runId": "react-ssr-gr-el-GR-deposit-1",
@@ -6390,7 +6390,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssr",
         "entry": "ssr",
         "runId": "react-ssr-gr-el-GR-deposit-2",
@@ -6463,7 +6463,7 @@
       "hostDelayMs": 0,
       "entry": "ssr",
       "message": {
-        "type": "acme:metrics",
+        "type": "prerender-pay:metrics",
         "variant": "react-ssr",
         "entry": "ssr",
         "runId": "react-ssr-gr-el-GR-deposit-3",

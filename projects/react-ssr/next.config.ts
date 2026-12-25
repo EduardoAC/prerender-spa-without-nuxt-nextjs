@@ -10,8 +10,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   compiler: {
     define: {
-      __ACME_VARIANT__: 'react-ssr',
-      __ACME_ENTRY__: 'ssr',
+      __PRERENDER_PAY_VARIANT__: 'react-ssr',
+      __PRERENDER_PAY_ENTRY__: 'ssr',
       __APP_VERSION__: pkg.version,
       'import.meta.env.DEV': process.env.NODE_ENV !== 'production',
     },

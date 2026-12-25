@@ -20,7 +20,7 @@ export function versionedEntry(options: { variant: string; version: string; outD
   let started = 0
   let outDir = options.outDir ?? 'dist'
   return {
-    name: 'acme-versioned-entry',
+    name: 'prerender-pay-versioned-entry',
     apply: 'build',
     configResolved(config) {
       outDir = config.build.outDir

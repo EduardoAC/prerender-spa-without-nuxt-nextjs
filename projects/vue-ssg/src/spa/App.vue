@@ -32,7 +32,7 @@ async function onCheckoutReady() {
     <Alert.Root data-testid="error">
       <Alert.Indicator />
       <Alert.Content>
-        <Alert.Title>Acme Pay</Alert.Title>
+        <Alert.Title>Prerender Pay</Alert.Title>
         <Alert.Description>{{ payments.error }}</Alert.Description>
       </Alert.Content>
     </Alert.Root>

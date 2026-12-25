@@ -13,7 +13,7 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 export const VARIANT = 'vue-ssg'
 
 export const devApi = (): Plugin => ({
-  name: 'acme-dev-api',
+  name: 'prerender-pay-dev-api',
   configureServer(server) {
     server.middlewares.use(mockApi(fileURLToPath(new URL('./fixtures', import.meta.url))))
   },
@@ -26,8 +26,8 @@ export const alias = {
 }
 
 export const defines = (entry: 'spa' | 'ssg') => ({
-  __ACME_VARIANT__: JSON.stringify(VARIANT),
-  __ACME_ENTRY__: JSON.stringify(entry),
+  __PRERENDER_PAY_VARIANT__: JSON.stringify(VARIANT),
+  __PRERENDER_PAY_ENTRY__: JSON.stringify(entry),
   __APP_VERSION__: JSON.stringify(pkg.version),
   // The i18n plugin sets the other vue-i18n flags; it names this one
   // __VUE_I18N_PROD_DEVTOOLS__, which vue-i18n doesn't read.
@@ -56,7 +56,7 @@ export default defineConfig({
     i18n(),
     devApi(),
     {
-      name: 'acme-spa-entry',
+      name: 'prerender-pay-spa-entry',
       apply: 'build',
       closeBundle: () => finishSpaBuild({ outDir: fileURLToPath(new URL('./dist', import.meta.url)), version: pkg.version }),
     },

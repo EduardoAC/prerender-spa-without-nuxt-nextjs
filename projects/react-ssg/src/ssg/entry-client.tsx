@@ -31,7 +31,7 @@ async function start() {
     const { collector } = await triggerClientUpgrade({ store, location: window.location, root: document.documentElement })
     onReady = () => collector.markReady()
   } catch (error) {
-    createLogger(__ACME_VARIANT__).error('client upgrade failed', error)
+    createLogger(__PRERENDER_PAY_VARIANT__).error('client upgrade failed', error)
     store.setError(error instanceof Error ? error.message : String(error))
   }
   // A new i18next instance from the translations chunk the upgrade loaded (or,

@@ -1,5 +1,5 @@
 {
-  "name": "@acme-demo/react-ssg",
+  "name": "@prerender-pay/react-ssg",
   "version": "1.2.0",
   "private": true,
   "description": "Add static site generation (SSG) to an existing React SPA without Next.js: a small prerender script (Vite SSR build + renderToString) for every market × locale × journey, then a client upgrade and createRoot that replaces the DOM.",

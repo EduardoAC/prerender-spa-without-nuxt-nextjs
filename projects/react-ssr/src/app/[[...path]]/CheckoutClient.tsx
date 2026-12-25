@@ -19,7 +19,7 @@ import { createHostAdapter } from '@/services/host-adapter'
 import { createI18nFor } from '@/services/i18n'
 import { createLogger } from '@/services/logger'
 
-const logger = createLogger(__ACME_VARIANT__)
+const logger = createLogger(__PRERENDER_PAY_VARIANT__)
 
 export function CheckoutClient({ data, error }: { data: CheckoutData | null; error: string | null }) {
   const [selected, setSelected] = useState(data?.defaultMethod ?? '')
@@ -40,7 +40,7 @@ export function CheckoutClient({ data, error }: { data: CheckoutData | null; err
     const state = ready.current
     if (state.reported || !state.form || !state.settings || !state.collector) return
     state.reported = true
-    performance.mark('acme:ready')
+    performance.mark('prerender-pay:ready')
     state.collector.markReady()
   }, [])
   const onCheckoutReady = useCallback(() => {
@@ -50,18 +50,18 @@ export function CheckoutClient({ data, error }: { data: CheckoutData | null; err
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs once, after hydration
   useEffect(() => {
-    performance.mark('acme:hydrated')
+    performance.mark('prerender-pay:hydrated')
     if (!data || ready.current.started) return
     ready.current.started = true
-    const collector = createMetricsCollector({ variant: __ACME_VARIANT__, entry: __ACME_ENTRY__, page: data.page })
+    const collector = createMetricsCollector({ variant: __PRERENDER_PAY_VARIANT__, entry: __PRERENDER_PAY_ENTRY__, page: data.page })
     ready.current.collector = collector
     void (async () => {
       try {
-        performance.mark('acme:handshake:start')
-        const result = await createHostAdapter({ variant: __ACME_VARIANT__, version: __APP_VERSION__ }).connect()
+        performance.mark('prerender-pay:handshake:start')
+        const result = await createHostAdapter({ variant: __PRERENDER_PAY_VARIANT__, version: __APP_VERSION__ }).connect()
         // The URL wins over the host, as in every variant.
         const settings = assertCompleteSettings(applyUrlSettings(result.settings, data.url))
-        performance.mark('acme:handshake:end')
+        performance.mark('prerender-pay:handshake:end')
         collector.setHostStartTime(settings.hostStartTime)
         if (settings.preselectedMethod) select(settings.preselectedMethod)
         document.documentElement.classList.toggle('dark', settings.theme === 'dark')
@@ -80,7 +80,7 @@ export function CheckoutClient({ data, error }: { data: CheckoutData | null; err
         <Alert.Root data-testid="error">
           <Alert.Indicator />
           <Alert.Content>
-            <Alert.Title>Acme Pay</Alert.Title>
+            <Alert.Title>Prerender Pay</Alert.Title>
             <Alert.Description>{upgradeError ?? error}</Alert.Description>
           </Alert.Content>
         </Alert.Root>

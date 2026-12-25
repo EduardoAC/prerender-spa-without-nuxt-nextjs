@@ -8,7 +8,7 @@ interface CardSdkGlobal {
   fields: number
 }
 
-const sdk: CardSdkGlobal = ((window as unknown as { __acmeCardSdk?: CardSdkGlobal }).__acmeCardSdk ??= {
+const sdk: CardSdkGlobal = ((window as unknown as { __prerenderPayCardSdk?: CardSdkGlobal }).__prerenderPayCardSdk ??= {
   version: '3.1.0',
   fields: 0,
 })

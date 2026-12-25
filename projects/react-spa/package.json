@@ -1,5 +1,5 @@
 {
-  "name": "@acme-demo/react-spa",
+  "name": "@prerender-pay/react-spa",
   "version": "1.2.0",
   "private": true,
   "description": "React 19 single-page app (SPA) checkout that resolves market, locale and journey at runtime, with an explicit, measurable start-up chain. The baseline for adding SSG (prerendering) without Next.js.",

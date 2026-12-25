@@ -19,10 +19,10 @@ export function embed(src: string, settings: Record<string, unknown> = { channel
   const onMessage = (event: MessageEvent) => {
     if (event.source !== frame.contentWindow || !event.data?.type) return
     messages.push(event.data)
-    if (event.data.type === 'acme:hello') {
-      setTimeout(() => frame.contentWindow?.postMessage({ type: 'acme:settings', settings: { ...settings, hostStartTime } }, '*'), replyDelayMs)
+    if (event.data.type === 'prerender-pay:hello') {
+      setTimeout(() => frame.contentWindow?.postMessage({ type: 'prerender-pay:settings', settings: { ...settings, hostStartTime } }, '*'), replyDelayMs)
     }
-    if (event.data.type === 'acme:metrics') resolveMetrics(event.data as never)
+    if (event.data.type === 'prerender-pay:metrics') resolveMetrics(event.data as never)
   }
   window.addEventListener('message', onMessage)
   frame.src = src

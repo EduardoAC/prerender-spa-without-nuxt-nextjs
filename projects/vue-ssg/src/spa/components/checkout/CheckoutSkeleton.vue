@@ -9,7 +9,7 @@ import { Skeleton, Text } from '../ui'
     <Stack gap="6" aria-busy="true" data-testid="skeleton">
       <Stack gap="2">
         <HStack justify="space-between" gap="2">
-          <Text textStyle="sm" fontWeight="semibold" color="fg.muted">Acme Pay</Text>
+          <Text textStyle="sm" fontWeight="semibold" color="fg.muted">Prerender Pay</Text>
           <Skeleton height="5" width="24" />
         </HStack>
         <Skeleton height="8" width="3/4" />

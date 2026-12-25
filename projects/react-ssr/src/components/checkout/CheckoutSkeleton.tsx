@@ -9,7 +9,7 @@ export function CheckoutSkeleton() {
         <Stack gap="2">
           <HStack justify="space-between" gap="2">
             <Text textStyle="sm" fontWeight="semibold" color="fg.muted">
-              Acme Pay
+              Prerender Pay
             </Text>
             <Skeleton height="5" width="24" />
           </HStack>

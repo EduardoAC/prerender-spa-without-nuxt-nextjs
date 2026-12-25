@@ -24,7 +24,7 @@ describe('vue-ssr in the browser (built server)', () => {
     host = embed(page('pl', 'deposit', 'locale=pl-PL').url)
     const message = await host.metrics
     await new Promise((r) => setTimeout(r, 300))
-    expect(host.messages.filter((m) => m.type === 'acme:ready')).toHaveLength(1)
+    expect(host.messages.filter((m) => m.type === 'prerender-pay:ready')).toHaveLength(1)
     expect(message).toMatchObject({ variant: 'vue-ssr', entry: 'ssr', page: { market: 'pl', locale: 'pl-PL', journey: 'deposit' } })
     expect(message.metrics.readyFromHostStart).toBeGreaterThan(0)
   })
@@ -47,8 +47,8 @@ describe('vue-ssr in the browser (built server)', () => {
       expect(translations).toEqual([expect.stringMatching(new RegExp(`/vue-ssr/_i18n/[0-9a-f]{8}/${locale}/messages\\.json$`))])
       expect(await commands.frameEval(run, 'document.documentElement.lang')).toBe(locale)
       // The collector really hears the cross-origin frame, so an empty list below means something.
-      await commands.frameEval(run, `console.warn('acme-console-probe ${locale}')`)
-      await expect.poll(() => commands.consoleMessages()).toContain(`warning: acme-console-probe ${locale}`)
+      await commands.frameEval(run, `console.warn('prerender-pay-console-probe ${locale}')`)
+      await expect.poll(() => commands.consoleMessages()).toContain(`warning: prerender-pay-console-probe ${locale}`)
       host.close()
       host = undefined
     }

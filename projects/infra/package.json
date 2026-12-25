@@ -1,5 +1,5 @@
 {
-  "name": "@acme-demo/infra",
+  "name": "@prerender-pay/infra",
   "version": "1.2.0",
   "private": true,
   "description": "AWS CDK stack that deploys the prerendered (SSG) and SPA checkout variants to S3 + CloudFront, with a CloudFront Function (viewer request) resolving market \u00d7 locale \u00d7 journey to the right file, immutable versioned assets, a short HTML TTL and a scoped invalidation.",

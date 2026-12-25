@@ -12,7 +12,7 @@ export interface MonitoringConfig {
 
 export const MONITORING_CONFIG: MonitoringConfig = {
   tracesSampleRate: 0.01,
-  release: `acme-checkout@${typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev'}`,
+  release: `prerender-pay-checkout@${typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev'}`,
 }
 
 export interface Monitor {

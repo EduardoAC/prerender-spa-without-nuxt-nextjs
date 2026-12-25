@@ -5,7 +5,7 @@ import { type NextRequest, NextResponse } from 'next/server'
 
 export function proxy(request: NextRequest) {
   const headers = new Headers(request.headers)
-  headers.set('x-acme-search', request.nextUrl.search)
+  headers.set('x-prerender-pay-search', request.nextUrl.search)
   return NextResponse.next({ request: { headers } })
 }
 

@@ -32,7 +32,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
   if (cookie) forwarded.cookie = cookie
 
   async function getJson<T>(apiPath: string): Promise<T> {
-    const response = await fetch(`${apiBase}${apiPath}`, { headers: { ...forwarded, 'x-acme-origin': 'server', accept: 'application/json' }, cache: 'no-store' })
+    const response = await fetch(`${apiBase}${apiPath}`, { headers: { ...forwarded, 'x-prerender-pay-origin': 'server', accept: 'application/json' }, cache: 'no-store' })
     if (!response.ok) throw new Error(`GET ${apiPath} → ${response.status}`)
     return (await response.json()) as T
   }
@@ -41,7 +41,7 @@ export default async function CheckoutPage({ params, searchParams }: { params: P
   let error: string | null = null
   try {
     data = await loadCheckout({ host, pathname: `/react-ssr/${path.join('/')}`, search: toSearch(query) }, getJson)
-    recordApiTime(requestHeaders.get('x-acme-request-id'), data.apiMs)
+    recordApiTime(requestHeaders.get('x-prerender-pay-request-id'), data.apiMs)
   } catch (failure) {
     error = failure instanceof Error ? failure.message : String(failure)
   }

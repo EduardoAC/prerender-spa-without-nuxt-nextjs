@@ -5,7 +5,7 @@ A **CloudFront Function rewrite (viewer request)** that maps `/{page}?locale=…
 **When to use this:** you prerender one page per market × locale × journey and serve them all from one CDN distribution, while keeping a single URL shape for every host app.
 
 ```
-https://cashier.acme-pay.pl/deposit?locale=pl-PL
+https://checkout.prerender-pay.pl/deposit?locale=pl-PL
                      │         │             │
                 market (host) page (path)  locale
 → /ssg/pl/pl-PL/deposit/index.html             (…/v1.2.0/deposit → index-v1.2.0.html)
@@ -16,7 +16,7 @@ https://cashier.acme-pay.pl/deposit?locale=pl-PL
 [`src/cloudfront-function.js`](src/cloudfront-function.js), written for the `cloudfront-js-2.0` runtime (no imports, one `handler(event)`):
 
 1. **Market from the host**, with a regular expression.
-   - Production: `cashier.<brand>.{tld}`, with a TLD → market map: `pl`, `ro`, `gr`, `com.br` → `br`.
+   - Production: `checkout.<brand>.{tld}`, with a TLD → market map: `pl`, `ro`, `gr`, `com.br` → `br`.
    - Local: `{market}.localhost`, or the production hosts over HTTPS ([setup](#production-host-names-on-your-machine-https)).
    - Demo-only fallback: `?market=`, for CloudFront default domains (`d123.cloudfront.net`). The host always wins when it names a market.
 2. **Locale** from the `locale` query parameter. It must belong to the market. Input is normalised: `PL-pl`, `pl_PL` → `pl-PL`.
@@ -56,18 +56,18 @@ CloudFront Functions can't read files, so the list of valid market × locale com
   | `europe` (low latency) | ~20 ms | ~2 ms |
   | `brazil` (high latency) | ~100 ms | ~5 ms |
 
-  Select a profile with the `x-acme-profile` cookie, or with `POST /__edge/session {"profile":"brazil"}`. The showcase uses the session endpoint, because a cookie set on `localhost` never reaches the `{market}.localhost` iframes.
+  Select a profile with the `x-prerender-pay-profile` cookie, or with `POST /__edge/session {"profile":"brazil"}`. The showcase uses the session endpoint, because a cookie set on `localhost` never reaches the `{market}.localhost` iframes.
 - **Cold or warm:**
   - **Warm:** hashed assets are `immutable`, HTML is `no-cache` with an ETag, and translations are cached for 5 minutes.
-  - **Cold** (`x-acme-cache=cold` cookie, or `"cache":"cold"` in the session): everything is `no-store`.
+  - **Cold** (`x-prerender-pay-cache=cold` cookie, or `"cache":"cold"` in the session): everything is `no-store`.
 - It logs every request with its variant, profile, any rewrite and the time taken.
 - **Root page paths** (`/deposit`, `/v1.2.0/deposit`) go to `rootCheckout` (`vue-ssg` in [`edge.config.json`](edge.config.json)), as one checkout answers the root of a production distribution. `/` itself stays the showcase.
 
 ## Production host names on your machine (HTTPS)
 
-Locally, `{market}.localhost` names the market with no setup: browsers resolve every `*.localhost` to your machine. To try the real URL shape, `https://cashier.acme-pay.pl/deposit?locale=en-GB`, two things are needed, and both change your machine, so you run them yourself:
+Locally, `{market}.localhost` names the market with no setup: browsers resolve every `*.localhost` to your machine. To try the real URL shape, `https://checkout.prerender-pay.pl/deposit?locale=en-GB`, two things are needed, and both change your machine, so you run them yourself:
 
-1. **Hosts file:** point `cashier.acme-pay.pl`, `.ro`, `.gr` and `.com.br` at `127.0.0.1`.
+1. **Hosts file:** point `checkout.prerender-pay.pl`, `.ro`, `.gr` and `.com.br` at `127.0.0.1`.
 2. **A trusted certificate** for those names, `localhost` and `{market}.localhost`, made with [mkcert](https://github.com/FiloSottile/mkcert). Run `mkcert -install` once: it adds mkcert's local CA to your trust store.
 
 [`scripts/setup-local-domains.ts`](scripts/setup-local-domains.ts) checks both and prints what's missing, with the exact lines and a `sudo tee -a /etc/hosts` command. It never edits the hosts file itself.
@@ -80,8 +80,8 @@ pnpm run setup:domains --certs    # write .certs/cert.pem and .certs/key.pem wit
 With a certificate in `.certs/` (or the folder in `EDGE_CERTS`), the server also listens on HTTPS: 443, or 8443 when 443 is taken (`HTTPS_PORT` picks one). The same handler answers both, so HTTP on 8080 keeps working. Proxied SSR requests carry `x-forwarded-proto: https`. The showcase, opened on `https://localhost`, then loads each variant from its production host.
 
 ```bash
-curl 'https://cashier.acme-pay.pl/deposit?locale=en-GB'             # the root checkout, prerendered
-curl 'https://cashier.acme-pay.com.br/react-ssg/v1.2.0/withdrawal?locale=es-ES'
+curl 'https://checkout.prerender-pay.pl/deposit?locale=en-GB'             # the root checkout, prerendered
+curl 'https://checkout.prerender-pay.com.br/react-ssg/v1.2.0/withdrawal?locale=es-ES'
 ```
 
 ## Run it on its own

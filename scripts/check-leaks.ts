@@ -8,11 +8,10 @@
 // way it never prints the terms themselves: only file, line, column and the
 // index of the pattern that matched.
 //
-// Allowed on purpose:
-//   - the fictional hostnames cashier.acme-pay.* and the placeholder
-//     cashier.domain.* used by the edge-function example;
-//   - the exact URL of the author's public continuous-deployment article
-//     (contract/links.json → articles.continuousDeployment).
+// Allowed on purpose: only the exact URL of the author's public
+// continuous-deployment article (contract/links.json →
+// articles.continuousDeployment). The fictional brand and hosts
+// (Prerender Pay, checkout.prerender-pay.*) need no exception.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -40,7 +39,7 @@ const patterns = local
 
 const links: { articles: { continuousDeployment: { url: string } } } = JSON.parse(readFileSync(join(root, 'contract/links.json'), 'utf8'))
 const allowedUrl = links.articles.continuousDeployment.url
-const ALLOWED = [new RegExp(allowedUrl.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'), 'g'), /\bcashier\.(acme-pay|domain)\.[a-z.]+/gi]
+const ALLOWED = [new RegExp(allowedUrl.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'), 'g')]
 
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], { cwd: root })
   .toString()

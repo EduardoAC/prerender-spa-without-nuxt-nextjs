@@ -25,7 +25,7 @@ const src = fileURLToPath(new URL('./src', import.meta.url))
 
 export default defineConfig({
   resolve: { alias: { '~': src, '@': src } },
-  define: { __ACME_VARIANT__: '"vue-ssr"', __ACME_ENTRY__: '"ssr"', __APP_VERSION__: '"1.2.0"' },
+  define: { __PRERENDER_PAY_VARIANT__: '"vue-ssr"', __PRERENDER_PAY_ENTRY__: '"ssr"', __APP_VERSION__: '"1.2.0"' },
   test: {
     projects: [
       { extends: true, test: { name: 'unit', include: ['test/unit/**/*.test.ts'], environment: 'node' } },

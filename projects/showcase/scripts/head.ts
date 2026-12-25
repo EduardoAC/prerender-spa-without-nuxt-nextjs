@@ -25,6 +25,6 @@ export function headTags(): string {
 }
 
 export const head = (): Plugin => ({
-  name: 'acme-showcase-head',
-  transformIndexHtml: (html) => html.replace('<!-- acme:head -->', headTags()),
+  name: 'prerender-pay-showcase-head',
+  transformIndexHtml: (html) => html.replace('<!-- prerender-pay:head -->', headTags()),
 })
