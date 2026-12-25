@@ -26,7 +26,7 @@ pnpm install
 pnpm start        # builds everything, then http://localhost:8080
 ```
 
-Open **http://localhost:8080**. Pick a market, locale, journey and network profile, and press **Run**. For numbers you can reproduce, with network and CPU throttling, run `pnpm run measure` in a second terminal.
+Open **http://localhost:8080**. Pick a market, locale, journey, latency and bandwidth (a preset, or your own round trips to the CDN edge and to the origin), and press **Run**. To see a slow phone's CPU, which a web page can't throttle, press **Run in the lab**: `pnpm start` also runs a local lab that loads each checkout in its own Chromium with the CPU slowed down and shows a filmstrip of each. For numbers you can reproduce, run `pnpm run measure` in a second terminal.
 
 **Production host names, over HTTPS (optional).** The markets can also run on their real URL shape, `https://checkout.prerender-pay.pl/deposit?locale=en-GB`, on your machine. Run `pnpm run setup:domains`: it checks your hosts file and the certificate, and prints the steps still missing. Those steps change your machine, so you run them yourself: four `/etc/hosts` lines (with sudo), then [mkcert](https://github.com/FiloSottile/mkcert) (`mkcert -install` once, then `pnpm run setup:domains --certs`). After that, `pnpm start` also serves **https://localhost** (or `:8443` when 443 is taken), and the showcase loads each variant from `https://checkout.prerender-pay.{tld}/{variant}/{page}`. Without the setup, everything runs on plain HTTP as above.
 
@@ -141,7 +141,7 @@ cd ~/somewhere/react-ssg && pnpm install && pnpm run build && pnpm test && pnpm 
 
 | Command (repo root) | What it does |
 |---|---|
-| `pnpm start` | Builds everything, then starts Nuxt on 3001, Next.js on 3002 and the edge on 8080 (`--no-build` skips the builds) |
+| `pnpm start` | Builds everything, then starts Nuxt on 3001, Next.js on 3002, the edge on 8080 and the showcase's lab on 8090 (`--no-build` skips the builds) |
 | `pnpm run setup:domains` | Checks the optional HTTPS setup for the production host names and prints what's missing (`--certs` makes the certificate with mkcert) |
 | `pnpm run build`, `pnpm test`, `pnpm run test:browser` | Every workspace |
 | `pnpm run measure` | Playwright Chromium, every variant × page, CDP network + CPU throttling → `projects/showcase/results/`, with the start-up chain stage by stage |

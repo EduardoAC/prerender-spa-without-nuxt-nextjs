@@ -13,10 +13,15 @@
 // - Adds latency per network profile (none, low-latency, high-latency) and per
 //   destination: the CDN edge (static files, SSR assets), the origin (the API
 //   and SSR documents), or the SSR server's own calls to the API. Selected by
-//   the `x-prerender-pay-profile` cookie or by the session the showcase sets.
+//   the `x-prerender-pay-profile` cookie or by the session the showcase sets,
+//   which can also set its own round trips (the `custom` profile).
+// - Can limit the browser's downlink (the session's `downloadKbps`): one link
+//   shared by every response, so bytes queue behind each other as they do on a
+//   real connection. The showcase's own files aren't limited.
 // - Supports a cold mode: `Cache-Control: no-store` everywhere.
 // - Logs each request with its variant.
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
+import { type Readable, Transform } from 'node:stream'
 import { createServer, request as httpRequest } from 'node:http'
 import type { IncomingMessage, OutgoingHttpHeaders, RequestListener, Server, ServerResponse } from 'node:http'
 import { createServer as createHttpsServer } from 'node:https'
@@ -69,9 +74,17 @@ export interface EdgeConfig {
 
 export type ProfileName = 'none' | 'low-latency' | 'high-latency'
 export interface Session {
-  profile: ProfileName
+  /** A named profile, or `custom` for the round trips in `latency`. */
+  profile: ProfileName | 'custom'
   cache: 'warm' | 'cold'
+  /** The round trips, in ms, when the profile is `custom`. */
+  latency: Record<Destination, number>
+  /** The browser's downlink in kilobits per second, shared by every response; null when not limited. */
+  downloadKbps: number | null
 }
+
+/** The limits a session accepts: anything else is clamped into them. */
+export const LIMITS = { latencyMs: 5000, minKbps: 50, maxKbps: 1_000_000 }
 
 const here = dirname(fileURLToPath(import.meta.url))
 const projectRoot = join(here, '..')
@@ -142,6 +155,68 @@ const sleep = (ms: number): Promise<void> => (ms > 0 ? new Promise((r) => setTim
 
 const isProfile = (name: string | undefined): name is ProfileName => name !== undefined && Object.hasOwn(PROFILES, name)
 
+/** The round trips a request pays: a named profile's, or the session's own. */
+export const latencyOf = (profile: ProfileName | 'custom', session: Session): Record<Destination, number> => (profile === 'custom' ? session.latency : PROFILES[profile])
+
+const clamp = (value: unknown, min: number, max: number): number | null => (typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : null)
+
+/**
+ * Applies one POST /__edge/session body. Each POST describes the whole network:
+ * the downlink is unlimited unless the body sets `downloadKbps`, so a script
+ * that only sets a profile never inherits a limit someone left in the showcase.
+ */
+export function applySession(session: Session, next: { profile?: unknown; cache?: unknown; latency?: unknown; downloadKbps?: unknown }): void {
+  if (next.profile === 'custom' || isProfile(next.profile as string | undefined)) session.profile = next.profile as Session['profile']
+  if (next.cache === 'cold' || next.cache === 'warm') session.cache = next.cache
+  if (next.latency && typeof next.latency === 'object') {
+    const given = next.latency as Partial<Record<Destination, unknown>>
+    for (const destination of ['edge', 'origin', 'server'] as const) {
+      const ms = clamp(given[destination], 0, LIMITS.latencyMs)
+      if (ms !== null) session.latency[destination] = ms
+    }
+  }
+  session.downloadKbps = clamp(next.downloadKbps, LIMITS.minKbps, LIMITS.maxKbps)
+}
+
+/**
+ * One downlink shared by every response. Each piece of a body takes its
+ * transmission time on the link, after the pieces already queued, so two files
+ * downloading at once share the bandwidth.
+ */
+export function createDownlink(kbps: () => number | null) {
+  let freeAt = 0
+  const PIECE = 16 * 1024
+  return {
+    /** The source, paced when the link is limited, piped into the response. */
+    pipe(source: Readable, res: ServerResponse): void {
+      const limit = kbps()
+      if (!limit) {
+        source.pipe(res)
+        return
+      }
+      const paced = new Transform({
+        transform(chunk: Buffer, _encoding, done) {
+          let offset = 0
+          const next = () => {
+            if (offset >= chunk.length) return done()
+            const piece = chunk.subarray(offset, offset + PIECE)
+            offset += PIECE
+            const now = performance.now()
+            // kbps is bits per millisecond.
+            freeAt = Math.max(now, freeAt) + (piece.length * 8) / limit
+            setTimeout(() => {
+              this.push(piece)
+              next()
+            }, freeAt - now)
+          }
+          next()
+        },
+      })
+      source.pipe(paced).pipe(res)
+    },
+  }
+}
+
 export function createEdgeServer(
   options: { config?: EdgeConfig; edgeFunction?: EdgeFunction; log?: (line: string) => void; session?: Partial<Session> } = {},
 ): { server: Server; handler: RequestListener; session: Session } {
@@ -149,7 +224,10 @@ export function createEdgeServer(
   const edgeFunction = options.edgeFunction ?? loadEdgeFunction()
   const log = options.log ?? ((line) => console.log(line))
   /** Server-wide defaults. The showcase sets them, because cookies on localhost don't reach {market}.localhost iframes. */
-  const session: Session = { profile: 'none', cache: 'warm', ...(options.session ?? {}) }
+  const session: Session = { profile: 'none', cache: 'warm', latency: { edge: PROFILES['high-latency'].edge, origin: PROFILES['high-latency'].origin, server: PROFILES['high-latency'].server }, downloadKbps: null, ...(options.session ?? {}) }
+  const downlink = createDownlink(() => session.downloadKbps)
+  // The showcase itself is the demo's page, not a checkout: its files aren't limited.
+  const unlimited = { pipe: (source: Readable, res: ServerResponse) => void source.pipe(res) }
 
   // Longest prefix first, the root ('') last.
   const targets = [...config.targets].sort((a, b) => b.prefix.length - a.prefix.length)
@@ -161,14 +239,15 @@ export function createEdgeServer(
     const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
     const cookies = parseCookies(req.headers.cookie)
     const fromCookie = cookies['x-prerender-pay-profile']
-    const profileName: ProfileName = isProfile(fromCookie) ? fromCookie : session.profile
-    const profile = PROFILES[profileName]
+    const profileName: Session['profile'] = isProfile(fromCookie) ? fromCookie : session.profile
+    const profile = latencyOf(profileName, session)
+    const network = `${profileName === 'custom' ? `custom ${profile.edge}/${profile.origin}/${profile.server} ms` : profileName}${session.downloadKbps ? `, ${session.downloadKbps} kbps` : ''}`
     const cold = (cookies['x-prerender-pay-cache'] ?? session.cache) === 'cold'
     const fromServer = req.headers['x-prerender-pay-origin'] === 'server'
     let variant = 'edge'
     let rewritten: string | null = null
     const finish = (status: number) =>
-      log(`[edge] ${status} ${req.method} ${url.host}${url.pathname}${url.search}${rewritten ? ` → ${rewritten}` : ''}  (${variant}, ${profileName}${cold ? ', cold' : ''}, ${Date.now() - started} ms)`)
+      log(`[edge] ${status} ${req.method} ${url.host}${url.pathname}${url.search}${rewritten ? ` → ${rewritten}` : ''}  (${variant}, ${network}${cold ? ', cold' : ''}, ${Date.now() - started} ms)`)
     res.on('finish', () => finish(res.statusCode))
 
     // The control API is the demo's, not the page's: no added latency.
@@ -177,7 +256,7 @@ export function createEdgeServer(
       variant = 'api'
       // One round trip: to the origin from the browser, or within the region from an SSR server.
       await sleep(profile[fromServer ? 'server' : 'origin'])
-      return serveApi(res, url, config.fixtures, cold)
+      return serveApi(res, url, config.fixtures, fromServer ? unlimited : downlink)
     }
 
     // Viewer request: the CloudFront Function decides which file to serve.
@@ -192,8 +271,9 @@ export function createEdgeServer(
     variant = target.prefix || 'root'
     // One round trip: static files from the CDN edge; for SSR, its assets from the edge and everything else from the origin.
     await sleep(profile[destinationOf(target, request.uri)])
-    if (target.type === 'proxy') return proxy(req, res, target, url)
-    return serveStatic(req, res, target, request.uri, cold, () => (rewritten = `${rewritten ?? url.pathname} ⇢ SPA fallback`))
+    const link = target.prefix === '' ? unlimited : downlink
+    if (target.type === 'proxy') return proxy(req, res, target, url, link)
+    return serveStatic(req, res, target, request.uri, cold, link, () => (rewritten = `${rewritten ?? url.pathname} ⇢ SPA fallback`))
   }
   // One handler, so HTTP and HTTPS behave the same.
   return { server: createServer(handler), handler, session }
@@ -222,9 +302,7 @@ function handleControl(req: IncomingMessage, res: ServerResponse, url: URL, sess
       req.on('data', (chunk: Buffer) => (body += chunk))
       req.on('end', () => {
         try {
-          const next: { profile?: string; cache?: string } = JSON.parse(body || '{}')
-          if (isProfile(next.profile)) session.profile = next.profile
-          if (next.cache === 'cold' || next.cache === 'warm') session.cache = next.cache
+          applySession(session, JSON.parse(body || '{}'))
           sendJson(res, 200, session)
         } catch {
           sendJson(res, 400, { error: 'invalid JSON' })
@@ -237,7 +315,9 @@ function handleControl(req: IncomingMessage, res: ServerResponse, url: URL, sess
   return sendJson(res, 404, { error: 'unknown control endpoint' })
 }
 
-function serveApi(res: ServerResponse, url: URL, fixtures: string, cold: boolean): void {
+type Link = { pipe(source: Readable, res: ServerResponse): void }
+
+function serveApi(res: ServerResponse, url: URL, fixtures: string, link: Link): void {
   const player = /^\/api\/([a-z]+)\/player$/.exec(url.pathname)
   const eligibility = /^\/api\/([a-z]+)\/eligibility$/.exec(url.pathname)
   let file: string | null = null
@@ -252,10 +332,10 @@ function serveApi(res: ServerResponse, url: URL, fixtures: string, cold: boolean
     'access-control-allow-origin': '*',
     'timing-allow-origin': '*',
   })
-  createReadStream(file).pipe(res)
+  link.pipe(createReadStream(file), res)
 }
 
-function serveStatic(req: IncomingMessage, res: ServerResponse, target: Target, uri: string, cold: boolean, onFallback: () => void): void {
+function serveStatic(req: IncomingMessage, res: ServerResponse, target: Target, uri: string, cold: boolean, link: Link, onFallback: () => void): void {
   if (!target.root || !existsSync(target.root)) {
     return send(res, 404, 'text/plain; charset=utf-8', `${target.prefix || 'root'} is not built yet (${target.root}). Run its build first.\n`)
   }
@@ -294,10 +374,10 @@ function serveStatic(req: IncomingMessage, res: ServerResponse, target: Target, 
     res.end()
     return
   }
-  createReadStream(file).pipe(res)
+  link.pipe(createReadStream(file), res)
 }
 
-function proxy(req: IncomingMessage, res: ServerResponse, target: Target, url: URL): void {
+function proxy(req: IncomingMessage, res: ServerResponse, target: Target, url: URL, link: Link): void {
   const upstream = new URL(target.target ?? '')
   const forward = httpRequest(
     {
@@ -309,7 +389,7 @@ function proxy(req: IncomingMessage, res: ServerResponse, target: Target, url: U
     },
     (upstreamRes) => {
       res.writeHead(upstreamRes.statusCode ?? 502, { ...upstreamRes.headers, 'timing-allow-origin': '*' })
-      upstreamRes.pipe(res)
+      link.pipe(upstreamRes, res)
     },
   )
   forward.on('error', () => send(res, 502, 'text/plain; charset=utf-8', `${target.prefix} is not running at ${target.target}. Start it with pnpm start at the repo root.\n`))

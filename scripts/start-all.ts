@@ -9,6 +9,8 @@
 //     the SSR prefixes, and serves the mock API. With a certificate in
 //     projects/edge/.certs (pnpm run setup:domains), it also serves HTTPS on
 //     443 (or 8443), for the production host names.
+//  4. Start the lab on 8090: it loads checkouts in its own Chromium with the
+//     CPU slowed down, for the showcase's filmstrips.
 //
 // Projects that don't exist yet are skipped, so every commit stays runnable.
 import { spawn, spawnSync } from 'node:child_process'
@@ -27,6 +29,7 @@ const servers = [
   { name: 'vue-ssr', port: 3001, script: 'start' },
   { name: 'react-ssr', port: 3002, script: 'start' },
   { name: 'edge', port: EDGE_PORT, script: 'start' },
+  { name: 'showcase', port: 8090, script: 'lab' },
 ]
 const builds = ['vue-spa', 'vue-ssg', 'react-spa', 'react-ssg', 'vue-ssr', 'react-ssr', 'showcase']
 
@@ -78,7 +81,7 @@ setTimeout(() => {
   const https = existsSync(join(root, 'projects/edge/.certs/cert.pem'))
     ? '  With HTTPS: https://localhost (or :8443, the edge log says which), variants on https://checkout.prerender-pay.{tld}/{variant}/{page}\n'
     : '  Production host names over HTTPS: pnpm run setup:domains\n'
-  console.log(`\n  Demo running → http://localhost:${EDGE_PORT}\n  (variants load from http://{market}.localhost:${EDGE_PORT}/{variant}/{page}?locale=…)\n${https}  Press Ctrl+C to stop.\n`)
+  console.log(`\n  Demo running → http://localhost:${EDGE_PORT}\n  (variants load from http://{market}.localhost:${EDGE_PORT}/{variant}/{page}?locale=…)\n${https}  Lab (CPU throttling, filmstrips) → http://localhost:8090, driven from the showcase\n  Press Ctrl+C to stop.\n`)
 }, 1500)
 
 let stopping = false

@@ -2,7 +2,7 @@
 
 This is a React + Park UI host app. It embeds the same checkout built six ways (a Vue and a React SPA, an SSG wrapper around each SPA without Nuxt or Next.js, and Nuxt and Next.js SSR), answers their handshake, and measures when each becomes **visible** (LCP) and **usable** (Ready), with medians, P90s and a "what it costs" panel.
 
-**When to use this:** to see the trade-offs instead of reading about them. Pick a market, locale, journey and network profile, press Run, and compare.
+**When to use this:** to see the trade-offs instead of reading about them. Pick a market, locale, journey, latency and bandwidth, press Run, and compare. Or run them in the lab with a slow phone's CPU, and compare their filmstrips.
 
 ## What you can answer after five minutes
 
@@ -15,18 +15,27 @@ This is a React + Park UI host app. It embeds the same checkout built six ways (
 
 - **It's the host.** Each checkout runs in an iframe and sends `prerender-pay:hello`. The showcase answers with `prerender-pay:settings`, including `hostStartTime`, after the **host reply delay** you choose ([`src/lib/host.ts`](src/lib/host.ts)). It listens for `prerender-pay:ready` (the live "usable" badge) and `prerender-pay:metrics` (the numbers). Metrics from an earlier run are ignored by run id.
 - **One at a time.** The runner ([`src/lib/runner.ts`](src/lib/runner.ts)) loads the selected variants one after the other, N times, so they don't compete for the same CPU and network while they're measured. Each frame is scrolled into view before it loads, because Chrome doesn't render off-screen cross-origin frames.
-- **Network profile and cache mode** are set on the edge server (`POST /__edge/session`), because cookies set on `localhost` don't reach the `{market}.localhost` iframes. Cold mode makes the edge answer with `Cache-Control: no-store`. Files the browser cached during earlier warm runs can still come from its memory cache; for strictly cold numbers, use `pnpm run measure`, which starts a fresh browser context for every run.
+- **Latency, bandwidth and cache mode** are set on the edge server (`POST /__edge/session`), because cookies set on `localhost` don't reach the `{market}.localhost` iframes. So they work in any browser, with no DevTools.
+  - **Latency** is a profile (`none`, `low-latency`, `high-latency`) or **Custom**: your own round trips to the CDN edge (static files, SSR assets), to the origin (API calls, SSR documents), and from the SSR server to the API. "Each request" shows what the run pays.
+  - **Bandwidth** limits one downlink that every checkout response shares, as on a real connection ([edge README](../edge/README.md)).
+  - Each frame shows its **first byte** once measured, so you can see a server-rendered document pay the origin's round trip.
+  - **Your device** shows the CPU cores and memory the browser reports. A page can't slow your CPU or limit its memory, so in-browser runs use your device as it is. Cold mode makes the edge answer with `Cache-Control: no-store`. Files the browser cached during earlier warm runs can still come from its memory cache; for strictly cold numbers, use `pnpm run measure`, which starts a fresh browser context for every run.
 - **The host's per-market flag.** In production the host chooses the entry per market. The "SSG entry" control is that flag: "SPA fallback" adds `?entry=spa`, the edge serves the SSG project's SPA entry, and its runs get their own row ("· SPA entry"). The SPA is always deployed next to the prerendered pages, as the fallback.
 - **Presentation mode** (the third tab) shows two variants side by side in large type, with only LCP and Ready. It's made for a projector: the SPA against its SSG wrapper on the high-latency profile.
 - **Build facts** come from each variant's `/{variant}/build-report.json`.
 - **Export** the raw runs as CSV (one row per run) or JSON (runs, summaries and build reports).
 - **Attribution.** The page has a "Created by" footer, an "About this demo" panel, and a "Read the full write-up on eduardoac.dev" call to action. Its head carries `meta author`, `rel=author` and JSON-LD `SoftwareSourceCode`, all written from [`src/contract/links.json`](src/contract/links.json) at build time ([`scripts/head.ts`](scripts/head.ts)). The six checkouts themselves carry only `<meta name="author">`, so they're measured the same way.
 
-### CPU throttling
+### CPU throttling: the lab
 
-A page can't throttle the CPU. To see a lower-end device:
-- open Chrome DevTools → Performance and pick a 4× CPU slowdown before you press Run;
-- or run `pnpm run measure` at the repo root for reproducible numbers with network and CPU throttling.
+A page can't throttle the CPU, so the showcase has a **lab**: [`scripts/lab.ts`](scripts/lab.ts), a small local server that `pnpm start` runs on `http://localhost:8090` (or on its own: `pnpm -C projects/showcase run lab`). Press **Run in the lab** and, for each selected variant, it:
+- sets the edge session from the controls (latency, bandwidth), with a cold cache;
+- opens a fresh Playwright Chromium context, 412 × 915 like a phone, and slows its CPU (1×, 2×, 4× or 6×) through the Chrome DevTools Protocol;
+- films the load with the CDP screencast until just after Ready.
+
+The showcase shows one filmstrip per variant, on one time axis so they line up, with each frame marked visible (LCP) or usable (Ready). It's one load per variant: for medians, use `pnpm run measure`. The lab answers pages on `localhost` only, and loads only known variants' pages on the edge, so nothing in a request becomes a URL. It needs Playwright's Chromium (`pnpm -C projects/showcase exec playwright install chromium`); the showcase says so if it's missing.
+
+Without the lab, Chrome DevTools → Performance → CPU 4× slowdown, set before you press Run, does the same for in-browser runs.
 
 ### Keep the tab visible
 

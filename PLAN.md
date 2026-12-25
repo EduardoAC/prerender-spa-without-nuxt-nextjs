@@ -165,7 +165,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - `build`: `pnpm -r --workspace-concurrency=1 --if-present run build`
   - `test`: `pnpm -r --workspace-concurrency=1 --if-present run test`
   - `test:browser`: `pnpm -r --workspace-concurrency=1 --if-present run test:browser`
-  - `start`: `node scripts/start-all.ts`. It builds the static variants, starts the edge server (8080), the Nuxt server (3001) and the Next server (3002), and serves the showcase at `/`.
+  - `start`: `node scripts/start-all.ts`. It builds the static variants, starts the edge server (8080), the Nuxt server (3001), the Next server (3002) and the showcase's lab (8090), and serves the showcase at `/`.
   - `measure`: `pnpm --filter @prerender-pay/showcase run measure`
   - `compare`: `pnpm --filter @prerender-pay/showcase run compare <before> <after>`. What changed between two `measure` runs, per variant and metric, with the changes inside the runs' own spread marked, and a warning when the runs' settings differ.
   - `parity`: `pnpm --filter @prerender-pay/showcase run parity`. The same text, `<html lang>` and translations requests in all six variants, on every page.
@@ -294,11 +294,13 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - market;
   - locale, filtered to the market;
   - journey;
-  - network profile;
+  - latency: a named profile, or custom round trips per destination (CDN edge, origin, SSR server → API);
+  - bandwidth: unlimited, fast 4G, slow 4G or 3G, as one downlink the edge shares across every response;
+  - "each request": what the run pays, per destination, and "your device": the CPU cores and memory the browser reports;
   - cold or warm;
   - number of runs: 1, 5 or 10.
 - **Views:**
-  - a side-by-side grid of iframes, each with a live "visible" and "usable" badge;
+  - a side-by-side grid of iframes, each with a live "visible" and "usable" badge, and its first byte once measured;
   - a single-variant view.
 - **Results table per variant:**
   - median and P90 of TTFB, FCP, LCP and Ready;
@@ -311,7 +313,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - SSG: build time, page count and the handoff complexity;
   - SSR: a server per request, server time and hydration.
   - It also covers when SSG fits: predictable content per market × locale × journey.
-- **CPU throttling** can't be set from a page. The README tells people to use Chrome DevTools at 4× slowdown, and points to M9 for reproducible numbers.
+- **CPU throttling** can't be set from a page, and memory can't be limited at all. The **lab** does the CPU: `scripts/lab.ts` (`pnpm run lab`, started by `pnpm start` on 127.0.0.1:8090) loads each selected variant in its own Playwright Chromium with a CDP CPU slowdown (1×, 2×, 4×, 6×), the controls' latency and bandwidth set on the edge, and a cold context, and films it with the CDP screencast. The showcase shows one filmstrip per variant on a shared time axis, with the frames marked visible (LCP) and usable (Ready). It answers pages on localhost only, and loads only known variants' pages: nothing in a request becomes a URL.
 - The attribution footer, the "About this demo" panel, and the author meta tags and JSON-LD (`CLAUDE.md`, Rule 6).
 - Commit: `Add showcase host comparing all variants side by side`.
 

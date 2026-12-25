@@ -23,6 +23,7 @@ coverage/
 .panda/
 .vite/
 .vitest-attachments/
+.vitest/
 __screenshots__/
 next-env.d.ts
 .env
