@@ -1,0 +1,108 @@
+# The same Vue checkout with Nuxt 4 SSR: the server-side rendering comparison
+
+This is the Vue checkout as a Nuxt 4 server-side rendering (SSR) app. It renders on every request: the market comes from the host, player, eligibility and translations are fetched **on the server**, and the HTML arrives with the form and live data. The browser then hydrates and runs the host handshake before Ready.
+
+**When to use this:** the page depends on the request (session, personalisation, content that can't be enumerated at build time), and you can run and pay for a server on every request. If the content is predictable per market × locale × journey, the [SSG wrapper](../vue-ssg) gets the same first paint from a CDN.
+
+## How it works
+
+```
+server, per request                              browser
+───────────────────                              ───────
+host + ?locale&page → page model                 monitoring (client plugin, first)
+player, eligibility, i18n (one parallel group)   hydrate (default method chunk preloaded)
+payments resolution, URL settings applied        settings handshake with the host
+render the form with live data                   Ready (once: hydrated AND handshake done)
+Server-Timing: render;dur=…, api;dur=…
+```
+
+- **The same UI.** [`src/components`](src/components), [`src/theme`](src/theme), [`src/services`](src/services), [`src/payments`](src/payments) and [`src/sdk`](src/sdk) are byte-identical copies of the Vue SPA's, kept in sync by `scripts/check-sync.mjs`. The Nuxt-specific code is [`src/app.vue`](src/app.vue), [`src/checkout`](src/checkout), one client plugin, and the Nitro routes in [`server/`](server).
+- **No router.** Nuxt runs without `pages/`, so every path renders `app.vue`. The browser URL is the versioned file (`/vue-ssr/index-v1.2.0.html?…`), and the page model comes from the host and query, as in every variant.
+- **Server-side data.** [`src/checkout/load.ts`](src/checkout/load.ts) runs inside `useAsyncData`. Behind the edge (`API_BASE` set), it calls the edge's mock API over HTTP with `x-acme-origin: server`, so the network profile applies its smaller **server-to-API** latency. Standalone, it calls this server's own mock routes. The result goes into the Nuxt payload, so **the browser makes no API calls**.
+- **Real session, real states.** The session is known on the server, so there's no placeholder. A player without a saved bank account gets the real empty state, and a player with one gets its label. (The SSG wrapper can't know this at build time, so it renders a neutral state instead.)
+- **Hydration as normal, then the handshake.** Host settings still arrive over `postMessage` in the browser. Ready fires once, when the hydrated default method has mounted **and** the host has answered. URL settings win over the host's, as everywhere.
+- **Client-only SDKs still need care.** The card SDK touches `window` when it's imported, and SSR breaks on that in Nuxt too. The shared SDK file is stubbed for the server build ([`scripts/client-only-stubs.ts`](scripts/client-only-stubs.ts)). In a Nuxt-only codebase you'd use a `.client` file or `<ClientOnly>`.
+- **`Server-Timing`.** A Nitro plugin ([`server/plugins/server-timing.ts`](server/plugins/server-timing.ts)) adds `render;dur=…` (the whole server time for the page) and `api;dur=…` (the wait for the API). The showcase and the measurement runner read it.
+- **`build-report.json`** (at `/vue-ssr/build-report.json`) reports the build time and output size, and `pages: 0`: nothing is prerendered.
+
+## What it costs
+
+- **A server on every request**, with its latency, capacity, cold starts and monitoring. The static variants have none of this.
+- **TTFB includes the API calls**, because the server waits for player, eligibility and i18n before it sends a byte. `Server-Timing` shows how much.
+- **Hydration** downloads and runs the framework and the page's components before anything is interactive, and Ready still waits for the host.
+- **A framework migration.** This is a Nuxt app; the SPA had to be moved into it. The [SSG wrapper](../vue-ssg) leaves the SPA's source untouched.
+
+## Run it
+
+```bash
+npm install
+npm run build            # panda codegen + nuxt typecheck + nuxt build → .output/
+npm start                # http://localhost:3001/vue-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit
+npm run dev              # nuxt dev on :3001
+npm test                 # unit tests + tests against the built server
+npx playwright install chromium   # once
+npm run test:browser     # Vitest Browser Mode against the built server
+```
+
+The market comes from the host: open `http://pl.localhost:3001/vue-ssr/index-v1.2.0.html?locale=pl-PL&page=deposit`. `API_BASE=http://127.0.0.1:8080 npm start` sends the server-side calls to the edge's mock API. That's what the root `npm start` does, with this server on port 3001 behind the edge on 8080.
+
+Inside the monorepo, use `npm run build -w projects/vue-ssr` and `npm test -w projects/vue-ssr`. Copied out of the repo, it still installs, builds and tests on its own.
+
+## Tests
+
+- **Unit** ([`test/unit`](test/unit)):
+  - the server-side loader: page model from host and query, three parallel calls, URL preselection, defaults for invalid combinations;
+  - the view model's bank account states;
+  - the stub plugin.
+- **Server** ([`test/server`](test/server)): requests to the built server, with the Host header. They check:
+  - the form with live data is in the HTML;
+  - the `Server-Timing` format;
+  - the real empty state only for the player without an account;
+  - URL settings are applied on the server;
+  - invalid combinations get defaults;
+  - the build report is served.
+- **Browser mode** ([`test/browser`](test/browser)): the test page plays the host. It checks that:
+  - Ready fires once after hydration and the handshake;
+  - metrics arrive;
+  - the browser makes no API calls;
+  - a slow host delays Ready but not LCP;
+  - URL settings win over the host, and the host preselection applies otherwise.
+
+<!-- links:browser-tests-reading -->
+Related reading on testing customer journeys from the outside in:
+
+- [Outside-in testing: building confidence for continuous deployment](https://eduardoac.dev/blog/outside-in-testing-strategy-building-confidence-for-continuous-deployment?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [Testing payment flows with outside-in testing (part 2)](https://eduardoac.dev/blog/testing-payment-flows-with-outside-in-testing-part-2?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [Outside-in testing for customer journeys and system boundaries](https://eduardoac.dev/speaker/outside-in-testing-strategy-for-customer-journeys-and-system-boundaries?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+<!-- /links:browser-tests-reading -->
+
+## Versions
+
+Nuxt 4.7.1, Vue 3.5.48, with the same Panda CSS 1.12.3, Ark UI 5.40.3 and TypeScript 6.0.3 pins as [`vue-spa`](../vue-spa#styling-park-ui-for-vue). Panda runs through Nuxt's PostCSS config. Its `@/theme` imports were made relative, because Nuxt 4's root `tsconfig.json` only references the generated configs. `esbuild` 0.28.2 is a direct dev dependency, so a fresh install outside the monorepo doesn't hoist Panda's pinned esbuild 0.25 over Vite 8's optional esbuild peer, which fails with ERESOLVE.
+
+## How it compares
+
+| | [`vue-spa`](../vue-spa) | [`vue-ssg`](../vue-ssg) | This Nuxt app |
+|---|---|---|---|
+| First HTML | Empty `#app` | The form, prerendered per market × locale × journey | The form with live data, per request |
+| TTFB | A static file | A static file | Includes the server's API calls |
+| LCP | ≈ Ready | At the first response | At the first response |
+| Ready | After the whole chain | After the client upgrade | After hydration + handshake |
+| Infrastructure | A CDN | The same CDN | A server on every request |
+| SPA source | — | Unchanged | Migrated to Nuxt |
+
+The React equivalent is [`react-ssr`](../react-ssr) (Next.js). [`showcase`](../showcase) runs all six variants side by side.
+
+<!-- links:further-reading -->
+## Further reading
+
+- [Read the full write-up on eduardoac.dev](https://eduardoac.dev/projects?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [Wrapping your SPA with SSG (talk page)](https://eduardoac.dev/speaker?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [Optimising a payment frontend's critical path](https://eduardoac.dev/speaker/optimising-payment-frontend-critical-path-from-16s-to-under-3s?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+<!-- /links:further-reading -->
+
+<!-- links:author -->
+## About the author
+
+Created by [Eduardo Aparicio Cardenes](https://eduardoac.dev/?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs). More talks, articles and the full write-up at [eduardoac.dev](https://eduardoac.dev/?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs).
+<!-- /links:author -->

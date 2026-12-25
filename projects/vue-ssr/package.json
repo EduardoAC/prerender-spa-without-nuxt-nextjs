@@ -1,0 +1,59 @@
+{
+  "name": "@acme-demo/vue-ssr",
+  "version": "1.2.0",
+  "private": true,
+  "description": "The same Vue checkout as a Nuxt 4 server-side rendering (SSR) app: market from the host, data fetched on the server per request, hydration, then the host handshake. The SSR comparison point for prerendering a Vue SPA without Nuxt.",
+  "keywords": [
+    "vue",
+    "vue3",
+    "nuxt",
+    "nuxt4",
+    "ssr",
+    "server-side-rendering",
+    "ssg-vs-ssr",
+    "hydration",
+    "server-timing",
+    "web-performance",
+    "core-web-vitals",
+    "lcp",
+    "park-ui",
+    "ark-ui"
+  ],
+  "author": {
+    "name": "Eduardo Aparicio Cardenes",
+    "url": "https://eduardoac.dev"
+  },
+  "homepage": "https://eduardoac.dev/projects/prerender-spa-without-nuxt-nextjs",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "prepare": "panda codegen && nuxt prepare",
+    "dev": "panda codegen && nuxt dev --port 3001",
+    "build": "panda codegen && nuxt typecheck && nuxt build",
+    "start": "node scripts/start.mjs",
+    "preview": "node scripts/start.mjs",
+    "test": "vitest run --project unit --project server",
+    "test:browser": "vitest run --project browser"
+  },
+  "dependencies": {
+    "@ark-ui/vue": "5.40.3",
+    "lucide-vue-next": "1.0.0",
+    "nuxt": "4.7.1",
+    "vue": "3.5.48",
+    "vue-router": "5.7.7"
+  },
+  "devDependencies": {
+    "@pandacss/dev": "1.12.3",
+    "@types/node": "26.6.12",
+    "@vitest/browser-playwright": "5.1.2",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1",
+    "postcss": "8.5.35",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "vue-tsc": "3.4.4"
+  }
+}

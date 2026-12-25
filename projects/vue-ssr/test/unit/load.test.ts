@@ -1,0 +1,55 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, test } from 'vitest'
+import { loadCheckout } from '../../src/checkout/load'
+import { buildCheckoutModel } from '../../src/checkout/model'
+
+const fixtures = new URL('../../fixtures/', import.meta.url)
+const calls: string[] = []
+const getJson = async <T,>(path: string): Promise<T> => {
+  calls.push(path)
+  const url = new URL(path, 'http://x')
+  const file = path.startsWith('/i18n/')
+    ? `i18n${path.slice(5)}`
+    : path.includes('/player')
+      ? `player/${path.split('/')[2]}.json`
+      : `eligibility/${path.split('/')[2]}-${url.searchParams.get('journey')}.json`
+  return JSON.parse(readFileSync(new URL(file, fixtures), 'utf8')) as T
+}
+const at = (host: string, search: string) => ({ host, pathname: '/vue-ssr/index-v1.2.0.html', search })
+
+describe('server-side loading', () => {
+  test('page model from the host and query; three API calls; payments resolved', async () => {
+    calls.length = 0
+    const data = await loadCheckout(at('cashier.acme-pay.com.br', '?locale=pt-BR&page=deposit'), getJson)
+    expect(data.page).toEqual({ market: 'br', locale: 'pt-BR', journey: 'deposit', version: '1.2.0' })
+    expect(data.exact).toBe(true)
+    expect(calls.sort()).toEqual(['/api/br/eligibility?journey=deposit', '/api/br/player', '/i18n/pt-BR.json'])
+    expect(data.methods.map((m) => m.id)).toEqual(['instant-transfer', 'card'])
+    expect(data.defaultMethod).toBe('instant-transfer')
+    expect(data.apiMs).toBeGreaterThanOrEqual(0)
+  })
+
+  test('the URL preselects a method on the server', async () => {
+    const data = await loadCheckout(at('pl.localhost:3001', '?locale=pl-PL&page=deposit&method=card&theme=dark'), getJson)
+    expect(data.defaultMethod).toBe('card')
+    expect(data.url).toEqual({ preselectedMethod: 'card', theme: 'dark' })
+  })
+
+  test('an invalid combination renders the market defaults', async () => {
+    const data = await loadCheckout(at('gr.localhost', '?locale=pt-BR&page=bonus'), getJson)
+    expect(data.exact).toBe(false)
+    expect(data.page).toMatchObject({ market: 'gr', locale: 'el-GR', journey: 'deposit' })
+  })
+})
+
+describe('view model', () => {
+  test('the live session decides the bank account state on the server', async () => {
+    const ro = await loadCheckout(at('ro.localhost', '?locale=ro-RO&page=withdrawal'), getJson)
+    expect(buildCheckoutModel(ro, ro.defaultMethod).bankAccount).toEqual({ kind: 'none' })
+    const pl = await loadCheckout(at('pl.localhost', '?locale=pl-PL&page=withdrawal'), getJson)
+    const model = buildCheckoutModel(pl, 'bank-transfer')
+    expect(model.bankAccount).toEqual({ kind: 'saved', label: 'PL •• 1234' })
+    expect(model.player).toEqual({ name: 'Jan Nowak', balance: 480.5 })
+    expect(model.t('submit.withdrawal')).toBe('Wypłać teraz')
+  })
+})

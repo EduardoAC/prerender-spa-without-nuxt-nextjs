@@ -110,6 +110,24 @@
       "copies": [
         "projects/react-ssr/src/theme"
       ]
+    },
+    {
+      "source": "projects/vue-spa/src/services",
+      "copies": [
+        "projects/vue-ssr/src/services"
+      ]
+    },
+    {
+      "source": "projects/vue-spa/src/payments",
+      "copies": [
+        "projects/vue-ssr/src/payments"
+      ]
+    },
+    {
+      "source": "projects/vue-spa/src/sdk",
+      "copies": [
+        "projects/vue-ssr/src/sdk"
+      ]
     }
   ]
 }
