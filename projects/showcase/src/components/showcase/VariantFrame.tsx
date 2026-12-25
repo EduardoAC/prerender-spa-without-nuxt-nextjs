@@ -43,11 +43,11 @@ export const VariantFrame = forwardRef<HTMLIFrameElement, { variant: Variant; st
     )
   }
   return (
-    <Card.Root data-testid={`frame-${variant.id}`} data-status={state.status}>
+    <Card.Root h="full" data-testid={`frame-${variant.id}`} data-status={state.status}>
       <Card.Header>
         <HStack gap="2" justify="space-between" flexWrap="wrap">
           <Card.Title>{variant.label}</Card.Title>
-          <HStack gap="2">
+          <HStack gap="2" flexWrap="wrap">
             {state.status === 'loading' && <Spinner size="sm" />}
             {state.status === 'measured' && (
               <Badge colorPalette="neutral" variant="outline" data-testid="badge-ttfb">

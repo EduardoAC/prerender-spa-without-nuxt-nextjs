@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Container, Grid, HStack, Stack } from 'styled-system/jsx'
+import { Box, Container, Grid, HStack, Stack } from 'styled-system/jsx'
 import { AboutPanel } from '@/components/showcase/AboutPanel'
 import { Choice } from '@/components/showcase/Choice'
 import { CostsPanel } from '@/components/showcase/CostsPanel'
@@ -18,7 +18,7 @@ import { edgeSession, FLAGS_WAITS, latencyFor, networkLabel, parseLatency } from
 import { createHost } from '@/lib/host'
 import { link } from '@/lib/links'
 import { runPlan, scenarioFor, withTimeout } from '@/lib/runner'
-import { resultKey, type RunResult, summarise, toCsv } from '@/lib/stats'
+import { parseResultKey, resultKey, type RunOrder, type RunResult, summarise, toCsv } from '@/lib/stats'
 import { siteRoot, STATIC_SITE, variantsFor } from '@/lib/site'
 import { checkoutUrl, type Framework, localesFor, MARKETS, staticCheckoutUrl, type Strategy, variantById } from '@/lib/variants'
 
@@ -89,6 +89,9 @@ export function App() {
 
   const visible = VARIANTS.filter((v) => framework === 'both' || v.framework === framework)
   const active = view === 'single' ? [focus] : view === 'present' ? [...new Set(pair)] : selected.filter((id) => visible.some((v) => v.id === id))
+  // Side by side is a race: every variant in the row starts at the same moment. The other views load one at a time.
+  const order: RunOrder = view === 'grid' && active.length > 1 ? 'concurrent' : 'sequential'
+  const rowRef = useRef<HTMLDivElement>(null)
   const setFrame = useCallback((id: string, next: FrameState) => setFrames((current) => ({ ...current, [id]: next })), [])
 
   const load = useCallback(
@@ -107,7 +110,8 @@ export function App() {
       })
       // Chrome doesn't render off-screen cross-origin frames (and a hidden tab
       // doesn't paint at all), so the frame being measured is brought into view.
-      frame.scrollIntoView({ block: 'center' })
+      // In a race the whole row is brought into view once, before it starts.
+      if (order === 'sequential') frame.scrollIntoView({ block: 'center' })
       const page = { market, locale, journey }
       frame.src = STATIC_SITE ? staticCheckoutUrl(site, variant, page, runId, entry) : checkoutUrl(edge, variant, page, runId, entry, scenarioFor(variant, startup))
       return withTimeout(metrics, TIMEOUT_MS).then((message) => {
@@ -115,7 +119,7 @@ export function App() {
         return message
       })
     },
-    [host, market, locale, journey, entry, startup, setFrame],
+    [host, market, locale, journey, entry, startup, order, setFrame],
   )
 
   const run = useCallback(async () => {
@@ -129,18 +133,35 @@ export function App() {
       const flagsWait = startup === 'default' ? 'usual' : flags
       if (!STATIC_SITE) await setEdgeSession(edge, edgeSession(profile, cache, latency, bandwidth, flagsWait))
       const network = STATIC_SITE ? STATIC_NETWORK : networkLabel(profile, latency, bandwidth, flagsWait)
-      await runPlan({ variants: active, runs: Number(runs), profile: network, cache, hostDelayMs: Number(hostDelay), entry, startup }, load, (result) => setResults((current) => [...current, result]))
+      if (order === 'concurrent') rowRef.current?.scrollIntoView({ block: 'start' })
+      await runPlan({ variants: active, runs: Number(runs), profile: network, cache, hostDelayMs: Number(hostDelay), entry, startup, order }, load, (result) => setResults((current) => [...current, result]))
     } catch (failure) {
       setProblem(failure instanceof Error ? failure.message : String(failure))
     } finally {
       document.removeEventListener('visibilitychange', onVisibility)
       setRunning(false)
     }
-  }, [active, runs, profile, cache, hostDelay, startup, flags, load, latency, bandwidth])
+  }, [active, runs, profile, cache, hostDelay, startup, flags, load, latency, bandwidth, order])
 
-  const summaries = useMemo(() => [...new Set(results.map(resultKey))].map((key) => summarise(key, results)), [results])
+  // Rows in the variants' order, whichever finished first: a race reports in finishing order.
+  const summaries = useMemo(() => {
+    const position = (key: string) => VARIANTS.findIndex((v) => v.id === parseResultKey(key).variant)
+    // sort is stable, so rows of the same variant keep the order they first appeared in.
+    return [...new Set(results.map(resultKey))].sort((a, b) => position(a) - position(b)).map((key) => summarise(key, results))
+  }, [results])
   const summaryById = useMemo(() => Object.fromEntries(summaries.map((s) => [s.variant, s])), [summaries])
-  const costs = useMemo(() => strategyCosts(summaryById, reports, byStrategy(VARIANTS.map((v) => v.id))), [summaryById, reports])
+  // The cost panel reads one summary per variant: runs loaded alone when there are any, else the race's.
+  const costSummaries = useMemo(
+    () =>
+      Object.fromEntries(
+        VARIANTS.flatMap((v) => {
+          const summary = summaryById[v.id] ?? summaryById[`${v.id}@concurrent`]
+          return summary ? [[v.id, summary] as const] : []
+        }),
+      ),
+    [summaryById],
+  )
+  const costs = useMemo(() => strategyCosts(costSummaries, reports, byStrategy(VARIANTS.map((v) => v.id))), [costSummaries, reports])
 
   const onExport = (kind: 'json' | 'csv') => {
     const stamp = new Date().toISOString().replace(/[:.]/g, '-')
@@ -166,139 +187,145 @@ export function App() {
   const repo = link('project.repo')
 
   return (
-    <Container maxW="8xl" py="8" px="4">
-      <Stack gap="8">
-        <Stack gap="3">
-          <Heading as="h1" textStyle="3xl">
-            SPA vs SSG vs SSR, side by side
-          </Heading>
-          <Text color="fg.muted" maxW="3xl">
-            {STATIC_SITE
-              ? 'The same fictional checkout as a Vue and a React SPA, and as an SSG wrapper that prerenders each SPA without Nuxt or Next.js. Pick a page, press Run, and compare when each one becomes visible and when it becomes usable, on your own network.'
-              : 'The same fictional checkout in six variants: a Vue and a React SPA, an SSG wrapper that prerenders each SPA without Nuxt or Next.js, and the same checkout in Nuxt and Next.js. Pick a page and a network profile, press Run, and compare when each one becomes visible and when it becomes usable.'}
-          </Text>
-          <HStack gap="2">
-            <Button asChild>
-              <a href={writeUp.href}>Read the full write-up on eduardoac.dev</a>
-            </Button>
-          </HStack>
-        </Stack>
-
-        {problem && (
-          <Alert.Root status="error" data-testid="problem">
-            <Alert.Indicator />
-            <Alert.Content>
-              <Alert.Title>Can't run</Alert.Title>
-              <Alert.Description>{problem}</Alert.Description>
-            </Alert.Content>
-          </Alert.Root>
-        )}
-
-        {STATIC_SITE && (
-          <Alert.Root status="info" data-testid="static-site">
-            <Alert.Indicator />
-            <Alert.Content>
-              <Alert.Title>The static half of the demo, on GitHub Pages</Alert.Title>
-              <Alert.Description>
-                Pages serves files and runs no code, so this copy has no edge server: no added latency or bandwidth limits, no cold cache, no Nuxt or Next.js variants and no CPU lab.
-                Each checkout loads over your own network from the Pages CDN. Pages can't rewrite a request either, so each frame asks for the file the CloudFront Function would have
-                picked, with the market in the query. For all six variants and the network controls, clone the repository and run pnpm start.
-              </Alert.Description>
-              <HStack>
-                <Button asChild variant="plain" size="sm">
-                  <a href={repo.href}>{repo.title}</a>
-                </Button>
-              </HStack>
-            </Alert.Content>
-          </Alert.Root>
-        )}
-
-        {hiddenDuringRun && (
-          <Alert.Root status="warning" data-testid="hidden-warning">
-            <Alert.Indicator />
-            <Alert.Content>
-              <Alert.Title>This tab was hidden during the run</Alert.Title>
-              <Alert.Description>
-                A hidden tab doesn't paint, so FCP and LCP are missing and streamed SSR content may never be revealed. Keep the tab visible and run again.
-              </Alert.Description>
-            </Alert.Content>
-          </Alert.Root>
-        )}
-
-        <Card.Root>
-          <Card.Header>
-            <Card.Title>Controls</Card.Title>
-            <Card.Description>
+    <Stack gap="8" py="8">
+      <Container maxW="8xl" px="4">
+        <Stack gap="8">
+          <Stack gap="3">
+            <Heading as="h1" textStyle="3xl">
+              SPA vs SSG vs SSR, side by side
+            </Heading>
+            <Text color="fg.muted" maxW="3xl">
               {STATIC_SITE
-                ? "Variants run one at a time, so they don't compete for the same CPU and network. Every request goes to the GitHub Pages CDN over your network, as it is."
-                : "Variants run one at a time, so they don't compete for the same CPU and network. The latency, bandwidth and cache mode are applied by the edge server, to every request a checkout makes."}
-            </Card.Description>
-          </Card.Header>
-          <Card.Body>
-            <Stack gap="3">
-              <Choice label="Framework" value={framework} onChange={chooseFramework} items={[{ value: 'both', label: 'Both' }, { value: 'vue', label: 'Vue' }, { value: 'react', label: 'React' }]} />
-              <HStack gap="3" flexWrap="wrap">
-                <Text textStyle="sm" fontWeight="medium" minW="24">
-                  Variants
-                </Text>
-                {visible.map((v) => (
-                  <Button key={v.id} size="sm" variant={selected.includes(v.id) ? 'solid' : 'outline'} aria-pressed={selected.includes(v.id)} onClick={() => toggle(v.id)} data-testid={`toggle-${v.id}`}>
-                    {v.label}
-                  </Button>
-                ))}
-              </HStack>
-              <Choice label="Market" value={market} onChange={chooseMarket} items={Object.keys(MARKETS.markets).map((m) => ({ value: m, label: m.toUpperCase() }))} />
-              <Choice label="Locale" value={locale} onChange={setLocale} items={localesFor(market).map((l) => ({ value: l, label: l }))} />
-              <Choice
-                label="SSG entry"
-                value={entry}
-                onChange={(value) => setEntryByMarket((current) => ({ ...current, [market]: value as 'ssg' | 'spa' }))}
-                items={[{ value: 'ssg', label: `Prerendered in ${market.toUpperCase()}` }, { value: 'spa', label: 'SPA fallback' }]}
-              />
-              <Choice label="Journey" value={journey} onChange={(value) => setJourney(value as Journey)} items={MARKETS.journeys.map((j) => ({ value: j, label: j }))} />
-              {!STATIC_SITE && (
-                <>
-                  <NetworkControls
-                    profiles={profiles}
-                    profile={profile}
-                    onProfile={setProfile}
-                    custom={custom}
-                    onCustom={setCustom}
-                    bandwidth={bandwidth}
-                    onBandwidth={setBandwidth}
-                    latency={latency}
-                    disabled={running}
-                  />
-                  <Choice label="Cache" value={cache} onChange={(value) => setCache(value as 'warm' | 'cold')} items={[{ value: 'warm', label: 'Warm' }, { value: 'cold', label: 'Cold (no-store)' }]} />
-                  <Choice
-                    label="Start-up chain"
-                    value={startup}
-                    onChange={(value) => setStartup(value as StartupScenario)}
-                    items={[
-                      { value: 'default', label: 'As shipped' },
-                      { value: 'serial', label: 'Serial: remote flags, then config' },
-                      { value: 'fixed', label: 'Fixed: local flags, config in parallel' },
-                    ]}
-                  />
-                  {startup !== 'default' && (
-                    <Choice label="Flags service" value={flags} onChange={setFlags} items={FLAGS_WAITS.map(({ value, label }) => ({ value, label }))} />
-                  )}
-                </>
-              )}
-              <Choice label="Host reply" value={hostDelay} onChange={setHostDelay} items={['0', '300', '1000', '3000'].map((value) => ({ value, label: `${value} ms` }))} />
-              <Choice label="Runs" value={runs} onChange={setRuns} items={['1', '5', '10'].map((value) => ({ value, label: value }))} />
-              <HStack gap="2">
-                <Button onClick={run} loading={running} disabled={running || labRunning || active.length === 0 || latency === null} data-testid="run">
-                  Run {active.length} variant{active.length === 1 ? '' : 's'} × {runs}
-                </Button>
-                <Button variant="outline" onClick={() => setResults([])} disabled={running || results.length === 0}>
-                  Clear results
-                </Button>
-              </HStack>
-            </Stack>
-          </Card.Body>
-        </Card.Root>
+                ? 'The same fictional checkout as a Vue and a React SPA, and as an SSG wrapper that prerenders each SPA without Nuxt or Next.js. Pick a page, press Run, and compare when each one becomes visible and when it becomes usable, on your own network.'
+                : 'The same fictional checkout in six variants: a Vue and a React SPA, an SSG wrapper that prerenders each SPA without Nuxt or Next.js, and the same checkout in Nuxt and Next.js. Pick a page and a network profile, press Run, and compare when each one becomes visible and when it becomes usable.'}
+            </Text>
+            <HStack gap="2">
+              <Button asChild>
+                <a href={writeUp.href}>Read the full write-up on eduardoac.dev</a>
+              </Button>
+            </HStack>
+          </Stack>
 
+          {problem && (
+            <Alert.Root status="error" data-testid="problem">
+              <Alert.Indicator />
+              <Alert.Content>
+                <Alert.Title>Can't run</Alert.Title>
+                <Alert.Description>{problem}</Alert.Description>
+              </Alert.Content>
+            </Alert.Root>
+          )}
+
+          {STATIC_SITE && (
+            <Alert.Root status="info" data-testid="static-site">
+              <Alert.Indicator />
+              <Alert.Content>
+                <Alert.Title>The static half of the demo, on GitHub Pages</Alert.Title>
+                <Alert.Description>
+                  Pages serves files and runs no code, so this copy has no edge server: no added latency or bandwidth limits, no cold cache, no Nuxt or Next.js variants and no CPU lab.
+                  Each checkout loads over your own network from the Pages CDN. Pages can't rewrite a request either, so each frame asks for the file the CloudFront Function would have
+                  picked, with the market in the query. For all six variants and the network controls, clone the repository and run pnpm start.
+                </Alert.Description>
+                <HStack>
+                  <Button asChild variant="plain" size="sm">
+                    <a href={repo.href}>{repo.title}</a>
+                  </Button>
+                </HStack>
+              </Alert.Content>
+            </Alert.Root>
+          )}
+
+          {hiddenDuringRun && (
+            <Alert.Root status="warning" data-testid="hidden-warning">
+              <Alert.Indicator />
+              <Alert.Content>
+                <Alert.Title>This tab was hidden during the run</Alert.Title>
+                <Alert.Description>
+                  A hidden tab doesn't paint, so FCP and LCP are missing and streamed SSR content may never be revealed. Keep the tab visible and run again.
+                </Alert.Description>
+              </Alert.Content>
+            </Alert.Root>
+          )}
+
+          <Card.Root>
+            <Card.Header>
+              <Card.Title>Controls</Card.Title>
+              <Card.Description>
+                {STATIC_SITE
+                  ? 'Side by side is a race: every variant starts at the same moment, sharing your CPU and network, and its results are marked concurrent. Single variant and Presentation load one at a time. Every request goes to the GitHub Pages CDN over your network, as it is.'
+                  : 'Side by side is a race: every variant starts at the same moment, sharing your CPU and the downlink, and its results are marked concurrent. Single variant and Presentation load one at a time, so nothing competes. The latency, bandwidth and cache mode are applied by the edge server, to every request a checkout makes.'}
+              </Card.Description>
+            </Card.Header>
+            <Card.Body>
+              <Stack gap="3">
+                <Choice label="Framework" value={framework} onChange={chooseFramework} items={[{ value: 'both', label: 'Both' }, { value: 'vue', label: 'Vue' }, { value: 'react', label: 'React' }]} />
+                <HStack gap="3" flexWrap="wrap">
+                  <Text textStyle="sm" fontWeight="medium" minW="24">
+                    Variants
+                  </Text>
+                  {visible.map((v) => (
+                    <Button key={v.id} size="sm" variant={selected.includes(v.id) ? 'solid' : 'outline'} aria-pressed={selected.includes(v.id)} onClick={() => toggle(v.id)} data-testid={`toggle-${v.id}`}>
+                      {v.label}
+                    </Button>
+                  ))}
+                </HStack>
+                <Choice label="Market" value={market} onChange={chooseMarket} items={Object.keys(MARKETS.markets).map((m) => ({ value: m, label: m.toUpperCase() }))} />
+                <Choice label="Locale" value={locale} onChange={setLocale} items={localesFor(market).map((l) => ({ value: l, label: l }))} />
+                <Choice
+                  label="SSG entry"
+                  value={entry}
+                  onChange={(value) => setEntryByMarket((current) => ({ ...current, [market]: value as 'ssg' | 'spa' }))}
+                  items={[{ value: 'ssg', label: `Prerendered in ${market.toUpperCase()}` }, { value: 'spa', label: 'SPA fallback' }]}
+                />
+                <Choice label="Journey" value={journey} onChange={(value) => setJourney(value as Journey)} items={MARKETS.journeys.map((j) => ({ value: j, label: j }))} />
+                {!STATIC_SITE && (
+                  <>
+                    <NetworkControls
+                      profiles={profiles}
+                      profile={profile}
+                      onProfile={setProfile}
+                      custom={custom}
+                      onCustom={setCustom}
+                      bandwidth={bandwidth}
+                      onBandwidth={setBandwidth}
+                      latency={latency}
+                      disabled={running}
+                    />
+                    <Choice label="Cache" value={cache} onChange={(value) => setCache(value as 'warm' | 'cold')} items={[{ value: 'warm', label: 'Warm' }, { value: 'cold', label: 'Cold (no-store)' }]} />
+                    <Choice
+                      label="Start-up chain"
+                      value={startup}
+                      onChange={(value) => setStartup(value as StartupScenario)}
+                      items={[
+                        { value: 'default', label: 'As shipped' },
+                        { value: 'serial', label: 'Serial: remote flags, then config' },
+                        { value: 'fixed', label: 'Fixed: local flags, config in parallel' },
+                      ]}
+                    />
+                    {startup !== 'default' && (
+                      <Choice label="Flags service" value={flags} onChange={setFlags} items={FLAGS_WAITS.map(({ value, label }) => ({ value, label }))} />
+                    )}
+                  </>
+                )}
+                <Choice label="Host reply" value={hostDelay} onChange={setHostDelay} items={['0', '300', '1000', '3000'].map((value) => ({ value, label: `${value} ms` }))} />
+                <Choice label="Runs" value={runs} onChange={setRuns} items={['1', '5', '10'].map((value) => ({ value, label: value }))} />
+                <HStack gap="2">
+                  <Button onClick={run} loading={running} disabled={running || labRunning || active.length === 0 || latency === null} data-testid="run">
+                    Run {active.length} variant{active.length === 1 ? '' : 's'}
+                    {order === 'concurrent' ? ' together' : ''} × {runs}
+                  </Button>
+                  <Button variant="outline" onClick={() => setResults([])} disabled={running || results.length === 0}>
+                    Clear results
+                  </Button>
+                </HStack>
+              </Stack>
+            </Card.Body>
+          </Card.Root>
+        </Stack>
+      </Container>
+
+      {/* Side by side runs full width, so the whole row fits on screen: Chrome doesn't paint off-screen cross-origin frames. */}
+      <Container maxW={view === 'grid' ? 'full' : '8xl'} px="4">
         <Tabs.Root value={view} onValueChange={(details) => setView(details.value as 'grid' | 'single' | 'present')}>
           <Tabs.List>
             <Tabs.Trigger value="grid">Side by side</Tabs.Trigger>
@@ -308,12 +335,15 @@ export function App() {
           </Tabs.List>
           <Tabs.Content value="grid">
             {/* Only the visible tab mounts its frames, so each variant has one frame. */}
+            {/* One row from xl up; narrower windows wrap, and a frame off screen can miss its paint. */}
             {view === 'grid' && (
-              <Grid columns={{ base: 1, md: 2, xl: 3 }} gap="4">
+              <HStack ref={rowRef} gap="4" alignItems="stretch" flexWrap={{ base: 'wrap', xl: 'nowrap' }} data-testid="race-row">
                 {VARIANTS.filter((v) => active.includes(v.id)).map((v) => (
-                  <VariantFrame key={v.id} ref={frameRef(v.id)} variant={v} state={frames[v.id] ?? { status: 'idle' }} />
+                  <Box key={v.id} flex="1" minW={{ base: 'full', md: 'xs', xl: '0' }}>
+                    <VariantFrame ref={frameRef(v.id)} variant={v} state={frames[v.id] ?? { status: 'idle' }} />
+                  </Box>
                 ))}
-              </Grid>
+              </HStack>
             )}
           </Tabs.Content>
           <Tabs.Content value="single">
@@ -338,23 +368,27 @@ export function App() {
             </Stack>
           </Tabs.Content>
         </Tabs.Root>
+      </Container>
 
-        {!STATIC_SITE && (
-          <LabPanel
-            variants={active}
-            page={{ market, locale, journey }}
-            startup={startup}
-            session={latency ? edgeSession(profile, 'cold', latency, bandwidth, startup === 'default' ? 'usual' : flags) : null}
-            blocked={running}
-            onRunning={setLabRunning}
-          />
-        )}
+      <Container maxW="8xl" px="4">
+        <Stack gap="8">
+          {!STATIC_SITE && (
+            <LabPanel
+              variants={active}
+              page={{ market, locale, journey }}
+              startup={startup}
+              session={latency ? edgeSession(profile, 'cold', latency, bandwidth, startup === 'default' ? 'usual' : flags) : null}
+              blocked={running}
+              onRunning={setLabRunning}
+            />
+          )}
 
-        <ResultsTables summaries={summaries} reports={reports} onExport={onExport} />
-        <CostsPanel costs={costs} />
-        <AboutPanel />
-        <Footer />
-      </Stack>
-    </Container>
+          <ResultsTables summaries={summaries} reports={reports} onExport={onExport} />
+          <CostsPanel costs={costs} />
+          <AboutPanel />
+          <Footer />
+        </Stack>
+      </Container>
+    </Stack>
   )
 }

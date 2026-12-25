@@ -51,6 +51,31 @@ describe('the runner', () => {
     expect(results.map((r) => [r.variant, r.run, r.profile, r.cache])).toContainEqual(['vue-ssg', 2, 'high-latency', 'cold'])
   })
 
+  test('concurrent: each round starts every variant before any reports, and tags the results', async () => {
+    const started: string[] = []
+    const pending: Array<() => void> = []
+    const plan = runPlan({ variants: ['vue-spa', 'vue-ssg', 'vue-ssr'], runs: 2, profile: 'none', cache: 'warm', hostDelayMs: 0, order: 'concurrent' }, (variant) => {
+      started.push(variant)
+      return new Promise((resolve) => pending.push(() => resolve(null)))
+    }, () => {})
+    await Promise.resolve()
+    // The whole first round is in flight before anything has reported.
+    expect(started).toEqual(['vue-spa', 'vue-ssg', 'vue-ssr'])
+    pending.splice(0).forEach((report) => report())
+    await expect.poll(() => started.length).toBe(6)
+    pending.splice(0).forEach((report) => report())
+    const results = await plan
+    expect(results.map((r) => r.order)).toEqual(Array(6).fill('concurrent'))
+    expect(results.filter((r) => r.run === 2).map((r) => r.variant)).toEqual(['vue-spa', 'vue-ssg', 'vue-ssr'])
+  })
+
+  test('sequential by default, and a lone variant is never tagged concurrent', async () => {
+    const alone = await runPlan({ variants: ['react-ssg'], runs: 1, profile: 'none', cache: 'warm', hostDelayMs: 0, order: 'concurrent' }, async () => null, () => {})
+    expect(alone[0]!.order).toBe('sequential')
+    const byDefault = await runPlan({ variants: ['vue-spa', 'vue-ssg'], runs: 1, profile: 'none', cache: 'warm', hostDelayMs: 0 }, async () => null, () => {})
+    expect(byDefault.map((r) => r.order)).toEqual(['sequential', 'sequential'])
+  })
+
   test('a checkout that never reports times out as null', async () => {
     expect(await withTimeout(new Promise(() => {}), 5)).toBeNull()
   })

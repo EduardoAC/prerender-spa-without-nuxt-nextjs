@@ -26,16 +26,27 @@ const edgeSessions = async (): Promise<Array<Record<string, unknown>>> => (await
 const clickText = (text: string) => evalIn(`[...document.querySelectorAll('button, label')].find((el) => el.textContent.trim() === ${JSON.stringify(text)}).click()`)
 
 describe('showcase (built) as the host', () => {
-  test('runs all six variants, one at a time, and fills the results with every variant', async () => {
+  test('side by side races all six variants in one row, and tags every result row concurrent', async () => {
     await openShowcase()
+    expect(await evalIn(`document.querySelector('[data-testid="run"]').textContent`)).toContain('Run 6 variants together')
+    // One row: every frame's top edge at the same height, all inside the window.
+    const tops = await evalIn(`[...document.querySelectorAll('[data-testid="race-row"] [data-testid^="frame-"]')].map((f) => Math.round(f.getBoundingClientRect().top))`)
+    expect(tops).toHaveLength(6)
+    expect(new Set(tops).size).toBe(1)
+    expect(await evalIn(`[...document.querySelectorAll('[data-testid^="frame-"]')].every((f) => f.getBoundingClientRect().right <= window.innerWidth)`)).toBe(true)
     await evalIn(`document.querySelector('[data-testid="run"]').click()`)
+    // The runner starts every frame of the round in the same tick (its order is covered in test/unit).
+    await expect.poll(() => evalIn(`[...document.querySelectorAll('[data-testid^="frame-"] iframe')].filter((f) => f.src).length`), { timeout: 5_000 }).toBe(6)
     await expect.poll(() => evalIn(`document.querySelectorAll('[data-testid="timings"] tbody tr').length`), { timeout: 20_000 }).toBe(6)
     const statuses = await evalIn(`[...document.querySelectorAll('[data-testid^="frame-"]')].map((f) => f.dataset.status)`)
     expect(statuses).toEqual(Array(6).fill('measured'))
+    const rows = await evalIn(`[...document.querySelectorAll('[data-testid="timings"] tbody tr')].map((r) => r.dataset.variant)`)
+    expect(rows.every((key: string) => key.endsWith('@concurrent'))).toBe(true)
+    expect(await evalIn(`document.querySelector('[data-testid="timings"] tbody tr').innerText`)).toContain('concurrent')
     // The start-up chain: one column per variant, a row per stage the checkouts reported.
     expect(await evalIn(`document.querySelector('[data-testid="stages"] tr[data-stage="handshake:end"]')?.innerText ?? ''`)).toContain('Host settings received')
     expect(await evalIn(`document.querySelectorAll('[data-testid="stages"] thead th').length`)).toBe(7)
-    const ssr = await evalIn(`document.querySelector('[data-testid="timings"] tr[data-variant="vue-ssr"]').innerText`)
+    const ssr = await evalIn(`document.querySelector('[data-testid="timings"] tr[data-variant="vue-ssr@concurrent"]').innerText`)
     expect(ssr).toContain('15') // SSR server time from the metrics
     const costs = await evalIn(`document.querySelector('[data-testid="costs"] [data-strategy="ssg"]').innerText`)
     expect(costs).toContain('vue: 10 · react: 10') // pages, from the build reports

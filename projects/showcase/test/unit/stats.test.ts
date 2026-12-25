@@ -69,8 +69,18 @@ describe('SPA fallback rows', () => {
     expect(resultKey({ variant: 'vue-spa', entry: 'spa', startup: 'serial' })).toBe('vue-spa~serial')
     expect(resultKey({ variant: 'vue-ssg', entry: 'spa', startup: 'fixed' })).toBe('vue-ssg+spa~fixed')
     expect(resultKey({ variant: 'vue-spa', entry: 'spa', startup: 'default' })).toBe('vue-spa')
-    expect(parseResultKey('vue-ssg+spa~fixed')).toEqual({ variant: 'vue-ssg', spaEntry: true, startup: 'fixed' })
-    expect(parseResultKey('react-spa')).toEqual({ variant: 'react-spa', spaEntry: false, startup: 'default' })
+    expect(parseResultKey('vue-ssg+spa~fixed')).toEqual({ variant: 'vue-ssg', spaEntry: true, startup: 'fixed', order: 'sequential' })
+    expect(parseResultKey('react-spa')).toEqual({ variant: 'react-spa', spaEntry: false, startup: 'default', order: 'sequential' })
+  })
+
+  test('runs started together get their own row, apart from runs loaded alone', () => {
+    const together = { ...result('vue-spa', 1, message('vue-spa', 900, 500)), order: 'concurrent' as const }
+    const alone = { ...result('vue-spa', 2, message('vue-spa', 700, 400)), order: 'sequential' as const }
+    expect(resultKey(together)).toBe('vue-spa@concurrent')
+    expect(resultKey(alone)).toBe('vue-spa')
+    expect(resultKey({ variant: 'vue-ssg', entry: 'spa', startup: 'serial', order: 'concurrent' })).toBe('vue-ssg+spa~serial@concurrent')
+    expect(parseResultKey('vue-ssg+spa~serial@concurrent')).toEqual({ variant: 'vue-ssg', spaEntry: true, startup: 'serial', order: 'concurrent' })
+    expect(summarise('vue-spa@concurrent', [together, alone]).timings.ready.median).toBe(900)
   })
 })
 
@@ -79,8 +89,8 @@ describe('CSV export', () => {
     const csv = toCsv([result('react-ssg', 1, message('react-ssg', 300.456, 100)), result('react-ssg', 2, null)])
     const [header, first, second] = csv.trim().split('\n')
     expect(header!.split(',').slice(0, 5)).toEqual(['variant', 'entry', 'run', 'profile', 'cache'])
-    expect(first).toContain('react-ssg,,1,none,warm,0,default,pl,pl-PL,deposit,10,20,100,300.5')
-    expect(second).toBe('react-ssg,,2,none,warm,0,default' + ','.repeat(16))
+    expect(first).toContain('react-ssg,,1,none,warm,0,default,sequential,pl,pl-PL,deposit,10,20,100,300.5')
+    expect(second).toBe('react-ssg,,2,none,warm,0,default,sequential' + ','.repeat(16))
   })
 })
 

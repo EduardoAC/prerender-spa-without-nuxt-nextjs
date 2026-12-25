@@ -218,7 +218,7 @@ At build time there's no user and no arm, so the build renders control, and user
 Create a new instance per page: one per SPA start, per prerendered page and per SSR request, never a shared module-level one. Keep the translation files in the app's source (`src/translations/`), not behind an API. The SPAs load the locale's file as a lazy chunk inside their start-up `Promise.all` and build the instance before the hidden render; Vue precompiles the messages at build time. The SSG builds bundle the same files and bake the text into every page, and the client upgrade loads the same chunk before the live mount. Nuxt uses `@nuxtjs/i18n`, and Next.js imports the locale's file on the server and passes the messages in the RSC payload. It costs 17 to 59 KB of JS per page and 89 to 287 ms to Ready, or 96 KB and 633 ms with `@nuxtjs/i18n` in Nuxt, measured in [`docs/FINDINGS.md`](docs/FINDINGS.md#what-the-i18n-libraries-cost).
 
 **How accurate are the numbers?**
-They're directional. The showcase runs variants one at a time in your browser. `pnpm run measure` gives each cold run a fresh browser context and throttles CPU and network. Both report medians and P90s with the run count. Compare variants within one metric, on the same page and profile. No statistical test is run.
+They're directional. The showcase's Side by side tab races the variants in your browser, started together and marked concurrent; its Single variant and Presentation tabs load them one at a time. `pnpm run measure` gives each cold run a fresh browser context and throttles CPU and network. Both report medians and P90s with the run count. Compare variants within one metric, on the same page and profile. No statistical test is run.
 
 ## Background
 
