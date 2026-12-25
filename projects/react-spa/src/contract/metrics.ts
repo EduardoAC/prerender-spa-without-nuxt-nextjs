@@ -1,0 +1,212 @@
+/**
+ * Ready and metrics collector (PLAN.md §0.5). The same small file ships in
+ * every variant, so every bar in the showcase is measured the same way.
+ *
+ * - Ready is reported once, when the default method's form is mounted with
+ *   live data and handlers attached.
+ * - LCP is finalised at Ready + 500 ms (or on `visibilitychange`), then one
+ *   `acme:metrics` message goes to the host.
+ * - Side-effect guard: without `window` (build-time prerender, server render)
+ *   the collector is a no-op, so a prerender never counts as a visit.
+ *
+ * Canonical in `contract/`, kept in sync by `scripts/check-sync.mjs`.
+ */
+
+export type ResourceType = 'document' | 'script' | 'css' | 'fetch' | 'font' | 'img' | 'other'
+
+export type ByType = Record<ResourceType, number>
+
+export interface MetricsPayload {
+  ttfb: number
+  fcp: number | null
+  lcp: number | null
+  ready: number
+  readyFromHostStart: number | null
+  requests: { total: number; byType: ByType }
+  transferBytes: { total: number; byType: ByType }
+  decodedBytes: { total: number; byType: ByType }
+  htmlBytes: number
+  jsFiles: number
+  jsBytes: number
+  serverTimingMs?: number
+}
+
+export interface PageRef {
+  market: string
+  locale: string
+  journey: string
+}
+
+export type Entry = 'spa' | 'ssg' | 'ssr'
+
+export interface MetricsMessage {
+  type: 'acme:metrics'
+  variant: string
+  /** Which entry produced the page: an SSG project can also serve its SPA fallback. */
+  entry?: Entry
+  runId: string | null
+  page: PageRef
+  metrics: MetricsPayload
+}
+
+export interface CollectorOptions {
+  variant: string
+  entry?: Entry
+  page: PageRef
+  /** Defaults to the `run` query parameter the showcase adds. */
+  runId?: string | null
+  /** Delay between Ready and finalising LCP. */
+  settleMs?: number
+  /** Called with every message, as well as posting it to the host. */
+  onMessage?: (message: object) => void
+}
+
+export interface MetricsCollector {
+  /** Record the host start time once the handshake has delivered it. */
+  setHostStartTime(epochMs: number): void
+  /** Report Ready. Only the first call counts. */
+  markReady(): void
+  readonly readyCount: number
+}
+
+const emptyByType = (): ByType => ({ document: 0, script: 0, css: 0, fetch: 0, font: 0, img: 0, other: 0 })
+
+export function classifyResource(entry: { name: string; initiatorType: string }): ResourceType {
+  const path = entry.name.split('?')[0]!.toLowerCase()
+  if (entry.initiatorType === 'navigation' || entry.initiatorType === 'iframe') return 'document'
+  if (entry.initiatorType === 'fetch' || entry.initiatorType === 'xmlhttprequest' || entry.initiatorType === 'beacon') {
+    return 'fetch'
+  }
+  if (/\.(m?js)$/.test(path)) return 'script'
+  if (/\.css$/.test(path)) return 'css'
+  if (/\.(woff2?|ttf|otf)$/.test(path)) return 'font'
+  if (/\.(png|jpe?g|gif|svg|webp|avif|ico)$/.test(path)) return 'img'
+  if (entry.initiatorType === 'script') return 'script'
+  if (entry.initiatorType === 'img') return 'img'
+  return 'other'
+}
+
+/** Build the metrics payload from the Performance API. Exported for tests. */
+export function snapshotMetrics(readyAt: number, hostStartTime: number | null, lcp: number | null): MetricsPayload {
+  const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+  const resources = performance.getEntriesByType('resource') as PerformanceResourceTiming[]
+  const fcpEntry = performance.getEntriesByName('first-contentful-paint')[0]
+  const requests = emptyByType()
+  const transfer = emptyByType()
+  const decoded = emptyByType()
+  const entries: Array<{ type: ResourceType; transferSize: number; decodedBodySize: number }> = []
+  if (nav) entries.push({ type: 'document', transferSize: nav.transferSize, decodedBodySize: nav.decodedBodySize })
+  for (const entry of resources) {
+    entries.push({ type: classifyResource(entry), transferSize: entry.transferSize, decodedBodySize: entry.decodedBodySize })
+  }
+  let jsFiles = 0
+  let jsBytes = 0
+  for (const entry of entries) {
+    requests[entry.type] += 1
+    transfer[entry.type] += entry.transferSize
+    decoded[entry.type] += entry.decodedBodySize
+    if (entry.type === 'script') {
+      jsFiles += 1
+      jsBytes += entry.decodedBodySize
+    }
+  }
+  const sum = (byType: ByType) => Object.values(byType).reduce((a, b) => a + b, 0)
+  const render = nav?.serverTiming?.find((timing) => timing.name === 'render')
+  const payload: MetricsPayload = {
+    ttfb: round(nav?.responseStart ?? 0),
+    fcp: fcpEntry ? round(fcpEntry.startTime) : null,
+    lcp: lcp === null ? null : round(lcp),
+    ready: round(readyAt),
+    readyFromHostStart: hostStartTime === null ? null : round(performance.timeOrigin + readyAt - hostStartTime),
+    requests: { total: sum(requests), byType: requests },
+    transferBytes: { total: sum(transfer), byType: transfer },
+    decodedBytes: { total: sum(decoded), byType: decoded },
+    htmlBytes: nav?.decodedBodySize ?? 0,
+    jsFiles,
+    jsBytes,
+  }
+  if (render) payload.serverTimingMs = round(render.duration)
+  return payload
+}
+
+function round(value: number): number {
+  return Math.round(value * 10) / 10
+}
+
+const noopCollector: MetricsCollector = {
+  setHostStartTime() {},
+  markReady() {},
+  readyCount: 0,
+}
+
+export function createMetricsCollector(options: CollectorOptions): MetricsCollector {
+  // Side-effect guard: never measure during a build or a server render.
+  if (typeof window === 'undefined' || typeof performance === 'undefined') return noopCollector
+
+  const runId = options.runId ?? new URLSearchParams(window.location.search).get('run')
+  const settleMs = options.settleMs ?? 500
+  let hostStartTime: number | null = null
+  let readyAt: number | null = null
+  let readyCount = 0
+  let lcp: number | null = null
+  let sent = false
+
+  const send = (message: object) => {
+    options.onMessage?.(message)
+    if (window.parent !== window) window.parent.postMessage(message, '*')
+    // Exposed for the Playwright measurement runner, which loads pages top-level.
+    ;(window as unknown as { __acmeMessages?: object[] }).__acmeMessages ??= []
+    ;(window as unknown as { __acmeMessages: object[] }).__acmeMessages.push(message)
+  }
+
+  let observer: PerformanceObserver | null = null
+  try {
+    observer = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        const candidate = entry as PerformanceEntry & { renderTime?: number }
+        lcp = candidate.renderTime || candidate.startTime
+      }
+    })
+    observer.observe({ type: 'largest-contentful-paint', buffered: true })
+  } catch {
+    observer = null // LCP is not supported in this browser.
+  }
+
+  const finalise = () => {
+    if (sent || readyAt === null) return
+    sent = true
+    if (observer) {
+      for (const entry of observer.takeRecords()) {
+        const candidate = entry as PerformanceEntry & { renderTime?: number }
+        lcp = candidate.renderTime || candidate.startTime
+      }
+      observer.disconnect()
+    }
+    const message: MetricsMessage = {
+      type: 'acme:metrics',
+      variant: options.variant,
+      entry: options.entry,
+      runId,
+      page: options.page,
+      metrics: snapshotMetrics(readyAt, hostStartTime, lcp),
+    }
+    send(message)
+  }
+
+  return {
+    setHostStartTime(epochMs: number) {
+      hostStartTime = epochMs
+    },
+    markReady() {
+      readyCount += 1
+      if (readyAt !== null) return
+      readyAt = performance.now()
+      send({ type: 'acme:ready', variant: options.variant, entry: options.entry })
+      setTimeout(finalise, settleMs)
+      document.addEventListener('visibilitychange', finalise, { once: true })
+    },
+    get readyCount() {
+      return readyCount
+    },
+  }
+}

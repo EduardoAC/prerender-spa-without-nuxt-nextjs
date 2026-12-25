@@ -21,10 +21,16 @@ export default defineConfig({
   exclude: [],
   jsxFramework: 'vue',
   outdir: 'styled-system',
-  // Emit every variant of the Park UI recipes in use. Panda's static
-  // extraction can't see variants applied through RootProvider or computed
-  // at runtime, and every variant (Vue and React) must ship the same CSS.
-  staticCss: { recipes: '*' },
+  // Emit every variant of the Park UI recipes the checkout uses. Panda's
+  // static extraction can't see variants applied through RootProvider or
+  // computed at runtime, and every variant (Vue and React) must ship the same
+  // CSS, so the list is explicit and identical in all six projects.
+  staticCss: {
+    recipes: {
+      alert: ['*'], badge: ['*'], button: ['*'], card: ['*'], field: ['*'], heading: ['*'],
+      input: ['*'], radioCardGroup: ['*'], skeleton: ['*'], spinner: ['*'], text: ['*'],
+    },
+  },
   globalCss: globalCss,
   conditions: conditions,
 

@@ -101,7 +101,7 @@ Version notes, pinned exactly in `package.json`:
 - **Ark UI 5.40.3.** It works with the Park UI recipes; upstream pins 5.30.0.
 - **Typing workaround:** Panda's generated Vue types reject valid props under vue-tsc. Each wrapper is cast to a loose component type in [`park.ts`](src/components/ui/park.ts), and the runtime is unchanged.
 - **Controlled radio group:** Panda's Vue `styled()` keeps `modelValue` for native inputs only. So the method picker uses Ark's `useRadioGroup` with `RootProvider`.
-- **`staticCss: { recipes: '*' }`:** Panda's extractor can't see variants applied through `RootProvider`, so every recipe variant is emitted. That's about 18 KB more CSS, the same in every variant.
+- **`staticCss`:** it lists the eleven recipes the checkout uses with every variant (`['*']`). Panda's extractor can't see variants applied through `RootProvider`, and the list is the same in all six projects, so every variant ships the same recipe CSS.
 - **The Park UI CLI was pointed at the upstream registry files.** park-ui.com was unreachable during the build, so the CLI 1.0.1 read the registry JSON committed in the MIT-licensed upstream repo (`cschroeter/park-ui`, `website/public/registry`).
 - **The `canvas` token and the `l1`–`l3` radii** were added to `panda.config.ts` by hand. They have the same values as the upstream preset.
 

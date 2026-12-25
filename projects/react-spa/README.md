@@ -1,0 +1,119 @@
+# React SPA checkout with runtime market resolution: the baseline before adding SSG
+
+This is a React 19 + Vite single-page app (SPA) that decides everything at runtime: the market from the hostname, the locale and journey from the query string, and the payment methods from an eligibility API. It runs an explicit, measurable start-up chain with `React.lazy` per payment method.
+
+**When to use this:** it's the "before" picture for React. Use it to see what a client-rendered SPA serialises at start-up, and as the unchanged app that the [prerender wrapper](../react-ssg) turns into static HTML without Next.js.
+
+## What it demonstrates
+
+It's the same chain as the [Vue SPA](../vue-spa#what-it-demonstrates), step for step, so the two frameworks can be compared fairly:
+
+| # | Stage | Where |
+|---|---|---|
+| 1 | **HTML:** an empty `#root`. The frame is blank. | [`index.html`](index.html) |
+| 2 | **Bootstrap:** entry JS and CSS, error monitoring first, the runtime context from the URL, then the **skeleton** is painted (synchronously, with `flushSync`). | [`src/main.tsx`](src/main.tsx) |
+| 3 | **Settings handshake** with the host over `postMessage`. It's sequential. | [`handshakeStep`](src/startup/chain.ts) |
+| 4 | **One parallel group:** player, eligibility, translations. | [`liveDataStep`](src/startup/chain.ts) |
+| 5 | **Init the state**, then **payments resolution**, then the checkout renders **hidden** under the skeleton. | [`initStoresStep`](src/startup/chain.ts), [`src/App.tsx`](src/App.tsx) |
+| 6 | **Each method is a `React.lazy` chunk**, requested only now, inside a `Suspense` boundary. | [`src/methods/lazy.ts`](src/methods/lazy.ts) |
+| 7 | **Ready** when the default method mounts: the skeleton goes and the form is revealed in the same commit. | [`src/App.tsx`](src/App.tsx) |
+
+Each stage leaves a `performance.mark('acme:…')`.
+
+### State in three honest phases, without a library
+
+[`src/stores/store.ts`](src/stores/store.ts) is a tiny external store read with `useSyncExternalStore`. It uses the same phases as the Vue SPA's Pinia stores:
+
+- **foundations:** context and translations;
+- **configuration:** host settings;
+- **session:** player and eligibility;
+- **payments.**
+
+Each phase is `null` until the lifecycle produces it, and carries a `source` (`stand-in` or `live`). The state is plain and serialisable on purpose, so the prerender wrapper can render it on Node and restore it in the browser.
+
+The UI is presentational ([`src/components/checkout`](src/components/checkout)). It renders the same markup and `data-testid`s as the Vue components, including the neutral "no session yet" states.
+
+### What's shared with the Vue SPA
+
+The framework-agnostic modules are the same files as the Vue SPA's:
+
+- [`src/services`](src/services): monitoring, logger, API client, host adapter, flags, translator;
+- [`src/payments`](src/payments);
+- [`src/sdk`](src/sdk): the pretend card SDK that touches `window` as soon as it's imported;
+- [`src/startup/runtime-context.ts`](src/startup/runtime-context.ts).
+
+The contracts in [`src/contract`](src/contract) are synced copies of the repo's `contract/`.
+
+## Run it
+
+```bash
+npm install
+npm run dev            # http://localhost:5176/react-spa/?locale=pl-PL&page=deposit (mock API included)
+npm run build          # tsc + vite build → dist/index-v1.2.0.html, dist/index.html, dist/build-report.json
+npm run preview        # dist/ + mock API on :4173
+npm test               # unit tests
+npx playwright install chromium   # once
+npm run test:browser   # Vitest Browser Mode against the built dist/
+```
+
+Open `http://pl.localhost:4173/react-spa/index-v1.2.0.html?locale=pl-PL&page=deposit`. URL settings: `&method=card`, `&channel=ios`, `&theme=dark`.
+
+Inside the monorepo, use `npm run build -w projects/react-spa` and `npm test -w projects/react-spa`. Copied out of the repo, it still installs, builds and tests on its own.
+
+## Tests
+
+- **Unit** ([`test/unit`](test/unit)):
+  - the page model;
+  - the handshake rules;
+  - payments resolution;
+  - the store (immutable updates) and the checkout model, including the default-state rules;
+  - the metrics guard;
+  - fixtures.
+- **Browser mode** ([`test/browser`](test/browser)): the test page plays the host and embeds the **built** checkout. It checks that:
+  - Ready fires exactly once;
+  - metrics arrive;
+  - the order of requests is hello → settings → API calls → method chunk;
+  - a slow host delays Ready.
+
+<!-- links:browser-tests-reading -->
+Related reading on testing customer journeys from the outside in:
+
+- [Outside-in testing: building confidence for continuous deployment](https://eduardoac.dev/blog/outside-in-testing-strategy-building-confidence-for-continuous-deployment?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [Testing payment flows with outside-in testing (part 2)](https://eduardoac.dev/blog/testing-payment-flows-with-outside-in-testing-part-2?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [Outside-in testing for customer journeys and system boundaries](https://eduardoac.dev/speaker/outside-in-testing-strategy-for-customer-journeys-and-system-boundaries?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+<!-- /links:browser-tests-reading -->
+
+## Styling: Park UI for React
+
+The UI components come from the **Park UI CLI**: `init`, then `add button field input radio-card-group card heading text badge skeleton spinner alert table tabs segment-group`. They're committed as generated in [`src/components/ui`](src/components/ui), with the theme and recipes in [`src/theme`](src/theme).
+
+- **The CLI 1.0.1 was pointed at the upstream registry files.** park-ui.com was unreachable during the build, so the CLI read the registry JSON committed in the MIT-licensed upstream repo (`cschroeter/park-ui`, `website/public/registry`). The output is what the CLI writes.
+- **Panda CSS 1.12.3**, not 2.x. Panda 2 removes `createStyleContext`, which every Park UI component uses. Upstream is built on Panda 1.8.1.
+- **TypeScript 6.0.3**, not 7.x. TypeScript 7 is the native compiler, and it lacks the compiler API the toolchain still uses. This keeps both frameworks on one compiler.
+- **Hand edits.** The `canvas` token and the `l1`–`l3` radii were added to `panda.config.ts` by hand, with the same values as the upstream preset (the CLI output misses them). `staticCss` lists the eleven recipes the checkout uses, the same list in all six projects, so both frameworks ship comparable CSS. The CLI's extra recipes (table, tabs, segment group) generate no CSS unless used.
+- **Pins:** React 19.3.1, Ark UI 5.40.3, lucide-react 1.96.0, Vite 8.4.6.
+
+## How it compares
+
+| | This SPA | [`react-ssg`](../react-ssg) | [`react-ssr`](../react-ssr) (Next.js) |
+|---|---|---|---|
+| First HTML | Empty `#root` | The form, prerendered per market × locale × journey | The form, rendered per request |
+| LCP | ≈ Ready | Much earlier | Early |
+| Ready | After the whole chain | ≈ SPA (the same live calls gate it) | After hydration + handshake |
+| Infrastructure | A CDN | The same CDN, more files | A server on every request |
+
+The Vue equivalent is [`vue-spa`](../vue-spa). [`showcase`](../showcase) runs all six variants side by side.
+
+<!-- links:further-reading -->
+## Further reading
+
+- [Read the full write-up on eduardoac.dev](https://eduardoac.dev/projects?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [Optimising a payment frontend's critical path](https://eduardoac.dev/speaker/optimising-payment-frontend-critical-path-from-16s-to-under-3s?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+- [Wrapping your SPA with SSG (talk page)](https://eduardoac.dev/speaker?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs)
+<!-- /links:further-reading -->
+
+<!-- links:author -->
+## About the author
+
+Created by [Eduardo Aparicio Cardenes](https://eduardoac.dev/?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs). More talks, articles and the full write-up at [eduardoac.dev](https://eduardoac.dev/?utm_source=github&utm_medium=readme&utm_campaign=prerender-spa-without-nuxt-nextjs).
+<!-- /links:author -->
