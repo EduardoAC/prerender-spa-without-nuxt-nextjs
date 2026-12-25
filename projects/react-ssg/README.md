@@ -69,6 +69,7 @@ The upgrade reuses the SPA's own steps (`handshakeStep`, `liveDataStep`, `initSt
 
 ## What it costs
 
+- **The i18n library.** i18next with react-i18next adds 55 KB of JS (17 KB gzip). LCP didn't move (1000 → 1000 ms), and Ready moved from 2601 to 2888 ms (+287 ms). Measured over 5 cold runs × 4 pages, so 20 loads per variant before and 20 after, 4× CPU, slow 4G, with the JS served uncompressed from the local edge ([details](../../docs/FINDINGS.md#what-the-i18n-libraries-cost)).
 - **Bytes.** Here, the prerender entry (all four method forms, eagerly) weighs about the same as the SPA's JavaScript, because the forms are small. Compare `jsBytes` in `dist/build-report.json`. With heavy method SDKs, eager imports would cost much more.
 - **Visible isn't usable.** LCP moves to the first response, but Ready waits for the same handshake and live calls.
 - **A double render.** There's no hydration, so the client renders the page again.

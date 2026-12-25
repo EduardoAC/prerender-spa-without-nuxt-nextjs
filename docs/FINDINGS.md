@@ -6,6 +6,8 @@ This page records what the repository measured and how to read it. It stands on 
 
 ## The committed run
 
+This run predates the switch to vue-i18n and react-i18next. The same measurement with the libraries is in [What the i18n libraries cost](#what-the-i18n-libraries-cost).
+
 `pnpm run measure` on 25 December 2026:
 - **load:** 3 cold runs × 4 pages (one deposit page per market) × 6 variants, so 12 loads per variant;
 - **throttling:** 4× CPU slowdown, and slow 4G (150 ms latency, 1.6 Mbps down) through the Chrome DevTools Protocol;
@@ -37,6 +39,35 @@ TTFB is 151 ms for every variant under this network. SSR server time is 3 to 5 m
 5. **On a fast CPU with high latency, the pattern holds.** In the showcase, with the edge's high-latency profile and no CPU throttling, the SPAs show the form at 248 ms and the wrappers at about 130 ms, with Ready about 235 ms for both. When the host's settings reply is slow (1000 ms), the Vue SPA paints at about 1460 ms and the wrapper at about 230 ms, while Ready stays close: 1442 ms against 1337 ms.
 6. **Every combination works.** The showcase measured all 180 frames (3 network profiles × 10 pages × 6 variants) with no console errors.
 
+## What the i18n libraries cost
+
+The checkout first used a 12-line hand-rolled translator. Every variant now uses a standard library instead: vue-i18n 11.4.23 in the Vue variants, and i18next 27.2.9 with react-i18next 18.0.3 in the React ones. The messages and the text are the same. `pnpm run parity` checks that all six variants show identical text on all 10 pages.
+
+Both runs use the same settings: 5 cold runs × 4 pages (one deposit page per market) per variant, so 20 loads each, with no failures, 4× CPU slowdown and slow 4G. Before: [`2026-12-25T1253.md`](../projects/showcase/results/2026-12-25T1253.md). After: [`2026-12-25T1313.md`](../projects/showcase/results/2026-12-25T1313.md). Medians:
+
+| Variant | JS loaded | LCP (visible) | Ready (usable) | Ready change |
+|---|---|---|---|---|
+| Vue SPA | 181 → 231 KB | 1972 → 2236 ms | 1948 → 2207 ms | +259 ms (13%) |
+| Vue SSG wrapper | 221 → 271 KB | 980 → 984 ms | 1996 → 2261 ms | +265 ms (13%) |
+| Vue SSR (Nuxt) | 252 → 302 KB | 1004 → 1008 ms | 1951 → 2200 ms | +249 ms (13%) |
+| React SPA | 346 → 400 KB | 2804 → 3072 ms | 2778 → 3051 ms | +273 ms (10%) |
+| React SSG wrapper | 342 → 397 KB | 1000 → 1000 ms | 2601 → 2888 ms | +287 ms (11%) |
+| React SSR (Next.js) | 175 → 192 KB | 624 → 624 ms | 1419 → 1516 ms | +97 ms (7%) |
+
+The same change in each build's client JS, every file counted:
+
+| Build | Raw | Gzip |
+|---|---|---|
+| Vue SPA, Vue SSG entry, Nuxt | +50 KB each | +17 KB each |
+| React SPA, React SSG entry, Next.js | +55 KB each | +17 KB each |
+
+What it shows:
+
+1. **The cost is bytes, and the bytes are the time.** At 1.6 Mbps, 50 KB takes about 250 ms to download, which is almost exactly what Ready moved.
+2. **Paint doesn't move where the HTML decides it.** LCP is unchanged in both SSG wrappers and both SSR apps. The SPAs' LCP moves with Ready, because they reveal the form at Ready.
+3. **Next.js moved least because its server compresses.** Through the local edge, Next.js serves gzipped JS, while the static variants and Nuxt are served uncompressed. So the Next.js row pays the gzip cost (+17 KB) and the others the raw cost (+50 to 55 KB). The deployed stack has CloudFront compression on, so production should land closer to the Next.js figure for every variant. The same asymmetry applies to the committed run above: its Next.js JS figures are compressed and the others aren't.
+4. **The Vue bundle keeps vue-i18n's message compiler.** It's needed because the messages arrive as JSON at runtime. Precompiling them at build time would remove it, but then the copy would no longer be fetched at runtime.
+
 ## How to read these numbers
 
 - **Compare within one metric, never across.** LCP and Ready answer different questions: is the form visible, and is it usable?
@@ -61,6 +92,7 @@ The trade-offs behind these choices are in the [root README](../README.md#the-op
 pnpm install
 pnpm start                      # the demo on http://localhost:8080
 pnpm run measure                # in another terminal: writes projects/showcase/results/{date}.json and .md
+pnpm run parity                 # the same text in all six variants, on all 10 pages
 ```
 
 Your numbers will differ by machine; the shape shouldn't. If it does, that's a finding worth reporting.

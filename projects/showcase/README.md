@@ -46,6 +46,8 @@ It writes `results/{date}.json` (the settings, the environment, the summaries an
 - **SSR's Ready depends on how much JS it ships.** Next.js splits this page's client JS to about half the React SPA's (177 KB against 343 KB), so under 4× CPU and slow 4G its Ready comes about 1.3 s earlier. Nuxt ships more than the Vue SPA, and its Ready matches the SPA's.
 - **SSR server time is small here**, 3–5 ms, because the mock API is local. Add a real API's latency to SSR's TTFB.
 
+Two more runs record what the i18n libraries cost: [`results/2026-12-25T1253.md`](results/2026-12-25T1253.md) with the old hand-rolled translator, and [`results/2026-12-25T1313.md`](results/2026-12-25T1313.md) with vue-i18n and react-i18next. Each is 5 cold runs × 4 pages × 6 variants with the same throttling. The libraries add 50 to 55 KB of JS per variant (17 KB gzip) and 97 to 287 ms to Ready. They leave the prerendered and server-rendered LCP unchanged.
+
 The full write-up of these findings, and how to read them, is in [`docs/FINDINGS.md`](../../docs/FINDINGS.md).
 
 ```bash
@@ -67,6 +69,18 @@ pnpm run measure --help
 | `--variants` | all six | A comma-separated list |
 
 The checkouts load top-level, with no host, so they use their default settings immediately. The handshake wait the showcase can add is left out on purpose.
+
+## Same text in every variant: `pnpm run parity`
+
+[`scripts/parity.ts`](scripts/parity.ts) loads every variant on all 10 pages through the edge, in Playwright Chromium, and waits for Ready. It fails unless:
+- all six show the same checkout text for each page;
+- `<html lang>` is the page's locale;
+- no raw translation key or unfilled `{placeholder}` appears;
+- the SSR variants never request `/i18n/` from the browser, and the others request it once;
+- each variant served its own entry;
+- nothing is logged as an error or warning.
+
+It prints a table of the 60 loads. Run it with the demo running (`pnpm start` at the repo root).
 
 ## Run it
 

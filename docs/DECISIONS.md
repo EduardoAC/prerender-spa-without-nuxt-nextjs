@@ -17,6 +17,8 @@ Every project pins exact versions. Each pin is the newest release that's at leas
 | `vue` 3.5.46, `vue-router` 5.5.1, `pinia` 4.1.0, `nuxt` 4.7.0 | ≥ 30 days old | |
 | `vite-ssg` | 28.3.0 | vite-ssg 29 is less than 30 days old. 28.3.0 supports Vite 8 and vue-router 5, and mounts the same way (`createApp` unless `hydration: true`). |
 | `react` 19.3.1, `next` 16.4.6 | ≥ 30 days old | Next.js builds with Turbopack. |
+| `vue-i18n` | 11.4.23 | The newest release at least 30 days old. 11.6.0 was on npm but too new for the gate. |
+| `i18next` 27.2.9, `react-i18next` 18.0.3 | ≥ 30 days old | i18next 27.2.17 and react-i18next 18.0.5 were on npm but too new for the gate. |
 | `vite` 8.3.8, `vitest` 5.1.2, `playwright` 1.65.1 | ≥ 30 days old | Browser Mode (`@vitest/browser-playwright`) runs against each built output. |
 | `aws-cdk-lib` 2.278.0, `aws-cdk` 2.1149.0, `constructs` 10.8.1 | ≥ 30 days old | |
 | `esbuild` 0.28.2, `vite` 8.3.8 (vue-ssr only) | direct dev dependencies | esbuild is Vite 8's optional peer (`^0.27 \|\| ^0.28`), apart from Panda's esbuild 0.25. `scripts/client-only-stubs.ts` imports Vite's types. pnpm's strict `node_modules` doesn't hoist either one. |
@@ -74,6 +76,22 @@ Every project pins exact versions. Each pin is the newest release that's at leas
 | Next.js: values are injected with `compiler.define` (`__ACME_*__`, `__APP_VERSION__`, `import.meta.env.DEV`) | The same build-time constants as the Vite variants. |
 | Ready in SSR = the default method has hydrated AND the handshake has finished | The same definition as the other variants. |
 | SSR data fetches go through the edge with `x-acme-origin: server` | The edge applies the smaller server-to-API latency of the active network profile. When run standalone, each SSR project serves its own mock routes. |
+
+## Translations
+
+| Decision | Why |
+|---|---|
+| vue-i18n in the three Vue variants, i18next with react-i18next in the three React ones | Standard, widely used libraries instead of a hand-rolled translator. The copy stays in `contract/fixtures/i18n/{locale}.json`, the same files for both. |
+| One factory per project, `createI18nFor(locale, messages)`, and no module-level instance | A new instance per SPA start, per prerendered page and per SSR request. A build loop and a server render many pages in one process, so a shared instance would carry one page's locale into the next. Unit tests alternate two locales, and the SSR tests send concurrent `pl-PL` and `el-GR` requests. |
+| No `.use(initReactI18next)` | It stores the instance in react-i18next's module-level default, which every tree without a provider would share. Each tree gets its instance from `<I18nextProvider>` instead. A unit test renders without a provider and gets the raw key back. |
+| The SPAs fetch the translations themselves, inside the existing `Promise.all` | The waterfall stays visible and comparable: no Suspense, no HTTP backend plugin. The skeleton stays until Ready, so customers never see a raw key. A browser test delays only `/i18n/` to prove it. |
+| Vue SPA: vue-i18n is installed after the skeleton has mounted | `useI18n()` finds the instance through the app's `provide`, and every component that calls it is created later, under the hidden checkout. |
+| SSG: the build bakes the text in, and the client upgrade fetches it again | The build reads the locale's JSON from disk. The upgrade fetches the same file, so the first live render matches the prerendered text. A browser test compares the two. |
+| Nuxt: the data load moved from `app.vue` into a plugin, which installs vue-i18n | vue-i18n must be installed before anything renders, and the messages only exist after the request's data load. It's a plain plugin rather than `@nuxtjs/i18n`, because the locale comes from the query string, not the route. In the browser, the messages come from the payload. |
+| Next.js: the client checkout makes the instance from its props | That's once per request on the server, and the same messages from the RSC payload in the browser, so hydration matches with no request for `/i18n/`. |
+| `scripts/check-i18n.ts` rejects `@`, `\|` and stray braces | vue-i18n reads `@` as a linked message and `\|` as plural forms, while i18next doesn't. Either would make the same file render differently in Vue and React. It also checks keys, empty values and placeholders across locales. |
+| Text only | Money stays on `Intl.NumberFormat` in every variant, unchanged. |
+| vue-i18n build flags: no legacy API, no `<i18n-t>` component, no production devtools | Smaller bundles. The message compiler stays, because the messages arrive as JSON at runtime instead of being precompiled. |
 
 ## Edge and infrastructure
 

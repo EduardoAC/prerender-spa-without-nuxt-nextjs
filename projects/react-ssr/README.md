@@ -51,6 +51,7 @@ Server-Timing: render;dur=…, api;dur=…
 
 ## What it costs
 
+- **The i18n library.** i18next with react-i18next adds 55 KB of client JS (17 KB gzip). LCP didn't move (624 → 624 ms), and Ready moved from 1419 to 1516 ms (+97 ms). That's the smallest change of the six, because this server gzips its JS, while the static variants and Nuxt are served uncompressed locally. Measured over 5 cold runs × 4 pages, so 20 loads per variant before and 20 after, 4× CPU, slow 4G ([details](../../docs/FINDINGS.md#what-the-i18n-libraries-cost)).
 - **A server on every request**, with its latency, capacity, cold starts and monitoring. The static variants have none of this.
 - **TTFB includes the API calls**, because the server waits for player, eligibility and i18n before it sends the shell. `Server-Timing` shows how much.
 - **Hydration** downloads and runs React, the Next.js runtime and the page's client components before anything is interactive, and Ready still waits for the host. `jsBytes.client` in the build report counts every client chunk, polyfills included.

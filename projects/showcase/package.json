@@ -37,7 +37,8 @@
     "preview": "vite preview --port 4180",
     "test": "vitest run --project unit --project dist",
     "test:browser": "vitest run --project browser",
-    "measure": "node scripts/measure.ts"
+    "measure": "node scripts/measure.ts",
+    "parity": "node scripts/parity.ts"
   },
   "dependencies": {
     "@ark-ui/react": "5.40.1",

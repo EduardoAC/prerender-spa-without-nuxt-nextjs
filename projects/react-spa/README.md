@@ -44,6 +44,7 @@ The copy lives in [`fixtures/i18n/{locale}.json`](fixtures/i18n), one file per l
 - **[`App.tsx`](src/App.tsx) builds the instance from the translations in the store**, in the same render that first shows the hidden checkout, and passes it down with `<I18nextProvider>`. The skeleton has no translated copy, so customers never see a raw key. A failed fetch takes the start-up error path.
 - **No `.use(initReactI18next)`.** That plugin stores the instance in react-i18next's module-level default, which every tree without a provider would share. On a server that means across requests, so each tree gets its own instance from a provider instead. A unit test renders without a provider and gets the raw key, which proves nothing was registered globally.
 - **Text only.** Money stays on `Intl.NumberFormat` ([`src/services/money.ts`](src/services/money.ts)).
+- **The i18n library.** i18next with react-i18next adds 55 KB of JS (17 KB gzip). Ready moved from 2778 to 3051 ms (+273 ms), and so did LCP, because the form is revealed at Ready. Measured over 5 cold runs × 4 pages, so 20 loads per variant before and 20 after, 4× CPU, slow 4G, with the JS served uncompressed from the local edge ([details](../../docs/FINDINGS.md#what-the-i18n-libraries-cost)).
 
 ### What's shared with the Vue SPA
 

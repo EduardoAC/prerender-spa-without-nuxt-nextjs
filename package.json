@@ -42,6 +42,7 @@
     "test:browser": "pnpm -r --workspace-concurrency=1 --if-present run test:browser",
     "start": "node scripts/start-all.ts",
     "measure": "pnpm --filter @acme-demo/showcase run measure",
+    "parity": "pnpm --filter @acme-demo/showcase run parity",
     "links": "node scripts/readme-links.ts",
     "typecheck": "tsc -p tsconfig.json",
     "check": "node scripts/check-sync.ts && node scripts/check-i18n.ts && node scripts/check-standalone.ts && node scripts/check-links.ts && node scripts/check-leaks.ts",

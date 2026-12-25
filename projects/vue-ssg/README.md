@@ -85,6 +85,7 @@ The upgrade reuses the SPA's own steps (`handshakeStep`, `liveDataStep`, `initSt
 ## What it costs (don't skip this)
 
 - **Bytes.** The prerender entry carries every method's UI (eager imports) and vite-ssg's own client runtime: vue-router and `@unhead/vue`, which this app doesn't otherwise use. Compare `jsBytes.ssg` with `jsBytes.spa` (all of the SPA's JS, lazy chunks included) in `dist/build-report.json`. At the time of writing that's about 226 KB against 187 KB of raw JS. Most of the difference is the router and head manager, because the four method forms are small here. With heavy method SDKs, eager imports would cost much more.
+- **The i18n library.** vue-i18n adds 50 KB of JS (17 KB gzip). LCP didn't move (980 → 984 ms), and Ready moved from 1996 to 2261 ms (+265 ms). Measured over 5 cold runs × 4 pages, so 20 loads per variant before and 20 after, 4× CPU, slow 4G, with the JS served uncompressed from the local edge ([details](../../docs/FINDINGS.md#what-the-i18n-libraries-cost)).
 - **Visible isn't usable.** LCP moves to the first response, but **Ready doesn't move**: the same handshake and live calls gate it. The browser test asserts the gap.
 - **A double render.** No hydration means the client renders what's already on screen once more.
 - **Build time and pages.** Every market × locale × journey is a file, and adding a market adds pages to every build.

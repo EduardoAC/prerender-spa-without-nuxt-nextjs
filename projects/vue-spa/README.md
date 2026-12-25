@@ -52,6 +52,7 @@ The copy lives in [`fixtures/i18n/{locale}.json`](fixtures/i18n), one file per l
 - **It's installed after the skeleton has mounted and before the hidden render** (`i18nStep`). That works because `useI18n()` finds the instance through the app's `provide`, and every component that calls it is created later, under the hidden checkout. The skeleton has no translated copy, so customers never see a raw key. A failed fetch takes the start-up error path.
 - **Text only.** Money stays on `Intl.NumberFormat` ([`src/services/money.ts`](src/services/money.ts)).
 - **Build flags** in [`vite.config.ts`](vite.config.ts) drop the legacy API, the `<i18n-t>` component and production devtools. The message compiler stays, because the messages arrive as JSON at runtime instead of being precompiled.
+- **The i18n library.** vue-i18n adds 50 KB of JS (17 KB gzip). Ready moved from 1948 to 2207 ms (+259 ms), and so did LCP, because the form is revealed at Ready. Measured over 5 cold runs × 4 pages, so 20 loads per variant before and 20 after, 4× CPU, slow 4G, with the JS served uncompressed from the local edge ([details](../../docs/FINDINGS.md#what-the-i18n-libraries-cost)).
 
 ### A client-only SDK on purpose
 

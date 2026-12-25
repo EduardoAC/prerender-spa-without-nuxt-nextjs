@@ -32,6 +32,7 @@ Server-Timing: render;dur=…, api;dur=…
 - **A server on every request**, with its latency, capacity, cold starts and monitoring. The static variants have none of this.
 - **TTFB includes the API calls**, because the server waits for player, eligibility and i18n before it sends a byte. `Server-Timing` shows how much.
 - **Hydration** downloads and runs the framework and the page's components before anything is interactive, and Ready still waits for the host.
+- **The i18n library.** vue-i18n adds 50 KB of JS (17 KB gzip). LCP didn't move (1004 → 1008 ms), and Ready moved from 1951 to 2200 ms (+249 ms). Nitro serves the JS uncompressed here. Measured over 5 cold runs × 4 pages, so 20 loads per variant before and 20 after, 4× CPU, slow 4G ([details](../../docs/FINDINGS.md#what-the-i18n-libraries-cost)).
 - **A framework migration.** This is a Nuxt app; the SPA had to be moved into it. The [SSG wrapper](../vue-ssg) leaves the SPA's source untouched.
 
 ## Run it
