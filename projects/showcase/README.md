@@ -15,7 +15,8 @@ This is a React + Park UI host app. It embeds the same checkout built six ways (
 
 - **It's the host.** Each checkout runs in an iframe and sends `prerender-pay:hello`. The showcase answers with `prerender-pay:settings`, including `hostStartTime`, after the **host reply delay** you choose ([`src/lib/host.ts`](src/lib/host.ts)). It listens for `prerender-pay:ready` (the live Ready time) and `prerender-pay:metrics` (the numbers). Metrics from an earlier run are ignored by run id.
 - **A home page and three experiments.** The home page shows the six variants on one grid (Vue and React by SPA, SSG wrapper and SSR) and links the three experiments, each on its own page: the **Side by side race** (`#/race`), the **Lab run** (`#/lab`) and **What it costs** (`#/costs`). The pages are addressed by the URL hash ([`src/lib/route.ts`](src/lib/route.ts)), so they work behind the edge and on GitHub Pages, where nothing rewrites a path to `index.html`. A header on every page links them, and "About this demo" and the footer close every page.
-  - The pages share one state. The race and the lab show the same controls (the lab has no cache, host reply, runs or SSG entry: it always loads cold, once, without a host), so a change on one page holds on the other, and the costs page reads the race's results. Every page stays mounted and only the current one is shown, so the race keeps its loaded checkouts and the lab its filmstrips while you look elsewhere.
+  - The pages share one state. The race and the lab show the same controls (the lab has no cache, host reply, runs or SSG entry: it always loads cold, once, without a host), so a change on one page holds on the other, and the costs page reads the race's results.
+  - **The costs page measures too.** **Measure the costs** loads every checkout of the chosen framework alone, one after the other, 3, 5 or 10 times, on the race's page and network with its own cache choice. Each one runs as shipped: the default start-up chain, the SSG variants' prerendered page, and a host that replies at once, so it measures the baseline the costs are weighed on. Its rows replace earlier runs loaded alone. While it runs, the checkout being loaded shows beside the settings, because a browser only measures a frame it paints, and it's hidden again once the run is done: its numbers go to the cost cards, not to a card of their own. A line above the cards says what their numbers come from: how many runs, loaded alone or raced, and on which network. Every page stays mounted and only the current one is shown, so the race keeps its loaded checkouts and the lab its filmstrips while you look elsewhere.
   - While a race or a lab run is in progress, the header's links don't navigate: leaving the race hides its frames, and a hidden frame doesn't paint.
 - **Side by side is a race.** The race page shows the selected variants as a Vue row over a React row, one column per strategy (SPA, SSG wrapper, SSR), and the runner ([`src/lib/runner.ts`](src/lib/runner.ts)) starts them all at the same moment, N rounds. You watch each one reach FCP, LCP and Ready against the others, and against its counterpart in the other framework.
   - They share your CPU and the downlink while they load, so their numbers are higher than each would get alone, and the lighter variants feel it least. Their results are marked **concurrent** (`order: "concurrent"` in the export, `· concurrent` in the tables) and get their own rows, never mixed with runs loaded alone. Compare concurrent rows with each other.
@@ -164,7 +165,7 @@ Inside the monorepo, use `pnpm -C projects/showcase run build` and `pnpm -C proj
   - the host role: reply delay, `hostStartTime`, stale metrics ignored;
   - the runner's order (one at a time, or every variant of a round started together and tagged concurrent) and timeout;
   - the URL shape;
-  - the cost panel;
+  - the cost panel, and the sentence that says what its numbers come from;
   - the page routes: the hash names the page, and the static build has no lab page;
   - links: pending pages resolve to their fallback, UTM parameters, no social networks.
 - **Dist** ([`test/dist`](test/dist)): the built head has the author meta, `rel=author`, and JSON-LD with the author as a `Person` whose `sameAs` is the GitHub profile only. The footer and the call to action ship.
@@ -173,6 +174,7 @@ Inside the monorepo, use `pnpm -C projects/showcase run build` and `pnpm -C proj
   - the race page has no tabs; side by side puts the Vue variants in a row over the React ones, aligned by strategy, starts with the Vue row on screen, races them, and marks every result row concurrent;
   - SSR server time and build facts reach the table, and the costs page, a page of its own, fills in from the race, which keeps its loaded checkouts meanwhile;
   - the lab page shows its own controls, and the costs page says where its numbers come from before there are any;
+  - the costs page shows only the settings its measurement uses, loads each checkout alone in its own frame, leaves the race's cards untouched, and fills in the costs;
   - the host reply delay delays Ready;
   - the framework filter applies;
   - no card changes size while it loads, and every checkout frame is drawn at its full token height, not scaled;

@@ -71,7 +71,7 @@ describe('showcase (built) as the host', () => {
     expect(await evalIn(`document.querySelector('[data-page="costs"]').hidden`)).toBe(true)
     await go('costs')
     expect(await evalIn(`document.querySelector('[data-page="race"]').hidden`)).toBe(true)
-    expect(await evalIn(`!!document.querySelector('[data-testid="costs-empty"]')`)).toBe(false)
+    expect(await evalIn(`document.querySelector('[data-testid="costs-source"]').textContent`)).toContain('from the race, loaded together')
     const costs = await evalIn(`document.querySelector('[data-testid="costs"] [data-strategy="ssg"]').innerText`)
     expect(costs).toContain('vue: 10 · react: 10') // pages, from the build reports
     expect(await evalIn(`document.title`)).toBe('What it costs: SPA vs SSG vs SSR, side by side')
@@ -89,7 +89,7 @@ describe('showcase (built) as the host', () => {
     expect(await evalIn(`[...document.querySelectorAll('[data-experiment]')].map((e) => [e.dataset.experiment, e.querySelector('a')?.getAttribute('href')])`)).toEqual([
       ['race', '#/race'], ['lab', '#/lab'], ['costs', '#/costs'],
     ])
-    expect(await evalIn(`document.querySelector('[data-testid="status-costs"]').textContent`)).toBe('Run the race first: its medians fill this in')
+    expect(await evalIn(`document.querySelector('[data-testid="status-costs"]').textContent`)).toBe('Not measured yet')
     // No controls until a page that runs something is open.
     expect(await evalIn(`!!document.querySelector('[data-testid="run"]')`)).toBe(false)
     await go('lab')
@@ -98,9 +98,36 @@ describe('showcase (built) as the host', () => {
     expect(await evalIn(`!!document.querySelector('[data-testid="controls-lab"]') && !document.querySelector('[data-testid="controls-race"]')`)).toBe(true)
     // The lab card is there, whether a lab is running on this machine or not.
     await expect.poll(() => evalIn(`!!document.querySelector('[data-testid="lab-missing"], [data-testid="lab-run"]')`), { timeout: 10_000 }).toBe(true)
-    // With no results, the costs page says where they come from.
+    // With no results, the costs page says so.
     await go('costs')
     expect(await evalIn(`!!document.querySelector('[data-testid="costs-empty"]')`)).toBe(true)
+  })
+
+  test('the costs page measures each checkout alone, in its own frame, and fills in the costs', async () => {
+    await openShowcase('#/costs')
+    // Only what the costs use: no variant picks, start-up chain, host reply or SSG entry.
+    const labels = await evalIn(`[...document.querySelectorAll('[data-testid="controls-costs"] [aria-label]')].map((el) => el.getAttribute('aria-label'))`)
+    expect(labels).toEqual(expect.arrayContaining(['Framework', 'Market', 'Locale', 'Journey', 'Latency', 'Bandwidth', 'Cache', 'Runs']))
+    expect(labels).not.toEqual(expect.arrayContaining(['Start-up chain', 'Host reply', 'SSG entry']))
+    expect(await evalIn(`!!document.querySelector('[data-testid="controls-costs"] [data-testid^="toggle-"]')`)).toBe(false)
+    await clickText('Vue')
+    await clickText('3 each')
+    expect(await evalIn(`document.querySelector('[data-testid="measure-costs"]').textContent`)).toBe('Measure 3 checkouts alone × 3')
+    await evalIn(`document.querySelector('[data-testid="measure-costs"]').click()`)
+    // While it runs, the header doesn't navigate.
+    await expect.poll(() => evalIn(`!!document.querySelector('[data-testid="nav-busy"]')`)).toBe(true)
+    await expect.poll(() => evalIn(`document.querySelector('[data-testid="costs-source"]')?.textContent ?? ''`), { timeout: 20_000 }).toBe(
+      'From 3 runs of each of 3 checkouts, loaded alone. Network: no added latency.',
+    )
+    await expect.poll(() => evalIn(`!!document.querySelector('[data-testid="nav-busy"]')`)).toBe(false)
+    // One frame, used by every checkout in turn; the race's cards are untouched.
+    expect(await evalIn(`document.querySelector('[data-testid="cost-frame"]').dataset.status`)).toBe('measured')
+    expect(await evalIn(`document.querySelector('[data-testid="frame-vue-spa"]').dataset.status`)).toBe('idle')
+    const ssr = await evalIn(`document.querySelector('[data-testid="costs"] [data-strategy="ssr"]').innerText`)
+    expect(ssr).toMatch(/vue: \d+ ms/) // server time, from the runs
+    // The rows are runs loaded alone, as shipped: plain variant keys.
+    await go('race')
+    expect(await evalIn(`[...document.querySelectorAll('[data-testid="timings"] tbody tr')].map((r) => r.dataset.variant)`)).toEqual(['vue-spa', 'vue-ssg', 'vue-ssr'])
   })
 
   test('the host reply delay delays Ready, and the network profile and cache mode go to the edge', async () => {

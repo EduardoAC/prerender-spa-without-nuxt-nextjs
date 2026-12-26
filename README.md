@@ -38,7 +38,7 @@ Open **http://localhost:8080**. The home page lays out the six variants and the 
 - **Timelines on one scale**: every variant's median load, stacked on one time axis, so you can compare the LCP → Ready gaps bar against bar.
 - **Simulate a slow phone**: one toggle for high latency, slow 4G and a 4× slower CPU in the lab. Switch it off to get your settings back.
 - **Results**: median and P90 of TTFB, FCP, LCP and Ready, medians of TBT, INP and CLS, the start-up chain stage by stage, requests and bytes by type, SSR server time and each build's facts. Export them as CSV or JSON.
-- **What it costs**: its own page, the SPA, SSG and SSR trade-offs, filled in from your race results and the build reports.
+- **What it costs**: its own page, the SPA, SSG and SSR trade-offs, filled in from the build reports and from your runs. Measure them right there (each checkout loaded alone, N times) or bring your race results.
 - **Lab run**: its own page, with the same controls as the race. a web page can't slow your CPU, so `pnpm start` also runs a local lab. It loads each checkout in its own Chromium with the CPU slowed down (up to 6×) and shows a filmstrip of each on one time axis.
 
 For numbers you can reproduce and share, run `pnpm run measure` in a second terminal, change one thing, measure again, then `pnpm run compare` the two runs ([tooling](#tooling)).

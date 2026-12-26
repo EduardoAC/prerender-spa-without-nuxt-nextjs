@@ -7,8 +7,8 @@ import { type Framework, type Strategy, VARIANTS } from '@/lib/variants'
 export interface HomePageProps {
   /** The GitHub Pages build: no edge, so no SSR variants and no lab. */
   staticSite: boolean
-  /** Result rows from the race so far: the costs read them. */
-  raceRows: number
+  /** Result rows so far, from the race or the costs page's own measurement. */
+  resultRows: number
 }
 
 const STRATEGIES: Array<{ strategy: Strategy; label: string }> = [
@@ -48,18 +48,18 @@ const EXPERIMENTS: Experiment[] = [
     page: 'costs',
     title: 'What it costs',
     question: 'Who pays for each option, and in what?',
-    body: "The customer's waiting time first, then infrastructure and engineering, from your race results and each variant's build report.",
+    body: "The customer's waiting time first, then infrastructure and engineering. Measure each checkout alone on that page, or bring your race results, next to each variant's build report.",
     action: 'See the costs',
   },
 ]
 
 /** The front door: the six variants on one grid, then the experiments that compare them. */
-export function HomePage({ staticSite, raceRows }: HomePageProps) {
+export function HomePage({ staticSite, resultRows }: HomePageProps) {
   const writeUp = link('project.page')
   const status: Record<Experiment['page'], string> = {
-    race: raceRows ? `${raceRows} result row${raceRows === 1 ? '' : 's'} so far` : 'Not run yet',
+    race: resultRows ? `${resultRows} result row${resultRows === 1 ? '' : 's'} so far` : 'Not run yet',
     lab: staticSite ? 'Not on GitHub Pages: clone the repository and run pnpm start' : 'Runs on your machine: pnpm start starts the lab',
-    costs: raceRows ? 'Filled in from your race results' : 'Run the race first: its medians fill this in',
+    costs: resultRows ? 'Filled in from your results' : 'Not measured yet',
   }
   return (
     <Stack gap="10" data-testid="home">

@@ -71,3 +71,24 @@ export function strategyCosts(summaries: Record<string, VariantSummary>, reports
     },
   ]
 }
+
+/** One variant's runs as the cost panel reads them: its result row's key, its run count, and the networks they ran on. */
+export interface CostSourceRow {
+  key: string
+  runs: number
+  networks: string[]
+}
+
+/** What the cost panel's numbers come from, in a sentence; null when nothing has been measured. */
+export function describeCostSource(rows: CostSourceRow[]): string | null {
+  const measured = rows.filter((row) => row.runs > 0)
+  if (measured.length === 0) return null
+  const counts = [...new Set(measured.map((row) => row.runs))].sort((a, b) => a - b)
+  const runs = counts.length === 1 ? `${counts[0]} run${counts[0] === 1 ? '' : 's'}` : `${counts[0]} to ${counts.at(-1)} runs`
+  const raced = measured.filter((row) => row.key.endsWith('@concurrent')).length
+  const how = raced === 0 ? 'loaded alone' : raced === measured.length ? 'from the race, loaded together, so slower than each would be alone' : 'some loaded alone, some from the race'
+  // The run's network label, as the export has it: `none` means nothing was added.
+  const networks = [...new Set(measured.flatMap((row) => row.networks))].map((label) => label.replace(/^none\b/, 'no added latency'))
+  const where = networks.length === 1 ? `Network: ${networks[0]}.` : 'Network: more than one, so the medians mix them.'
+  return `From ${runs} of ${measured.length === 1 ? 'one checkout' : `each of ${measured.length} checkouts`}, ${how}. ${where}`
+}
