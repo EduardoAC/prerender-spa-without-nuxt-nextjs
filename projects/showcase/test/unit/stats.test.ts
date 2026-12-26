@@ -90,7 +90,7 @@ describe('CSV export', () => {
     const [header, first, second] = csv.trim().split('\n')
     expect(header!.split(',').slice(0, 5)).toEqual(['variant', 'entry', 'run', 'profile', 'cache'])
     expect(first).toContain('react-ssg,,1,none,warm,0,default,sequential,pl,pl-PL,deposit,10,20,100,300.5')
-    expect(second).toBe('react-ssg,,2,none,warm,0,default,sequential' + ','.repeat(16))
+    expect(second).toBe('react-ssg,,2,none,warm,0,default,sequential' + ','.repeat(19))
   })
 })
 
@@ -116,5 +116,26 @@ describe('the start-up chain', () => {
   test('stagesIn lists stages in chain order, unknown ones last, and tolerates old results without stages', async () => {
     const { stagesIn } = await import('../../src/lib/stages')
     expect(stagesIn([{ stages: { ready: 1, 'zz:custom': 2, bootstrap: 0 } }, { stages: { 'handshake:start': 1 } }, {}])).toEqual(['bootstrap', 'handshake:start', 'ready', 'zz:custom'])
+  })
+})
+
+describe('TBT, INP and CLS', () => {
+  test('medians: TBT from the metrics, INP only from runs with an interaction, CLS from the latest vitals', () => {
+    const runs: RunResult[] = [
+      { ...result('vue-spa', 1, message('vue-spa', 300, 200, { tbt: 100, cls: 0.05 })), vitals: { inp: 120, cls: 0.2 } },
+      result('vue-spa', 2, message('vue-spa', 300, 200, { tbt: 300, cls: 0.1 })),
+      { ...result('vue-spa', 3, message('vue-spa', 300, 200, { tbt: 200, cls: 0 })), vitals: { inp: null, cls: 0 } },
+    ]
+    const summary = summarise('vue-spa', runs)
+    expect(summary.vitals).toEqual({ tbt: 200, inp: 120, cls: 0.1 })
+    const [header, first] = toCsv(runs).trim().split('\n')
+    const columns = header!.split(',')
+    const cells = first!.split(',')
+    expect([cells[columns.indexOf('tbt')], cells[columns.indexOf('inp')], cells[columns.indexOf('cls')]]).toEqual(['100', '120', '0.2'])
+  })
+
+  test('results without them (older files) have null medians', () => {
+    const summary = summarise('vue-spa', [result('vue-spa', 1, message('vue-spa', 300, 200))])
+    expect(summary.vitals).toEqual({ tbt: null, inp: null, cls: null })
   })
 })

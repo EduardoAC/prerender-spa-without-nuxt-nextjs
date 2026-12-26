@@ -110,6 +110,40 @@ describe('showcase (built) as the host', () => {
     expect(heights).toEqual(Array(6).fill([768, 768]))
   })
 
+  test('each card rates its Web Vitals, draws its timeline, and the stacked timelines share one scale', async () => {
+    await openShowcase()
+    await clickText('Vue')
+    await evalIn(`document.querySelector('[data-testid="run"]').click()`)
+    const card = `document.querySelector('[data-testid="frame-vue-spa"]')`
+    await expect.poll(() => evalIn(`${card}.querySelector('[data-testid="metric-inp"]').textContent`), { timeout: 20_000 }).toBe('260 ms')
+    const ratings = await evalIn(`Object.fromEntries([...${card}.querySelectorAll('[data-tile]')].map((t) => [t.dataset.tile, t.dataset.rating]))`)
+    expect(ratings).toEqual({ ttfb: 'good', fcp: 'good', lcp: 'good', ready: 'none', tbt: 'good', inp: 'needs-improvement', cls: 'needs-improvement', gap: 'none' })
+    expect(await evalIn(`${card}.querySelector('[data-testid="metric-cls"]').textContent`)).toBe('0.12')
+    expect(await evalIn(`${card}.querySelector('[data-tile="cls"]').title`)).toContain('Needs improvement (good up to 0.1, poor above 0.25)')
+    // The fake marks its steps within a few ms of each other, so their order varies: check which are there.
+    expect(await evalIn(`[...${card}.querySelectorAll('[data-testid="timeline"] [data-segment]')].map((s) => s.dataset.segment).sort()`)).toEqual(['config', 'ready', 'ttfb'])
+    expect(await evalIn(`[...${card}.querySelectorAll('[data-testid="timeline"] [data-marker]')].map((m) => m.dataset.marker)`)).toEqual(['ttfb', 'lcp', 'ready'])
+    // The SPA paints its content at Ready (the fake says so): no gap. The SSG's content is there at 30 ms.
+    expect(await evalIn(`${card}.querySelector('[data-testid="timeline-gap"]').textContent`)).toBe('LCP → Ready gap 0 ms')
+    expect(await evalIn(`document.querySelector('[data-testid="frame-vue-ssg"] [data-testid="timeline-gap"]').textContent`)).toMatch(/^LCP → Ready gap \d+ ms$/)
+    await expect.poll(() => evalIn(`document.querySelectorAll('[data-testid="timeline-row"]').length`)).toBe(3)
+    // INP reaches the results once it arrives, and the export.
+    await expect.poll(() => evalIn(`document.querySelector('[data-testid="timings"] tbody tr td[data-timing="inp"]')?.textContent`)).toBe('260')
+  })
+
+  test('the Slow phone preset sets high latency and slow 4G, and puts the earlier settings back when switched off', async () => {
+    await openShowcase()
+    await clickText('Vue')
+    await evalIn(`document.querySelector('[data-testid="slow-phone"]').click()`)
+    expect(await evalIn(`document.querySelector('[data-testid="slow-phone"]').getAttribute('aria-pressed')`)).toBe('true')
+    await evalIn(`document.querySelector('[data-testid="run"]').click()`)
+    await expect.poll(() => evalIn(`document.querySelectorAll('[data-testid="timings"] tbody tr').length`), { timeout: 20_000 }).toBe(3)
+    expect((await edgeSessions()).at(-1)).toMatchObject({ profile: 'high-latency', downloadKbps: 1600 })
+    await evalIn(`document.querySelector('[data-testid="slow-phone"]').click()`)
+    expect(await evalIn(`document.querySelector('[data-testid="slow-phone"]').getAttribute('aria-pressed')`)).toBe('false')
+    expect(await evalIn(`document.querySelector('[data-testid="network-summary"]').innerText`)).toContain('unlimited')
+  })
+
   test('the SSG entry flag asks the SSG variants for their SPA fallback', async () => {
     await openShowcase()
     await clickText('SPA fallback')

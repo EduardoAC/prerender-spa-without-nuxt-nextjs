@@ -23,7 +23,12 @@ export interface RunResult {
   order?: RunOrder
   /** null when the checkout never reported (timeout). */
   message: MetricsMessage | null
+  /** The latest `prerender-pay:vitals` for this run: INP once the customer interacts, and CLS as it grows. */
+  vitals?: { inp: number | null; cls: number | null }
 }
+
+/** CLS from the latest vitals message, else from the metrics message. */
+const clsOf = (result: RunResult) => result.vitals?.cls ?? result.message?.metrics.cls ?? null
 
 /** Nearest-rank percentile, so every reported value is one that was measured. */
 export function percentile(values: number[], p: number): number | null {
@@ -64,6 +69,8 @@ export interface VariantSummary {
   visibleToUsableMs: number | null
   /** The start-up chain: the median time each stage was reached, ms since navigation start. */
   stages: Record<string, number | null>
+  /** Medians: TBT (FCP → Ready), INP (runs with an interaction only) and CLS. Absent in results saved before they were measured. */
+  vitals?: { tbt: number | null; inp: number | null; cls: number | null }
 }
 
 /**
@@ -115,18 +122,23 @@ export function summarise(variant: string, results: RunResult[]): VariantSummary
     serverTimingMs: median(pick((m) => m.serverTimingMs)),
     visibleToUsableMs: median(pick((m) => (m.lcp === null ? null : Math.max(0, m.ready - m.lcp)))),
     stages: Object.fromEntries([...new Set(metrics.flatMap((m) => Object.keys(m.stages ?? {})))].map((stage) => [stage, median(pick((m) => m.stages?.[stage]))])),
+    vitals: {
+      tbt: median(pick((m) => m.tbt)),
+      inp: median(own.flatMap((result) => (typeof result.vitals?.inp === 'number' ? [result.vitals.inp] : []))),
+      cls: median(own.flatMap((result) => (result.message && typeof clsOf(result) === 'number' ? [clsOf(result)!] : []))),
+    },
   }
 }
 
 const CSV_COLUMNS = [
   'variant', 'entry', 'run', 'profile', 'cache', 'hostDelayMs', 'startup', 'order', 'market', 'locale', 'journey',
-  'ttfb', 'fcp', 'lcp', 'ready', 'readyFromHostStart', 'serverTimingMs',
+  'ttfb', 'fcp', 'lcp', 'ready', 'readyFromHostStart', 'serverTimingMs', 'tbt', 'inp', 'cls',
   'requests', 'requestsJs', 'transferBytes', 'transferBytesJs', 'htmlBytes', 'jsFiles', 'jsBytes',
 ] as const
 
-const cell = (value: unknown) => {
+const cell = (value: unknown, decimals = 1) => {
   if (value === null || value === undefined) return ''
-  const text = typeof value === 'number' ? String(Math.round(value * 10) / 10) : String(value)
+  const text = typeof value === 'number' ? String(Math.round(value * 10 ** decimals) / 10 ** decimals) : String(value)
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
@@ -153,6 +165,9 @@ export function toCsv(results: RunResult[]): string {
       ready: m?.ready,
       readyFromHostStart: m?.readyFromHostStart,
       serverTimingMs: m?.serverTimingMs,
+      tbt: m?.tbt,
+      inp: result.vitals?.inp,
+      cls: clsOf(result),
       requests: m?.requests.total,
       requestsJs: m?.requests.byType.script,
       transferBytes: m?.transferBytes.total,
@@ -161,7 +176,8 @@ export function toCsv(results: RunResult[]): string {
       jsFiles: m?.jsFiles,
       jsBytes: m?.jsBytes,
     }
-    return CSV_COLUMNS.map((column) => cell(values[column])).join(',')
+    // CLS is a small unitless score: three decimals. Timings and sizes keep one.
+    return CSV_COLUMNS.map((column) => cell(values[column], column === 'cls' ? 3 : 1)).join(',')
   })
   return `${[CSV_COLUMNS.join(','), ...rows].join('\n')}\n`
 }

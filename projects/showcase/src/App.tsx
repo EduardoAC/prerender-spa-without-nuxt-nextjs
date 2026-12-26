@@ -12,6 +12,8 @@ import type { MetricsMessage } from '@/contract/metrics'
 import type { StartupScenario } from '@/contract/startup'
 import { strategyCosts } from '@/lib/costs'
 import { LabPanel } from '@/components/showcase/LabPanel'
+import { TimelinesPanel } from '@/components/showcase/TimelinesPanel'
+import { CPU_RATES } from '@/lib/lab'
 import { NetworkControls } from '@/components/showcase/NetworkControls'
 import { type BuildReport, edgeOrigin, getBuildReport, getProfiles, type Profile, setEdgeSession } from '@/lib/edge'
 import { edgeSession, FLAGS_WAITS, latencyFor, networkLabel, parseLatency } from '@/lib/network'
@@ -30,6 +32,8 @@ const VARIANTS = variantsFor(STATIC_SITE)
 const STATIC_NETWORK = 'GitHub Pages, your own network'
 const FALLBACK_PROFILES: Record<string, Profile> = { none: { edge: 0, origin: 0, server: 0, label: 'No added latency' } }
 const TIMEOUT_MS = 20_000
+/** The Slow phone preset: the edge's high-latency profile, slow 4G, and a 4× slower CPU in the lab. */
+const SLOW_PHONE = { profile: 'high-latency', bandwidth: '1600', labCpu: '4' } as const
 
 const byStrategy = (ids: string[]): Record<Strategy, string[]> => ({
   spa: ids.filter((id) => variantById(id).strategy === 'spa'),
@@ -56,6 +60,10 @@ export function App() {
   const [profile, setProfile] = useState('none')
   const [custom, setCustom] = useState({ edge: '20', origin: '100', server: '5' })
   const [bandwidth, setBandwidth] = useState('none')
+  // The lab's CPU slowdown lives here, so the Slow phone preset can set it with the network.
+  const [labCpu, setLabCpu] = useState<(typeof CPU_RATES)[number]>('4')
+  /** What the controls were before Slow phone was switched on, to put back when it's switched off. */
+  const beforeSlowPhone = useRef<{ profile: string; bandwidth: string; labCpu: (typeof CPU_RATES)[number] } | null>(null)
   const latency = latencyFor(profile, profiles, parseLatency(custom))
   const [cache, setCache] = useState<'warm' | 'cold'>('warm')
   const [runs, setRuns] = useState('1')
@@ -67,6 +75,8 @@ export function App() {
   const entry = entryByMarket[market] ?? 'ssg'
   const [frames, setFrames] = useState<Record<string, FrameState>>({})
   const [results, setResults] = useState<RunResult[]>([])
+  /** Vitals that arrive before their run's result is stored are kept here and applied when it is. */
+  const vitalsByRun = useRef(new Map<string, NonNullable<RunResult['vitals']>>())
   const [reports, setReports] = useState<Record<string, BuildReport | null>>({})
   const [running, setRunning] = useState(false)
   // The lab and an in-browser run share the edge session, so only one runs at a time.
@@ -100,8 +110,19 @@ export function App() {
         host.start(variant, () => frame.contentWindow, runId, {
           onReady: (at) => setFrames((current) => ({ ...current, [variant]: { ...current[variant], status: 'ready', readyAt: at } })),
           onMetrics: (message) => {
-            setFrame(variant, { status: 'measured', ttfb: message.metrics.ttfb, fcp: message.metrics.fcp, lcp: message.metrics.lcp, ready: message.metrics.ready })
+            const m = message.metrics
+            setFrames((current) => ({
+              ...current,
+              // INP may already have arrived; the vitals messages only ever follow the metrics, but keep it if so.
+              [variant]: { status: 'measured', ttfb: m.ttfb, fcp: m.fcp, lcp: m.lcp, ready: m.ready, tbt: m.tbt ?? null, cls: m.cls ?? null, inp: current[variant]?.inp ?? null, stages: m.stages },
+            }))
             resolve(message)
+          },
+          // After the metrics: INP once the visitor interacts, and CLS as it grows. They update the card and the run's result.
+          onVitals: (message) => {
+            setFrames((current) => ({ ...current, [variant]: { ...current[variant]!, inp: message.inp, cls: message.cls ?? current[variant]?.cls ?? null } }))
+            vitalsByRun.current.set(runId, { inp: message.inp, cls: message.cls })
+            setResults((current) => current.map((result) => (result.runId === runId ? { ...result, vitals: { inp: message.inp, cls: message.cls } } : result)))
           },
         })
       })
@@ -131,7 +152,10 @@ export function App() {
       if (!STATIC_SITE) await setEdgeSession(edge, edgeSession(profile, cache, latency, bandwidth, flagsWait))
       const network = STATIC_SITE ? STATIC_NETWORK : networkLabel(profile, latency, bandwidth, flagsWait)
       if (order === 'concurrent') rowRef.current?.scrollIntoView({ block: 'start' })
-      await runPlan({ variants: active, runs: Number(runs), profile: network, cache, hostDelayMs: Number(hostDelay), entry, startup, order }, load, (result) => setResults((current) => [...current, result]))
+      await runPlan({ variants: active, runs: Number(runs), profile: network, cache, hostDelayMs: Number(hostDelay), entry, startup, order }, load, (result) => {
+        const vitals = vitalsByRun.current.get(result.runId)
+        setResults((current) => [...current, vitals ? { ...result, vitals } : result])
+      })
     } catch (failure) {
       setProblem(failure instanceof Error ? failure.message : String(failure))
     } finally {
@@ -175,6 +199,21 @@ export function App() {
   const chooseMarket = (value: string) => {
     setMarket(value)
     setLocale(localesFor(value)[0]!)
+  }
+  const slowPhone = profile === SLOW_PHONE.profile && bandwidth === SLOW_PHONE.bandwidth && labCpu === SLOW_PHONE.labCpu
+  const toggleSlowPhone = () => {
+    if (slowPhone) {
+      const before = beforeSlowPhone.current ?? { profile: 'none', bandwidth: 'none', labCpu: '1' as const }
+      setProfile(before.profile)
+      setBandwidth(before.bandwidth)
+      setLabCpu(before.labCpu)
+      beforeSlowPhone.current = null
+      return
+    }
+    beforeSlowPhone.current = { profile, bandwidth, labCpu }
+    setProfile(SLOW_PHONE.profile)
+    setBandwidth(SLOW_PHONE.bandwidth)
+    setLabCpu(SLOW_PHONE.labCpu)
   }
   const frameRef = (id: string) => (element: HTMLIFrameElement | null) => {
     if (element) frameRefs.current.set(id, element)
@@ -276,6 +315,24 @@ export function App() {
               <Choice label="Journey" value={journey} onChange={(value) => setJourney(value as Journey)} items={MARKETS.journeys.map((j) => ({ value: j, label: j }))} />
               {!STATIC_SITE && (
                 <>
+                  <HStack gap="3" flexWrap="wrap">
+                    <Text textStyle="sm" fontWeight="medium" minW="24">
+                      Preset
+                    </Text>
+                    <Button
+                      size="sm"
+                      variant={slowPhone ? 'solid' : 'outline'}
+                      aria-pressed={slowPhone}
+                      onClick={toggleSlowPhone}
+                      disabled={running || labRunning || !(SLOW_PHONE.profile in profiles)}
+                      data-testid="slow-phone"
+                    >
+                      Simulate a slow phone
+                    </Button>
+                    <Text textStyle="xs" color="fg.muted" maxW="xl">
+                      High latency and slow 4G on every request, and a 4× slower CPU in the lab, so the differences show on a fast machine. A page can't slow your CPU, so in-browser runs use the network part only.
+                    </Text>
+                  </HStack>
                   <NetworkControls
                     profiles={profiles}
                     profile={profile}
@@ -347,9 +404,12 @@ export function App() {
             session={latency ? edgeSession(profile, 'cold', latency, bandwidth, startup === 'default' ? 'usual' : flags) : null}
             blocked={running}
             onRunning={setLabRunning}
+            cpu={labCpu}
+            onCpu={setLabCpu}
           />
         )}
 
+        <TimelinesPanel summaries={summaries} />
         <ResultsTables summaries={summaries} reports={reports} onExport={onExport} />
         <CostsPanel costs={costs} />
         <AboutPanel />

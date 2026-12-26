@@ -18,6 +18,9 @@ export interface LabPanelProps {
   /** The in-browser run and the lab share the edge session, so they don't run at once. */
   blocked: boolean
   onRunning(running: boolean): void
+  /** The CPU slowdown, kept by the page so the Slow phone preset can set it. */
+  cpu: (typeof CPU_RATES)[number]
+  onCpu(cpu: (typeof CPU_RATES)[number]): void
 }
 
 const STEPS = ['100', '250', '500'] as const
@@ -26,9 +29,8 @@ const Frame = styled('img')
 const ms = (value: number | null | undefined) => (value === null || value === undefined ? '—' : `${Math.round(value)} ms`)
 
 /** Runs the selected variants in the lab's Chromium, with the CPU slowed down, and shows a filmstrip of each. */
-export function LabPanel({ variants, page, startup, session, blocked, onRunning }: LabPanelProps) {
+export function LabPanel({ variants, page, startup, session, blocked, onRunning, cpu, onCpu }: LabPanelProps) {
   const [health, setHealth] = useState<LabHealth | null | 'checking'>('checking')
-  const [cpu, setCpu] = useState<(typeof CPU_RATES)[number]>('4')
   const [step, setStep] = useState<(typeof STEPS)[number]>('250')
   const [runs, setRuns] = useState<LabRun[]>([])
   const [current, setCurrent] = useState<string | null>(null)
@@ -91,7 +93,7 @@ export function LabPanel({ variants, page, startup, session, blocked, onRunning 
             </Alert.Root>
           ) : (
             <Stack gap="3">
-              <Choice label="CPU slowdown" value={cpu} onChange={(value) => setCpu(value as typeof cpu)} disabled={current !== null} items={CPU_RATES.map((rate) => ({ value: rate, label: rate === '1' ? 'None' : `${rate}×` }))} />
+              <Choice label="CPU slowdown" value={cpu} onChange={(value) => onCpu(value as typeof cpu)} disabled={current !== null} items={CPU_RATES.map((rate) => ({ value: rate, label: rate === '1' ? 'None' : `${rate}×` }))} />
               <Choice label="Frame every" value={step} onChange={(value) => setStep(value as typeof step)} items={STEPS.map((s) => ({ value: s, label: `${s} ms` }))} />
               <HStack gap="3" flexWrap="wrap">
                 <Button onClick={run} loading={current !== null} disabled={current !== null || blocked || !session || variants.length === 0} data-testid="lab-run">
@@ -133,6 +135,9 @@ function Strip({ result, step, until }: { result: LabRun; step: number; until: n
         </Badge>
         <Badge colorPalette="green" variant="solid">
           Ready {ms(m?.ready)}
+        </Badge>
+        <Badge variant="outline" title="Total Blocking Time from FCP to Ready, with the CPU slowed down">
+          TBT {ms(m?.tbt)}
         </Badge>
         <Badge variant="subtle">CPU {result.cpu}×</Badge>
       </HStack>

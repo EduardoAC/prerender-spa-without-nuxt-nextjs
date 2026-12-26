@@ -9,7 +9,7 @@ import { variantById } from '@/lib/variants'
  * A row key is a variant id, plus `+spa` for an SSG project's SPA fallback, `~{scenario}` for an
  * opt-in start-up scenario, and `@concurrent` for runs started together with the other variants.
  */
-const rowLabel = (key: string) => {
+export const rowLabel = (key: string) => {
   const { variant, spaEntry, startup, order } = parseResultKey(key)
   return [variantById(variant).label, spaEntry ? 'SPA entry' : null, startup === 'default' ? null : `${startup} chain`, order === 'concurrent' ? 'concurrent' : null].filter(Boolean).join(' · ')
 }
@@ -54,6 +54,9 @@ export function ResultsTables({ summaries, reports, onExport }: { summaries: Var
                     <Table.Header key={timing}>{timing.toUpperCase()} med / P90</Table.Header>
                   ))}
                   <Table.Header>LCP → Ready gap</Table.Header>
+                  <Table.Header title="Total Blocking Time, FCP to Ready: a lab metric">TBT med</Table.Header>
+                  <Table.Header title="Interaction to Next Paint: runs you interacted with">INP med</Table.Header>
+                  <Table.Header title="Cumulative Layout Shift">CLS med</Table.Header>
                   <Table.Header>SSR server time</Table.Header>
                 </Table.Row>
               </Table.Head>
@@ -70,6 +73,9 @@ export function ResultsTables({ summaries, reports, onExport }: { summaries: Var
                       </Table.Cell>
                     ))}
                     <Table.Cell>{ms(summary.visibleToUsableMs)}</Table.Cell>
+                    <Table.Cell data-timing="tbt">{ms(summary.vitals?.tbt ?? null)}</Table.Cell>
+                    <Table.Cell data-timing="inp">{ms(summary.vitals?.inp ?? null)}</Table.Cell>
+                    <Table.Cell data-timing="cls">{typeof summary.vitals?.cls === 'number' ? summary.vitals.cls.toFixed(2) : '—'}</Table.Cell>
                     <Table.Cell>{ms(summary.serverTimingMs)}</Table.Cell>
                   </Table.Row>
                 ))}

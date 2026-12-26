@@ -1,7 +1,9 @@
 import { forwardRef } from 'react'
-import { Box, Grid, HStack, Stack } from 'styled-system/jsx'
+import { Box, HStack } from 'styled-system/jsx'
 import { AbsoluteCenter, Badge, Card, Spinner, Text } from '@/components/ui'
 import type { Variant } from '@/lib/variants'
+import { MetricTiles } from './MetricTiles'
+import { Timeline } from './Timeline'
 
 export interface FrameState {
   status: 'idle' | 'loading' | 'ready' | 'measured' | 'timeout'
@@ -12,10 +14,14 @@ export interface FrameState {
   fcp?: number | null
   lcp?: number | null
   ready?: number
+  tbt?: number | null
+  cls?: number | null
+  /** From the vitals messages after the metrics: null until the customer interacts. */
+  inp?: number | null
+  /** Stage marks from the metrics, for the timeline. */
+  stages?: Record<string, number>
 }
 
-/** undefined: not known yet. null: measured, but the browser reported no paint (a hidden tab). */
-const ms = (value: number | null | undefined) => (value === undefined ? '…' : value === null ? 'n/a' : `${Math.round(value)} ms`)
 
 /**
  * The checkout in its iframe, at full size: the `raceFrame` height is tall enough for
@@ -38,45 +44,7 @@ const Checkout = forwardRef<HTMLIFrameElement, { title: string; idle: boolean }>
   )
 })
 
-/**
- * The card's timings by their Web Vitals names, in a row: a label over each value.
- * Ready isn't a Web Vital: it's this demo's own mark, when the form is usable. Every
- * value is always there, "…" until it's known, so the card never changes height.
- */
-const METRICS = [
-  { key: 'ttfb', label: 'TTFB', title: 'Time to First Byte: when the first byte of the page arrived' },
-  { key: 'fcp', label: 'FCP', title: 'First Contentful Paint: when anything was first painted' },
-  { key: 'lcp', label: 'LCP', title: 'Largest Contentful Paint: when the main content was painted' },
-  { key: 'ready', label: 'Ready', title: "Ready, this demo's own mark: the form is usable, with live data and its handlers attached" },
-] as const
-
-function Metrics({ values }: { values: Record<(typeof METRICS)[number]['key'], number | null | undefined> }) {
-  return (
-    <Grid columns={4} gap="2" data-testid="metrics">
-      {METRICS.map((metric) => {
-        const value = values[metric.key]
-        return (
-          <Stack key={metric.key} gap="0.5" minW="0" title={metric.title}>
-            <Text textStyle="xs" color="fg.muted">
-              {metric.label}
-            </Text>
-            <Text
-              textStyle={{ base: 'sm', md: 'xs', lg: 'sm' }}
-              whiteSpace="nowrap"
-              fontWeight={metric.key === 'ready' ? 'semibold' : 'medium'}
-              color={value === undefined ? 'fg.subtle' : metric.key === 'ready' ? 'green.11' : 'fg.default'}
-              data-testid={`metric-${metric.key}`}
-            >
-              {ms(value)}
-            </Text>
-          </Stack>
-        )
-      })}
-    </Grid>
-  )
-}
-
-/** One checkout in the Side by side race, with its live TTFB, FCP, LCP and Ready. */
+/** One checkout in the Side by side race: its rated Web Vitals, its timeline from 0 ms to Ready, and the checkout itself. */
 export const VariantFrame = forwardRef<HTMLIFrameElement, { variant: Variant; state: FrameState }>(function VariantFrame({ variant, state }, ref) {
   const measured = state.status === 'measured'
   return (
@@ -94,15 +62,21 @@ export const VariantFrame = forwardRef<HTMLIFrameElement, { variant: Variant; st
         <Text textStyle="xs" color="fg.muted" truncate title={variant.how}>
           {variant.how}
         </Text>
-        <Metrics
+        <MetricTiles
           values={{
             ttfb: measured ? state.ttfb : undefined,
             fcp: measured ? state.fcp : undefined,
             lcp: measured ? state.lcp : undefined,
             // Ready shows live, from the ready message, before the metrics arrive.
             ready: measured ? state.ready : state.readyAt,
+            tbt: measured ? (state.tbt ?? null) : undefined,
+            inp: measured ? (state.inp ?? null) : undefined,
+            cls: measured ? (state.cls ?? null) : undefined,
+            gap: measured && typeof state.lcp === 'number' && typeof state.ready === 'number' ? Math.max(0, state.ready - state.lcp) : measured ? null : undefined,
           }}
         />
+        {/* This load on its own scale, 0 ms to its Ready. */}
+        <Timeline input={measured ? { ttfb: state.ttfb, lcp: state.lcp, ready: state.ready, stages: state.stages } : { ttfb: null, lcp: null, ready: null }} scale={measured ? (state.ready ?? 0) : 0} testId="timeline" />
       </Card.Header>
       <Card.Body px="4" pb="4">
         <Checkout ref={ref} title={`${variant.label} checkout`} idle={state.status === 'idle'} />

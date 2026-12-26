@@ -303,12 +303,14 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - bandwidth: unlimited, fast 4G, slow 4G or 3G, as one downlink the edge shares across every response;
   - "each request": what the run pays, per destination, and "your device": the CPU cores and memory the browser reports;
   - cold or warm;
-  - number of runs: 1, 5 or 10.
+  - number of runs: 1, 5 or 10;
+  - "Simulate a slow phone": a preset that sets high latency, slow 4G and a 4× lab CPU, and puts the earlier settings back when switched off (added 26 Dec 2026). The other controls are unchanged.
 - **Views:**
-  - side by side: a race, a Vue row over a React row with one column per strategy, every variant started at the same moment, each iframe with its TTFB, FCP, LCP and Ready in a row (Ready live, the rest once measured). Its runs are tagged concurrent and summarised apart;
+  - side by side: a race, a Vue row over a React row with one column per strategy, every variant started at the same moment, each iframe with number cards for TTFB, FCP, LCP, Ready, TBT, INP, CLS and the LCP → Ready gap, coloured good / needs improvement / poor by the Web Vitals thresholds (Ready live, the rest once measured, INP after an interaction), and a timeline from 0 to Ready with the start-up steps as segments, TTFB, LCP and Ready marked and the LCP → Ready gap labelled. Its runs are tagged concurrent and summarised apart;
+  - below it, **timelines on one scale**: every result row's median load stacked on a shared time axis, with its rated medians;
   - no other views (the single-variant and presentation views were removed, 26 Dec 2026): selecting one variant loads it alone. Every card shows its checkout at full size, in a frame of fixed height per breakpoint, so nothing moves while it renders.
 - **Results table per variant:**
-  - median and P90 of TTFB, FCP, LCP and Ready;
+  - median and P90 of TTFB, FCP, LCP and Ready; medians of TBT, INP and CLS;
   - request count and transfer KB by type (HTML, JS, CSS, JSON, other);
   - SSR server time;
   - build facts from `build-report.json`: pages generated, build time, dist size.
