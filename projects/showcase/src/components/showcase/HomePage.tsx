@@ -198,8 +198,51 @@ export function HomePage({ staticSite, resultRows }: HomePageProps) {
           </Text>
         </Stack>
 
-        {/* On a phone the grid scrolls sideways by itself, not the page. */}
-        <Box overflowX="auto">
+        {/* Below lg, a card per strategy: the same content, read top to bottom instead of scrolled sideways. */}
+        <Stack gap="4" hideFrom="lg" data-testid="variant-cards">
+          {STRATEGIES.map((info) => (
+            <Card.Root key={info.strategy} variant="outline" data-strategy={info.strategy}>
+              <Card.Header>
+                <Card.Title>{info.label}</Card.Title>
+                <Card.Description>{info.what}</Card.Description>
+              </Card.Header>
+              <Card.Body>
+                <Stack gap="5">
+                  <Grid columns={{ base: 1, sm: 2 }} gap="3">
+                    {FRAMEWORKS.map(({ framework }) => {
+                      const variant = VARIANTS.find((v) => v.framework === framework && v.strategy === info.strategy)!
+                      const missing = staticSite && info.strategy === 'ssr'
+                      return (
+                        <Stack key={framework} gap="0.5">
+                          <Text textStyle="sm" fontWeight="semibold" color={missing ? 'fg.muted' : 'fg.default'}>
+                            {variant.label}
+                          </Text>
+                          <Text textStyle="sm" color="fg.muted">
+                            {missing ? 'Needs a server: clone the repository and run pnpm start' : variant.how}
+                          </Text>
+                        </Stack>
+                      )
+                    })}
+                  </Grid>
+                  <Grid as="dl" columns={{ base: 1, md: 3 }} gap={{ base: '3', md: '5' }}>
+                    {TRADE_OFFS.map(({ key, label }) => (
+                      <Stack key={key} gap="0.5">
+                        <Text as="dt" textStyle="xs" fontWeight="medium" color="fg.subtle">
+                          {label}
+                        </Text>
+                        <Text as="dd" textStyle="sm">
+                          {info[key]}
+                        </Text>
+                      </Stack>
+                    ))}
+                  </Grid>
+                </Stack>
+              </Card.Body>
+            </Card.Root>
+          ))}
+        </Stack>
+
+        <Box hideBelow="lg">
           <Table.Root variant="surface" data-testid="variant-grid">
             <Table.Caption srOnly>The six checkout variants, and what each rendering strategy trades</Table.Caption>
             <Table.Head>

@@ -94,6 +94,8 @@ describe('showcase (built) as the host', () => {
     expect(await evalIn(`[...document.querySelectorAll('[data-testid="load-sketch"] [data-sketch]')].map((r) => r.dataset.sketch)`)).toEqual(['spa', 'ssg', 'ssr'])
     expect(await evalIn(`document.querySelector('[data-testid="hero-race"]').getAttribute('href')`)).toBe('#/race')
     expect(await evalIn(`document.querySelector('[data-testid="why-checkout"] h2').textContent`)).toBe('Why a checkout?')
+    // Below lg the same comparison is a card per strategy, in the table's column order.
+    expect(await evalIn(`[...document.querySelectorAll('[data-testid="variant-cards"] [data-strategy]')].map((c) => c.dataset.strategy)`)).toEqual(['spa', 'ssg', 'ssr'])
     // No controls until a page that runs something is open.
     expect(await evalIn(`!!document.querySelector('[data-testid="run"]')`)).toBe(false)
     await go('lab')
