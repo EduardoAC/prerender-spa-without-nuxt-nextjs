@@ -30,16 +30,16 @@ pnpm install
 pnpm start        # builds everything, then http://localhost:8080
 ```
 
-Open **http://localhost:8080**. Pick a market, locale, journey, latency and bandwidth (a preset, or your own round trips to the CDN edge and to the origin), and press **Run**. What the showcase gives you:
+Open **http://localhost:8080**. The home page lays out the six variants and the three experiments, each on its own page: the **Side by side race**, the **Lab run** and **What it costs**. On the race, pick a market, locale, journey, latency and bandwidth (a preset, or your own round trips to the CDN edge and to the origin), and press **Run**. What the showcase gives you:
 
-- **Side by side** is the whole view, and a race. The Vue variants sit in a row over the React ones, one column per strategy (SPA, SSG wrapper, SSR), and all six start at the same moment. Each card shows its Web Vitals as number cards coloured good, needs improvement or poor: TTFB, FCP, LCP, TBT, INP and CLS, plus Ready, this demo's own mark for when the form is usable, and the gap between LCP and Ready. Under them, a timeline from 0 ms to Ready shows the start-up steps (`config`, `session`, `catalog`) and that gap. They share your CPU and network while they load, so their results are marked *concurrent* and kept apart from runs loaded alone.
+- **Side by side** is a race. The Vue variants sit in a row over the React ones, one column per strategy (SPA, SSG wrapper, SSR), and all six start at the same moment. Each card shows its Web Vitals as number cards coloured good, needs improvement or poor: TTFB, FCP, LCP, TBT, INP and CLS, plus Ready, this demo's own mark for when the form is usable, and the gap between LCP and Ready. Under them, a timeline from 0 ms to Ready shows the start-up steps (`config`, `session`, `catalog`) and that gap. They share your CPU and network while they load, so their results are marked *concurrent* and kept apart from runs loaded alone.
 - Every card shows its checkout at full size, in a frame tall enough for the whole page, and its height is fixed before anything loads, so nothing moves while the checkouts render. Two full-height rows don't fit in most windows, so the React row starts below the fold and Chrome may not paint it until you scroll: its LCP can read "n/a". Select one framework, or one variant, for numbers you can rely on.
 - **One variant at a time**: select a single variant and it loads alone, with nothing competing.
 - **Timelines on one scale**: every variant's median load, stacked on one time axis, so you can compare the LCP → Ready gaps bar against bar.
 - **Simulate a slow phone**: one toggle for high latency, slow 4G and a 4× slower CPU in the lab. Switch it off to get your settings back.
 - **Results**: median and P90 of TTFB, FCP, LCP and Ready, medians of TBT, INP and CLS, the start-up chain stage by stage, requests and bytes by type, SSR server time and each build's facts. Export them as CSV or JSON.
-- **What it costs**: the SPA, SSG and SSR trade-offs, filled in from your runs and the build reports.
-- **Run in the lab**: a web page can't slow your CPU, so `pnpm start` also runs a local lab. It loads each checkout in its own Chromium with the CPU slowed down (up to 6×) and shows a filmstrip of each on one time axis.
+- **What it costs**: its own page, the SPA, SSG and SSR trade-offs, filled in from your race results and the build reports.
+- **Lab run**: its own page, with the same controls as the race. a web page can't slow your CPU, so `pnpm start` also runs a local lab. It loads each checkout in its own Chromium with the CPU slowed down (up to 6×) and shows a filmstrip of each on one time axis.
 
 For numbers you can reproduce and share, run `pnpm run measure` in a second terminal, change one thing, measure again, then `pnpm run compare` the two runs ([tooling](#tooling)).
 

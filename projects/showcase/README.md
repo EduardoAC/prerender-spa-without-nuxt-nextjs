@@ -14,7 +14,10 @@ This is a React + Park UI host app. It embeds the same checkout built six ways (
 ## How it works
 
 - **It's the host.** Each checkout runs in an iframe and sends `prerender-pay:hello`. The showcase answers with `prerender-pay:settings`, including `hostStartTime`, after the **host reply delay** you choose ([`src/lib/host.ts`](src/lib/host.ts)). It listens for `prerender-pay:ready` (the live Ready time) and `prerender-pay:metrics` (the numbers). Metrics from an earlier run are ignored by run id.
-- **Side by side is a race, and the whole view.** There are no tabs. The page shows the selected variants as a Vue row over a React row, one column per strategy (SPA, SSG wrapper, SSR), and the runner ([`src/lib/runner.ts`](src/lib/runner.ts)) starts them all at the same moment, N rounds. You watch each one reach FCP, LCP and Ready against the others, and against its counterpart in the other framework.
+- **A home page and three experiments.** The home page shows the six variants on one grid (Vue and React by SPA, SSG wrapper and SSR) and links the three experiments, each on its own page: the **Side by side race** (`#/race`), the **Lab run** (`#/lab`) and **What it costs** (`#/costs`). The pages are addressed by the URL hash ([`src/lib/route.ts`](src/lib/route.ts)), so they work behind the edge and on GitHub Pages, where nothing rewrites a path to `index.html`. A header on every page links them, and "About this demo" and the footer close every page.
+  - The pages share one state. The race and the lab show the same controls (the lab has no cache, host reply, runs or SSG entry: it always loads cold, once, without a host), so a change on one page holds on the other, and the costs page reads the race's results. Every page stays mounted and only the current one is shown, so the race keeps its loaded checkouts and the lab its filmstrips while you look elsewhere.
+  - While a race or a lab run is in progress, the header's links don't navigate: leaving the race hides its frames, and a hidden frame doesn't paint.
+- **Side by side is a race.** The race page shows the selected variants as a Vue row over a React row, one column per strategy (SPA, SSG wrapper, SSR), and the runner ([`src/lib/runner.ts`](src/lib/runner.ts)) starts them all at the same moment, N rounds. You watch each one reach FCP, LCP and Ready against the others, and against its counterpart in the other framework.
   - They share your CPU and the downlink while they load, so their numbers are higher than each would get alone, and the lighter variants feel it least. Their results are marked **concurrent** (`order: "concurrent"` in the export, `· concurrent` in the tables) and get their own rows, never mixed with runs loaded alone. Compare concurrent rows with each other.
 - **One at a time.** Select a single variant and it loads alone, so nothing competes for the CPU and network. For headline medians, do that or use `pnpm run measure`. The cost panel reads the runs loaded alone when there are any, and the concurrent ones otherwise.
 - **The whole checkout, at full size, and nothing moves.** Each frame is as tall as the longest checkout at its column width, the `raceFrame` size tokens in [`panda.config.ts`](panda.config.ts): 52rem below `md`, 62rem at `md` (three narrow columns), 52rem at `lg`, 48rem from `xl`. Nothing is scaled or cut off. A card's height is fixed before anything loads: its number cards and its timeline are always there ("…" until measured). The status sits on the title line, and the description is one line. Nothing shifts while the checkouts render.
@@ -36,11 +39,11 @@ This is a React + Park UI host app. It embeds the same checkout built six ways (
   - **Flags service** (shown with either scenario) makes the flags service answer after 1 s or 3 s instead of its usual 120 ms, on the edge, through the session. It shows the tail: the serial chain waits for it before anything else, the fixed chain renders with its local flags and lets the late answer arrive in the background. The run's network label says `flags 3000 ms`.
 - **Build facts** come from each variant's `/{variant}/build-report.json`.
 - **Export** the raw runs as CSV (one row per run, with `tbt`, `inp` and `cls`) or JSON (runs, summaries and build reports).
-- **Attribution.** The page has a "Created by" footer, an "About this demo" panel, and a "Read the full write-up on eduardoac.dev" call to action. Its head carries `meta author`, `rel=author` and JSON-LD `SoftwareSourceCode`, all written from [`src/contract/links.json`](src/contract/links.json) at build time ([`scripts/head.ts`](scripts/head.ts)). The six checkouts themselves carry only `<meta name="author">`, so they're measured the same way.
+- **Attribution.** Every page ends with an "About this demo" panel and a "Created by" footer, and the home page leads with a "Read the full write-up on eduardoac.dev" call to action. Its head carries `meta author`, `rel=author` and JSON-LD `SoftwareSourceCode`, all written from [`src/contract/links.json`](src/contract/links.json) at build time ([`scripts/head.ts`](scripts/head.ts)). The six checkouts themselves carry only `<meta name="author">`, so they're measured the same way.
 
 ### CPU throttling: the lab
 
-A page can't throttle the CPU, so the showcase has a **lab**: [`scripts/lab.ts`](scripts/lab.ts), a small local server that `pnpm start` runs on `http://localhost:8090` (or on its own: `pnpm -C projects/showcase run lab`). Press **Run in the lab** and, for each selected variant, it:
+A page can't throttle the CPU, so the showcase has a **lab**: [`scripts/lab.ts`](scripts/lab.ts), a small local server that `pnpm start` runs on `http://localhost:8090` (or on its own: `pnpm -C projects/showcase run lab`). On the **Lab run** page, press **Run in the lab** and, for each selected variant, it:
 - sets the edge session from the controls (latency, bandwidth), with a cold cache;
 - opens a fresh Playwright Chromium context, 412 × 915 like a phone, and slows its CPU (1×, 2×, 4× or 6×) through the Chrome DevTools Protocol;
 - films the load with the CDP screencast until just after Ready.
@@ -162,16 +165,19 @@ Inside the monorepo, use `pnpm -C projects/showcase run build` and `pnpm -C proj
   - the runner's order (one at a time, or every variant of a round started together and tagged concurrent) and timeout;
   - the URL shape;
   - the cost panel;
+  - the page routes: the hash names the page, and the static build has no lab page;
   - links: pending pages resolve to their fallback, UTM parameters, no social networks.
 - **Dist** ([`test/dist`](test/dist)): the built head has the author meta, `rel=author`, and JSON-LD with the author as a `Person` whose `sameAs` is the GitHub profile only. The footer and the call to action ship.
 - **Browser mode** ([`test/browser`](test/browser)): the built showcase runs against [a fake edge](test/browser/fake-edge.ts) whose checkouts speak the real protocol. The tests check that:
-  - the page has no tabs; side by side puts the Vue variants in a row over the React ones, aligned by strategy, starts with the Vue row on screen, races them, and marks every result row concurrent;
-  - SSR server time and build facts reach the table and the cost panel;
+  - the home page shows the six variants on one grid and links every experiment, and the header marks the page you're on;
+  - the race page has no tabs; side by side puts the Vue variants in a row over the React ones, aligned by strategy, starts with the Vue row on screen, races them, and marks every result row concurrent;
+  - SSR server time and build facts reach the table, and the costs page, a page of its own, fills in from the race, which keeps its loaded checkouts meanwhile;
+  - the lab page shows its own controls, and the costs page says where its numbers come from before there are any;
   - the host reply delay delays Ready;
   - the framework filter applies;
   - no card changes size while it loads, and every checkout frame is drawn at its full token height, not scaled;
   - the SSG entry flag asks only the SSG variants for their SPA fallback;
-  - the attribution is rendered.
+  - the attribution is rendered, with "About this demo" at the bottom of every page.
 
 <!-- links:browser-tests-reading -->
 Related reading on testing customer journeys from the outside in:

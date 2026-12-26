@@ -4,9 +4,13 @@ import { AboutPanel } from '@/components/showcase/AboutPanel'
 import { Choice } from '@/components/showcase/Choice'
 import { CostsPanel } from '@/components/showcase/CostsPanel'
 import { Footer } from '@/components/showcase/Footer'
+import { HomePage } from '@/components/showcase/HomePage'
+import { PageIntro } from '@/components/showcase/PageIntro'
 import { ResultsTables } from '@/components/showcase/ResultsTables'
+import { SiteNav } from '@/components/showcase/SiteNav'
+import { documentTitle, hrefFor, type Page, pagesFor, parseRoute } from '@/lib/route'
 import { type FrameState, VariantFrame } from '@/components/showcase/VariantFrame'
-import { Alert, Button, Card, Heading, Text } from '@/components/ui'
+import { Alert, Button, Card, Text } from '@/components/ui'
 import type { Journey } from '@/contract/page-model'
 import type { MetricsMessage } from '@/contract/metrics'
 import type { StartupScenario } from '@/contract/startup'
@@ -28,6 +32,9 @@ const edge = edgeOrigin(window.location, import.meta.env.DEV)
 // On GitHub Pages the site lives under the repository's path, and there's no edge.
 const site = STATIC_SITE ? siteRoot(window.location) : edge
 const VARIANTS = variantsFor(STATIC_SITE)
+const PAGES = pagesFor(STATIC_SITE)
+/** index.html's title, the searchable one, kept for the home page. */
+const HOME_TITLE = document.title
 /** What the results call the network when nothing adds latency: the reader's own. */
 const STATIC_NETWORK = 'GitHub Pages, your own network'
 const FALLBACK_PROFILES: Record<string, Profile> = { none: { edge: 0, origin: 0, server: 0, label: 'No added latency' } }
@@ -51,6 +58,16 @@ function download(name: string, type: string, body: string) {
 }
 
 export function App() {
+  const [page, setPage] = useState<Page>(() => parseRoute(window.location.hash, STATIC_SITE))
+  useEffect(() => {
+    const onHash = () => setPage(parseRoute(window.location.hash, STATIC_SITE))
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  useEffect(() => {
+    document.title = documentTitle(page, HOME_TITLE)
+    window.scrollTo({ top: 0 })
+  }, [page])
   const [framework, setFramework] = useState<Framework | 'both'>('both')
   const [selected, setSelected] = useState<string[]>(VARIANTS.map((v) => v.id))
   const [market, setMarket] = useState('pl')
@@ -219,27 +236,136 @@ export function App() {
     if (element) frameRefs.current.set(id, element)
     else frameRefs.current.delete(id)
   }
-  const writeUp = link('project.page')
   const repo = link('project.repo')
+  const busy = running || labRunning
+
+  /** The run settings, on the race and the lab: one set of state, so both pages run the same page and network. */
+  const controls = (mode: 'race' | 'lab') => (
+    <Card.Root data-testid={`controls-${mode}`}>
+      <Card.Header>
+        <Card.Title>{mode === 'race' ? 'Controls' : 'What the lab loads'}</Card.Title>
+        <Card.Description>
+          {mode === 'lab'
+            ? 'The same settings as the race: change them on either page. The lab loads each checkout you pick on its own, one after the other, always with a cold cache.'
+            : STATIC_SITE
+              ? 'The run is a race: every selected variant starts at the same moment, sharing your CPU and network, and its results are marked concurrent. Select one variant to load it alone. Every request goes to the GitHub Pages CDN over your network, as it is.'
+              : 'The run is a race: every selected variant starts at the same moment, sharing your CPU and the downlink, and its results are marked concurrent. Select one variant to load it alone, with nothing competing. The latency, bandwidth and cache mode are applied by the edge server, to every request a checkout makes.'}
+        </Card.Description>
+      </Card.Header>
+      <Card.Body>
+        <Stack gap="3">
+          <Choice label="Framework" value={framework} onChange={chooseFramework} items={[{ value: 'both', label: 'Both' }, { value: 'vue', label: 'Vue' }, { value: 'react', label: 'React' }]} />
+          <HStack gap="3" flexWrap="wrap">
+            <Text textStyle="sm" fontWeight="medium" minW="24">
+              Variants
+            </Text>
+            {visible.map((v) => (
+              <Button key={v.id} size="sm" variant={selected.includes(v.id) ? 'solid' : 'outline'} aria-pressed={selected.includes(v.id)} onClick={() => toggle(v.id)} data-testid={`toggle-${v.id}`}>
+                {v.label}
+              </Button>
+            ))}
+          </HStack>
+          <Choice label="Market" value={market} onChange={chooseMarket} items={Object.keys(MARKETS.markets).map((m) => ({ value: m, label: m.toUpperCase() }))} />
+          <Choice label="Locale" value={locale} onChange={setLocale} items={localesFor(market).map((l) => ({ value: l, label: l }))} />
+          {mode === 'race' && (
+            <Choice
+              label="SSG entry"
+              value={entry}
+              onChange={(value) => setEntryByMarket((current) => ({ ...current, [market]: value as 'ssg' | 'spa' }))}
+              items={[{ value: 'ssg', label: `Prerendered in ${market.toUpperCase()}` }, { value: 'spa', label: 'SPA fallback' }]}
+            />
+          )}
+          <Choice label="Journey" value={journey} onChange={(value) => setJourney(value as Journey)} items={MARKETS.journeys.map((j) => ({ value: j, label: j }))} />
+          {!STATIC_SITE && (
+            <>
+              <HStack gap="3" flexWrap="wrap">
+                <Text textStyle="sm" fontWeight="medium" minW="24">
+                  Preset
+                </Text>
+                <Button
+                  size="sm"
+                  variant={slowPhone ? 'solid' : 'outline'}
+                  aria-pressed={slowPhone}
+                  onClick={toggleSlowPhone}
+                  disabled={busy || !(SLOW_PHONE.profile in profiles)}
+                  data-testid="slow-phone"
+                >
+                  Simulate a slow phone
+                </Button>
+                <Text textStyle="xs" color="fg.muted" maxW="xl">
+                  High latency and slow 4G on every request, and a 4× slower CPU in the lab, so the differences show on a fast machine. A page can't slow your CPU, so in-browser runs use the network part only.
+                </Text>
+              </HStack>
+              <NetworkControls
+                profiles={profiles}
+                profile={profile}
+                onProfile={setProfile}
+                custom={custom}
+                onCustom={setCustom}
+                bandwidth={bandwidth}
+                onBandwidth={setBandwidth}
+                latency={latency}
+                disabled={busy}
+              />
+              {mode === 'race' && (
+                <Choice label="Cache" value={cache} onChange={(value) => setCache(value as 'warm' | 'cold')} items={[{ value: 'warm', label: 'Warm' }, { value: 'cold', label: 'Cold (no-store)' }]} />
+              )}
+              <Choice
+                label="Start-up chain"
+                value={startup}
+                onChange={(value) => setStartup(value as StartupScenario)}
+                items={[
+                  { value: 'default', label: 'As shipped' },
+                  { value: 'serial', label: 'Serial: remote flags, then config' },
+                  { value: 'fixed', label: 'Fixed: local flags, config in parallel' },
+                ]}
+              />
+              {startup !== 'default' && <Choice label="Flags service" value={flags} onChange={setFlags} items={FLAGS_WAITS.map(({ value, label }) => ({ value, label }))} />}
+            </>
+          )}
+          {mode === 'race' && (
+            <>
+              <Choice label="Host reply" value={hostDelay} onChange={setHostDelay} items={['0', '300', '1000', '3000'].map((value) => ({ value, label: `${value} ms` }))} />
+              <Choice label="Runs" value={runs} onChange={setRuns} items={['1', '5', '10'].map((value) => ({ value, label: value }))} />
+              <HStack gap="2">
+                <Button onClick={run} loading={running} disabled={busy || active.length === 0 || latency === null} data-testid="run">
+                  Run {active.length} variant{active.length === 1 ? '' : 's'}
+                  {order === 'concurrent' ? ' together' : ''} × {runs}
+                </Button>
+                <Button variant="outline" onClick={() => setResults([])} disabled={running || results.length === 0}>
+                  Clear results
+                </Button>
+              </HStack>
+            </>
+          )}
+        </Stack>
+      </Card.Body>
+    </Card.Root>
+  )
+
+  const staticNotice = STATIC_SITE && (
+    <Alert.Root status="info" data-testid="static-site">
+      <Alert.Indicator />
+      <Alert.Content>
+        <Alert.Title>The static half of the demo, on GitHub Pages</Alert.Title>
+        <Alert.Description>
+          Pages serves files and runs no code, so this copy has no edge server: no added latency or bandwidth limits, no cold cache, no Nuxt or Next.js variants and no CPU lab.
+          Each checkout loads over your own network from the Pages CDN. Pages can't rewrite a request either, so each frame asks for the file the CloudFront Function would have
+          picked, with the market in the query. For all six variants and the network controls, clone the repository and run pnpm start.
+        </Alert.Description>
+        <HStack>
+          <Button asChild variant="plain" size="sm">
+            <a href={repo.href}>{repo.title}</a>
+          </Button>
+        </HStack>
+      </Alert.Content>
+    </Alert.Root>
+  )
 
   return (
-    <Container maxW="8xl" py="8" px="4">
-      <Stack gap="8">
-        <Stack gap="3">
-          <Heading as="h1" textStyle="3xl">
-            SPA vs SSG vs SSR, side by side
-          </Heading>
-          <Text color="fg.muted" maxW="3xl">
-            {STATIC_SITE
-              ? 'The same fictional checkout as a Vue and a React SPA, and as an SSG wrapper that prerenders each SPA without Nuxt or Next.js. Pick a page, press Run, and compare when each one becomes visible and when it becomes usable, on your own network.'
-              : 'The same fictional checkout in six variants: a Vue and a React SPA, an SSG wrapper that prerenders each SPA without Nuxt or Next.js, and the same checkout in Nuxt and Next.js. Pick a page and a network profile, press Run, and compare when each one becomes visible and when it becomes usable.'}
-          </Text>
-          <HStack gap="2">
-            <Button asChild>
-              <a href={writeUp.href}>Read the full write-up on eduardoac.dev</a>
-            </Button>
-          </HStack>
-        </Stack>
+    <Container maxW="8xl" py="6" px="4">
+      <Stack gap="10">
+        <SiteNav pages={PAGES} current={page} busy={busy} />
 
         {problem && (
           <Alert.Root status="error" data-testid="problem">
@@ -251,167 +377,119 @@ export function App() {
           </Alert.Root>
         )}
 
-        {STATIC_SITE && (
-          <Alert.Root status="info" data-testid="static-site">
-            <Alert.Indicator />
-            <Alert.Content>
-              <Alert.Title>The static half of the demo, on GitHub Pages</Alert.Title>
-              <Alert.Description>
-                Pages serves files and runs no code, so this copy has no edge server: no added latency or bandwidth limits, no cold cache, no Nuxt or Next.js variants and no CPU lab.
-                Each checkout loads over your own network from the Pages CDN. Pages can't rewrite a request either, so each frame asks for the file the CloudFront Function would have
-                picked, with the market in the query. For all six variants and the network controls, clone the repository and run pnpm start.
-              </Alert.Description>
-              <HStack>
-                <Button asChild variant="plain" size="sm">
-                  <a href={repo.href}>{repo.title}</a>
-                </Button>
-              </HStack>
-            </Alert.Content>
-          </Alert.Root>
-        )}
-
-        {hiddenDuringRun && (
-          <Alert.Root status="warning" data-testid="hidden-warning">
-            <Alert.Indicator />
-            <Alert.Content>
-              <Alert.Title>This tab was hidden during the run</Alert.Title>
-              <Alert.Description>
-                A hidden tab doesn't paint, so FCP and LCP are missing and streamed SSR content may never be revealed. Keep the tab visible and run again.
-              </Alert.Description>
-            </Alert.Content>
-          </Alert.Root>
-        )}
-
-        <Card.Root>
-          <Card.Header>
-            <Card.Title>Controls</Card.Title>
-            <Card.Description>
-              {STATIC_SITE
-                ? 'The run is a race: every selected variant starts at the same moment, sharing your CPU and network, and its results are marked concurrent. Select one variant to load it alone. Every request goes to the GitHub Pages CDN over your network, as it is.'
-                : 'The run is a race: every selected variant starts at the same moment, sharing your CPU and the downlink, and its results are marked concurrent. Select one variant to load it alone, with nothing competing. The latency, bandwidth and cache mode are applied by the edge server, to every request a checkout makes.'}
-            </Card.Description>
-          </Card.Header>
-          <Card.Body>
-            <Stack gap="3">
-              <Choice label="Framework" value={framework} onChange={chooseFramework} items={[{ value: 'both', label: 'Both' }, { value: 'vue', label: 'Vue' }, { value: 'react', label: 'React' }]} />
-              <HStack gap="3" flexWrap="wrap">
-                <Text textStyle="sm" fontWeight="medium" minW="24">
-                  Variants
-                </Text>
-                {visible.map((v) => (
-                  <Button key={v.id} size="sm" variant={selected.includes(v.id) ? 'solid' : 'outline'} aria-pressed={selected.includes(v.id)} onClick={() => toggle(v.id)} data-testid={`toggle-${v.id}`}>
-                    {v.label}
-                  </Button>
-                ))}
-              </HStack>
-              <Choice label="Market" value={market} onChange={chooseMarket} items={Object.keys(MARKETS.markets).map((m) => ({ value: m, label: m.toUpperCase() }))} />
-              <Choice label="Locale" value={locale} onChange={setLocale} items={localesFor(market).map((l) => ({ value: l, label: l }))} />
-              <Choice
-                label="SSG entry"
-                value={entry}
-                onChange={(value) => setEntryByMarket((current) => ({ ...current, [market]: value as 'ssg' | 'spa' }))}
-                items={[{ value: 'ssg', label: `Prerendered in ${market.toUpperCase()}` }, { value: 'spa', label: 'SPA fallback' }]}
-              />
-              <Choice label="Journey" value={journey} onChange={(value) => setJourney(value as Journey)} items={MARKETS.journeys.map((j) => ({ value: j, label: j }))} />
-              {!STATIC_SITE && (
-                <>
-                  <HStack gap="3" flexWrap="wrap">
-                    <Text textStyle="sm" fontWeight="medium" minW="24">
-                      Preset
-                    </Text>
-                    <Button
-                      size="sm"
-                      variant={slowPhone ? 'solid' : 'outline'}
-                      aria-pressed={slowPhone}
-                      onClick={toggleSlowPhone}
-                      disabled={running || labRunning || !(SLOW_PHONE.profile in profiles)}
-                      data-testid="slow-phone"
-                    >
-                      Simulate a slow phone
-                    </Button>
-                    <Text textStyle="xs" color="fg.muted" maxW="xl">
-                      High latency and slow 4G on every request, and a 4× slower CPU in the lab, so the differences show on a fast machine. A page can't slow your CPU, so in-browser runs use the network part only.
-                    </Text>
-                  </HStack>
-                  <NetworkControls
-                    profiles={profiles}
-                    profile={profile}
-                    onProfile={setProfile}
-                    custom={custom}
-                    onCustom={setCustom}
-                    bandwidth={bandwidth}
-                    onBandwidth={setBandwidth}
-                    latency={latency}
-                    disabled={running}
-                  />
-                  <Choice label="Cache" value={cache} onChange={(value) => setCache(value as 'warm' | 'cold')} items={[{ value: 'warm', label: 'Warm' }, { value: 'cold', label: 'Cold (no-store)' }]} />
-                  <Choice
-                    label="Start-up chain"
-                    value={startup}
-                    onChange={(value) => setStartup(value as StartupScenario)}
-                    items={[
-                      { value: 'default', label: 'As shipped' },
-                      { value: 'serial', label: 'Serial: remote flags, then config' },
-                      { value: 'fixed', label: 'Fixed: local flags, config in parallel' },
-                    ]}
-                  />
-                  {startup !== 'default' && (
-                    <Choice label="Flags service" value={flags} onChange={setFlags} items={FLAGS_WAITS.map(({ value, label }) => ({ value, label }))} />
-                  )}
-                </>
-              )}
-              <Choice label="Host reply" value={hostDelay} onChange={setHostDelay} items={['0', '300', '1000', '3000'].map((value) => ({ value, label: `${value} ms` }))} />
-              <Choice label="Runs" value={runs} onChange={setRuns} items={['1', '5', '10'].map((value) => ({ value, label: value }))} />
-              <HStack gap="2">
-                <Button onClick={run} loading={running} disabled={running || labRunning || active.length === 0 || latency === null} data-testid="run">
-                  Run {active.length} variant{active.length === 1 ? '' : 's'}
-                  {order === 'concurrent' ? ' together' : ''} × {runs}
-                </Button>
-                <Button variant="outline" onClick={() => setResults([])} disabled={running || results.length === 0}>
-                  Clear results
-                </Button>
-              </HStack>
-            </Stack>
-          </Card.Body>
-        </Card.Root>
-
         {/*
-          A row per framework, a column per strategy, so SPA sits over SPA and SSG over SSG.
-          Each frame is as tall as its whole checkout. Chrome doesn't paint cross-origin
-          frames that are wholly off screen, so the race starts with the rows scrolled into view.
+          Every page stays mounted, and only the current one is shown: the race keeps its
+          loaded checkouts and the lab its filmstrips while you look at another page.
+          The controls are drawn on the race or the lab, whichever is open, over one state.
         */}
-        <Stack ref={rowRef} gap="4" data-testid="race">
-          {(['vue', 'react'] as const).map((framework) => {
-            const row = VARIANTS.filter((v) => v.framework === framework && active.includes(v.id))
-            if (row.length === 0) return null
-            return (
-              <Grid key={framework} columns={{ base: 1, md: STATIC_SITE ? 2 : 3 }} gap="4" data-testid={`race-row-${framework}`}>
-                {row.map((v) => (
-                  <Box key={v.id} gridColumn={{ base: 'auto', md: v.strategy === 'spa' ? '1' : v.strategy === 'ssg' ? '2' : '3' }}>
-                    <VariantFrame ref={frameRef(v.id)} variant={v} state={frames[v.id] ?? { status: 'idle' }} />
-                  </Box>
-                ))}
-              </Grid>
-            )
-          })}
-        </Stack>
+        <Box hidden={page !== 'home'}>
+          <Stack gap="8">
+            <HomePage staticSite={STATIC_SITE} raceRows={summaries.length} />
+            {staticNotice}
+          </Stack>
+        </Box>
+
+        <Box hidden={page !== 'race'} data-page="race">
+          <Stack gap="8">
+            <PageIntro title="Side by side race">
+              {STATIC_SITE
+                ? 'The Vue and React SPAs, and the SSG wrapper that prerenders each one without Nuxt or Next.js. Pick a page, press Run, and compare when each one becomes visible and when it becomes usable, on your own network.'
+                : 'The Vue and React SPAs, the SSG wrapper that prerenders each one without Nuxt or Next.js, and the same checkout in Nuxt and Next.js. Pick a page and a network, press Run, and compare when each one becomes visible and when it becomes usable.'}
+            </PageIntro>
+            {staticNotice}
+            {hiddenDuringRun && (
+              <Alert.Root status="warning" data-testid="hidden-warning">
+                <Alert.Indicator />
+                <Alert.Content>
+                  <Alert.Title>This tab was hidden during the run</Alert.Title>
+                  <Alert.Description>
+                    A hidden tab doesn't paint, so FCP and LCP are missing and streamed SSR content may never be revealed. Keep the tab visible and run again.
+                  </Alert.Description>
+                </Alert.Content>
+              </Alert.Root>
+            )}
+            {page === 'race' && controls('race')}
+
+            {/*
+              A row per framework, a column per strategy, so SPA sits over SPA and SSG over SSG.
+              Each frame is as tall as its whole checkout. Chrome doesn't paint cross-origin
+              frames that are wholly off screen, so the race starts with the rows scrolled into view.
+            */}
+            <Stack ref={rowRef} gap="4" data-testid="race">
+              {(['vue', 'react'] as const).map((framework) => {
+                const row = VARIANTS.filter((v) => v.framework === framework && active.includes(v.id))
+                if (row.length === 0) return null
+                return (
+                  <Grid key={framework} columns={{ base: 1, md: STATIC_SITE ? 2 : 3 }} gap="4" data-testid={`race-row-${framework}`}>
+                    {row.map((v) => (
+                      <Box key={v.id} gridColumn={{ base: 'auto', md: v.strategy === 'spa' ? '1' : v.strategy === 'ssg' ? '2' : '3' }}>
+                        <VariantFrame ref={frameRef(v.id)} variant={v} state={frames[v.id] ?? { status: 'idle' }} />
+                      </Box>
+                    ))}
+                  </Grid>
+                )
+              })}
+            </Stack>
+
+            <TimelinesPanel summaries={summaries} />
+            <ResultsTables summaries={summaries} reports={reports} onExport={onExport} />
+            <HStack gap="3" flexWrap="wrap">
+              <Text textStyle="sm" color="fg.muted">
+                {summaries.length ? 'Your results now fill in the costs of each option.' : 'Once you have results, the costs page reads them.'}
+              </Text>
+              <Button asChild variant="outline" size="sm">
+                <a href={hrefFor('costs')}>See the costs</a>
+              </Button>
+            </HStack>
+          </Stack>
+        </Box>
 
         {!STATIC_SITE && (
-          <LabPanel
-            variants={active}
-            page={{ market, locale, journey }}
-            startup={startup}
-            session={latency ? edgeSession(profile, 'cold', latency, bandwidth, startup === 'default' ? 'usual' : flags) : null}
-            blocked={running}
-            onRunning={setLabRunning}
-            cpu={labCpu}
-            onCpu={setLabCpu}
-          />
+          <Box hidden={page !== 'lab'} data-page="lab">
+            <Stack gap="8">
+              <PageIntro title="Lab run: a slow phone's CPU, filmed">
+                A web page can't slow down your CPU. The lab can: it loads each checkout in its own Chromium on this machine, slows its CPU through the Chrome DevTools Protocol, and
+                films the load. Pick the checkouts and the network below, then the CPU slowdown.
+              </PageIntro>
+              {page === 'lab' && controls('lab')}
+              <LabPanel
+                variants={active}
+                page={{ market, locale, journey }}
+                startup={startup}
+                session={latency ? edgeSession(profile, 'cold', latency, bandwidth, startup === 'default' ? 'usual' : flags) : null}
+                blocked={running}
+                onRunning={setLabRunning}
+                cpu={labCpu}
+                onCpu={setLabCpu}
+              />
+            </Stack>
+          </Box>
         )}
 
-        <TimelinesPanel summaries={summaries} />
-        <ResultsTables summaries={summaries} reports={reports} onExport={onExport} />
-        <CostsPanel costs={costs} />
+        <Box hidden={page !== 'costs'} data-page="costs">
+          <Stack gap="8">
+            <PageIntro title="What it costs">
+              Every option is valid, and none is free. The first cost is the customer's: the device time and the serial waits before the checkout appears and becomes usable.
+              Infrastructure and engineering come next. The numbers come from your race results and from each variant's build report.
+            </PageIntro>
+            {summaries.length === 0 && (
+              <Alert.Root status="info" data-testid="costs-empty">
+                <Alert.Indicator />
+                <Alert.Content>
+                  <Alert.Title>No race results yet</Alert.Title>
+                  <Alert.Description>The build facts are here already. Run the race and the medians fill in: LCP, Ready, the gap between them and the server time.</Alert.Description>
+                  <HStack>
+                    <Button asChild size="sm" variant="outline">
+                      <a href={hrefFor('race')}>Open the race</a>
+                    </Button>
+                  </HStack>
+                </Alert.Content>
+              </Alert.Root>
+            )}
+            <CostsPanel costs={costs} />
+          </Stack>
+        </Box>
+
         <AboutPanel />
         <Footer />
       </Stack>

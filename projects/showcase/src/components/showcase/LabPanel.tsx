@@ -68,9 +68,9 @@ export function LabPanel({ variants, page, startup, session, blocked, onRunning,
   return (
     <Card.Root data-testid="lab">
       <Card.Header>
-        <Card.Title>Lab run: a slow phone's CPU, filmed</Card.Title>
+        <Card.Title>Film the load</Card.Title>
         <Card.Description>
-          A web page can't slow down your CPU. The lab can: it loads each checkout in its own Chromium on this machine, slows its CPU through the Chrome DevTools Protocol, and films the load. Latency, bandwidth and cache come from the controls above. It's local only: pnpm start runs it on {LAB_ORIGIN}.
+          One load per checkout, with the CPU slowed down and the latency and bandwidth from the settings above. It's local only: pnpm start runs the lab on {LAB_ORIGIN}.
         </Card.Description>
       </Card.Header>
       <Card.Body>

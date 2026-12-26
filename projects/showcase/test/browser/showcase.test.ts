@@ -13,13 +13,19 @@ const origin = `http://localhost:${inject('edgePort')}/`
 let frame: HTMLIFrameElement | undefined
 afterEach(() => frame?.remove())
 
-async function openShowcase() {
+/** Opens a page of the showcase: the race unless another hash is given. */
+async function openShowcase(hash = '#/race') {
   frame = document.createElement('iframe')
   frame.width = '1600'
   frame.height = '1000'
-  frame.src = origin
+  frame.src = `${origin}${hash}`
   document.body.append(frame)
-  await expect.poll(() => commands.frameEval(origin, `!!document.querySelector('[data-testid="run"]')`), { timeout: 10_000 }).toBe(true)
+  await expect.poll(() => commands.frameEval(origin, `!!document.querySelector('[data-testid="site-nav"]')`), { timeout: 10_000 }).toBe(true)
+}
+/** Follows a navigation link, as a click does. */
+const go = async (page: string) => {
+  await evalIn(`document.querySelector('[data-testid="nav-${page}"]').click()`)
+  await expect.poll(() => evalIn(`!document.querySelector('[data-page="${page}"]').hidden`)).toBe(true)
 }
 const evalIn = (expression: string) => commands.frameEval(origin, expression)
 const edgeSessions = async (): Promise<Array<Record<string, unknown>>> => (await fetch(new URL('/__edge/sessions', origin))).json()
@@ -61,8 +67,40 @@ describe('showcase (built) as the host', () => {
     expect(await evalIn(`document.querySelectorAll('[data-testid="stages"] thead th').length`)).toBe(7)
     const ssr = await evalIn(`document.querySelector('[data-testid="timings"] tr[data-variant="vue-ssr@concurrent"]').innerText`)
     expect(ssr).toContain('15') // SSR server time from the metrics
+    // The costs are a page of their own, filled in from the race.
+    expect(await evalIn(`document.querySelector('[data-page="costs"]').hidden`)).toBe(true)
+    await go('costs')
+    expect(await evalIn(`document.querySelector('[data-page="race"]').hidden`)).toBe(true)
+    expect(await evalIn(`!!document.querySelector('[data-testid="costs-empty"]')`)).toBe(false)
     const costs = await evalIn(`document.querySelector('[data-testid="costs"] [data-strategy="ssg"]').innerText`)
     expect(costs).toContain('vue: 10 · react: 10') // pages, from the build reports
+    expect(await evalIn(`document.title`)).toBe('What it costs: SPA vs SSG vs SSR, side by side')
+    // Back on the race, the checkouts are still loaded.
+    await go('race')
+    expect(await evalIn(`[...document.querySelectorAll('[data-testid^="frame-"]')].map((f) => f.dataset.status)`)).toEqual(Array(6).fill('measured'))
+  })
+
+  test('the home page shows the six variants and links every experiment; the nav marks the page you are on', async () => {
+    await openShowcase('')
+    expect(await evalIn(`!document.querySelector('[data-testid="home"]').closest('[hidden]')`)).toBe(true)
+    expect(await evalIn(`[...document.querySelectorAll('[data-testid="variant-grid"] [data-variant]')].map((c) => c.dataset.variant)`)).toEqual([
+      'vue-spa', 'vue-ssg', 'vue-ssr', 'react-spa', 'react-ssg', 'react-ssr',
+    ])
+    expect(await evalIn(`[...document.querySelectorAll('[data-experiment]')].map((e) => [e.dataset.experiment, e.querySelector('a')?.getAttribute('href')])`)).toEqual([
+      ['race', '#/race'], ['lab', '#/lab'], ['costs', '#/costs'],
+    ])
+    expect(await evalIn(`document.querySelector('[data-testid="status-costs"]').textContent`)).toBe('Run the race first: its medians fill this in')
+    // No controls until a page that runs something is open.
+    expect(await evalIn(`!!document.querySelector('[data-testid="run"]')`)).toBe(false)
+    await go('lab')
+    expect(await evalIn(`document.querySelector('[data-testid="nav-lab"]').getAttribute('aria-current')`)).toBe('page')
+    expect(await evalIn(`document.querySelector('[data-testid="nav-race"]').hasAttribute('aria-current')`)).toBe(false)
+    expect(await evalIn(`!!document.querySelector('[data-testid="controls-lab"]') && !document.querySelector('[data-testid="controls-race"]')`)).toBe(true)
+    // The lab card is there, whether a lab is running on this machine or not.
+    await expect.poll(() => evalIn(`!!document.querySelector('[data-testid="lab-missing"], [data-testid="lab-run"]')`), { timeout: 10_000 }).toBe(true)
+    // With no results, the costs page says where they come from.
+    await go('costs')
+    expect(await evalIn(`!!document.querySelector('[data-testid="costs-empty"]')`)).toBe(true)
   })
 
   test('the host reply delay delays Ready, and the network profile and cache mode go to the edge', async () => {
@@ -87,8 +125,6 @@ describe('showcase (built) as the host', () => {
     await clickText('Slow 4G · 1.6 Mbps')
     await expect.poll(() => evalIn(`document.querySelector('[data-testid="network-summary"]').innerText`)).toContain('API calls and SSR documents (origin): 250 ms')
     expect(await evalIn(`document.querySelector('[data-testid="device"]').innerText`)).toMatch(/CPU cores/)
-    // The lab card is there, whether a lab is running on this machine or not.
-    await expect.poll(() => evalIn(`!!document.querySelector('[data-testid="lab-missing"], [data-testid="lab-run"]')`), { timeout: 10_000 }).toBe(true)
     await evalIn(`document.querySelector('[data-testid="run"]').click()`)
     await expect.poll(() => evalIn(`document.querySelectorAll('[data-testid="timings"] tbody tr').length`), { timeout: 20_000 }).toBe(3)
     expect((await edgeSessions()).at(-1)).toEqual({ profile: 'custom', cache: 'warm', latency: { edge: 20, origin: 250, server: 5 }, downloadKbps: 1600 })
@@ -152,11 +188,16 @@ describe('showcase (built) as the host', () => {
     expect(await evalIn(`document.querySelector('[data-testid="frame-vue-spa"] iframe').src`)).not.toContain('entry=spa')
   })
 
-  test('attribution: footer, call to action and About panel', async () => {
-    await openShowcase()
+  test('attribution: footer, call to action, and About this demo at the bottom of every page', async () => {
+    await openShowcase('')
     expect(await evalIn(`document.querySelector('[data-testid="footer"]').innerText.replace(/\\s+/g, ' ').trim()`)).toBe('Created by Eduardo Aparicio Cardenes · eduardoac.dev')
     const cta = await evalIn(`[...document.querySelectorAll('a')].find((a) => a.textContent === 'Read the full write-up on eduardoac.dev').href`)
     expect(cta).toMatch(/^https:\/\/eduardoac\.dev\/projects.*utm_medium=showcase/)
-    expect(await evalIn(`document.querySelector('[data-testid="about"]').innerText`)).toContain('About this demo')
+    for (const page of ['race', 'lab', 'costs']) {
+      await go(page)
+      // Visible, below the page's own content, with only the footer after it.
+      const about = await evalIn(`(() => { const about = document.querySelector('[data-testid="about"]'); const content = document.querySelector('[data-page="${page}"]'); return [about.innerText.includes('About this demo'), about.getBoundingClientRect().height > 0, about.getBoundingClientRect().top >= content.getBoundingClientRect().bottom, about.nextElementSibling.dataset.testid] })()`)
+      expect(about).toEqual([true, true, true, 'footer'])
+    }
   })
 })
