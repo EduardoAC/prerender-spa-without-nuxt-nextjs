@@ -564,7 +564,7 @@ export function App() {
             <Stack gap="8">
               <PageIntro title="Lab run: a slow phone's CPU, filmed">
                 {STATIC_SITE
-                  ? "Chrome's DevTools can slow a browser's CPU; a web page can't. Here the page does the next best thing: it loads each checkout in this tab, keeps the main thread busy for a share of the time so the checkout gets a slower CPU, and films the load if you let it record the tab. For the exact lab, in its own Chromium, clone the repository and run pnpm start."
+                  ? "Chrome's DevTools can slow a browser's CPU; a web page can't. Here the page does the next best thing: it loads each checkout in this tab, keeps the main thread busy for a share of the time so the checkout gets a slower CPU, and films the load: recorded from the tab if you allow it, or drawn from the checkout's page if not. For the exact lab, in its own Chromium, clone the repository and run pnpm start."
                   : 'A web page can\'t slow down your CPU. The lab can: it loads each checkout in its own Chromium on this machine, slows its CPU through the Chrome DevTools Protocol, and films the load. Pick the checkouts and the network below, then the CPU slowdown.'}
               </PageIntro>
               {page === 'lab' && controls('lab')}

@@ -3,10 +3,14 @@
 // checkout's own metrics), done by the page itself. The CPU slowdown is the
 // page taking a share of the main thread (cpu-slowdown.ts), and the filming is
 // a recording of this tab cropped to the checkout (film.ts), when the visitor
-// allows it. It needs the checkout on this page's origin, as on GitHub Pages.
+// allows it. Every load is also copied from its DOM (snapshots.ts): when the
+// recording is declined, unsupported or keeps no frame of the load, the strip is
+// drawn from those copies instead. It needs the checkout on this page's origin,
+// as on GitHub Pages.
 import type { MetricsMessage } from '@/contract/metrics'
 import { startCpuSlowdown } from './cpu-slowdown'
 import { type Film, frameTimes } from './film'
+import { startSnapshots } from './snapshots'
 import type { Host } from './host'
 import type { LabRun } from './lab'
 import { runId as makeRunId, withTimeout } from './runner'
@@ -42,24 +46,42 @@ const blank = (frame: HTMLIFrameElement) =>
   })
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/** The checkout's first paint on this page's clock, or null where the browser doesn't say. */
+function firstPaint(checkout: Performance | undefined, navigationStart: number): number | null {
+  const paints = checkout?.getEntriesByType('paint') ?? []
+  const first = paints.find((entry) => entry.name === 'first-paint') ?? paints.find((entry) => entry.name === 'first-contentful-paint')
+  return first ? navigationStart + first.startTime : null
+}
+
 export async function browserLabRun({ variant, cpu, host, frame, url, film }: BrowserLabRequest): Promise<LabRun> {
   // A fresh blank page first, so the strip doesn't start on the previous checkout.
   await blank(frame)
   const id = makeRunId(variant, 1)
   const metrics = new Promise<MetricsMessage>((resolve) => host.start('lab', () => frame.contentWindow, id, { onMetrics: resolve }))
   const slowdown = startCpuSlowdown(cpu)
-  film?.begin((ms) => slowdown.exempt(ms))
+  const exempt = (ms: number) => slowdown.exempt(ms)
+  film?.begin(exempt)
+  const snapshots = startSnapshots(frame, exempt)
   frame.src = url(id)
   const message = await withTimeout(metrics, TIMEOUT_MS)
   await sleep(SETTLE_MS)
   slowdown.stop()
   // Same origin, so the checkout's clock can be read: its navigation start on this page's clock.
-  const navigationStart = (frame.contentWindow?.performance.timeOrigin ?? performance.timeOrigin) - performance.timeOrigin
-  const shots = film ? await film.end() : []
+  const checkout = frame.contentWindow?.performance
+  const navigationStart = (checkout?.timeOrigin ?? performance.timeOrigin) - performance.timeOrigin
+  const recorded = film ? frameTimes(await film.end(), navigationStart) : []
+  let frames = recorded
+  let filmedBy: LabRun['filmedBy'] = 'screen'
+  if (recorded.length > 0) snapshots.stop()
+  else {
+    frames = frameTimes(await snapshots.end(firstPaint(checkout, navigationStart)), navigationStart)
+    filmedBy = 'page'
+  }
   return {
     variant,
     metrics: message?.metrics ?? null,
-    frames: frameTimes(shots, navigationStart),
+    frames,
+    ...(frames.length > 0 ? { filmedBy } : {}),
     cpu,
     chromium: browserName(),
     ...(message ? {} : { error: `${variant} didn't report its metrics within ${TIMEOUT_MS / 1000} s` }),

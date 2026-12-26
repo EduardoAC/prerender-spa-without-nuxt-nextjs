@@ -85,6 +85,10 @@ export default defineConfig({
             shownHeight: { value: '28.59375rem' },
           },
         },
+        // A filmstrip frame's shape: the lab's 412 × 915 phone viewport.
+        aspectRatios: {
+          phone: { value: '412 / 915' },
+        },
         zIndex: zIndex
       },
 

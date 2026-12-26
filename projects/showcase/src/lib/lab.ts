@@ -18,6 +18,8 @@ export interface LabRun {
   variant: string
   metrics: MetricsMessage['metrics'] | null
   frames: LabFrame[]
+  /** How the in-browser lab filmed it: recorded from the screen, or drawn from the page's DOM. */
+  filmedBy?: 'screen' | 'page'
   cpu: number
   chromium: string
   error?: string

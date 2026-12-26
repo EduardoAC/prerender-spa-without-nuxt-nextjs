@@ -132,7 +132,7 @@ export function LabPanel({ variants, page, startup, session, blocked, onRunning,
         <Card.Title>Film the load</Card.Title>
         <Card.Description>
           {inBrowser
-            ? "One load per checkout, in this tab, over your own network, with the CPU slowed down by the page itself. To film it, the browser asks to share this tab: the recording is cropped to the checkout and stays on your machine. Without it, the timings are still measured."
+            ? "One load per checkout, in this tab, over your own network, with the CPU slowed down by the page itself. To film it, the browser asks to share this tab: the recording is cropped to the checkout and stays on your machine. Without it, each frame is drawn from the checkout's page instead."
             : `One load per checkout, with the CPU slowed down and the latency and bandwidth from the settings above. It's local only: pnpm start runs the lab on ${LAB_ORIGIN}.`}
         </Card.Description>
       </Card.Header>
@@ -166,7 +166,7 @@ export function LabPanel({ variants, page, startup, session, blocked, onRunning,
                   {current
                     ? `Loading ${variantById(current).label}…`
                     : inBrowser
-                      ? `${health.chromium}, a 412 × 915 viewport, one load each. The slowdown is approximate: close to Chrome's own for the SPAs, gentler for the SSG wrappers.${filmingUnsupported() ? ` ${filmingUnsupported()} The timings are still measured.` : ''}`
+                      ? `${health.chromium}, a 412 × 915 viewport, one load each. The slowdown is approximate: close to Chrome's own for the SPAs, gentler for the SSG wrappers.${filmingUnsupported() ? ` ${filmingUnsupported()} The frames are drawn from the page instead.` : ''}`
                       : `Chromium ${health.chromium}, a 412 × 915 viewport, a fresh cold profile per variant, one load each.`}
                 </Text>
               </HStack>
@@ -188,8 +188,10 @@ export function LabPanel({ variants, page, startup, session, blocked, onRunning,
           {unfilmed && (
             <Alert.Root status="info" data-testid="lab-unfilmed">
               <Alert.Content>
-                <Alert.Title>Measured, not filmed</Alert.Title>
-                <Alert.Description>{unfilmed} The timings and the LCP and Ready marks are still from each load; the frames stay grey.</Alert.Description>
+                <Alert.Title>Drawn from the page, not recorded</Alert.Title>
+                <Alert.Description>
+                  {unfilmed} So each frame is drawn from the checkout's page as it loaded: the same content and layout, without the screen's own pixels. The timings and the LCP and Ready marks are from each load either way.
+                </Alert.Description>
               </Alert.Content>
             </Alert.Root>
           )}
@@ -211,6 +213,8 @@ export function LabPanel({ variants, page, startup, session, blocked, onRunning,
 
 function Strip({ result, step, until }: { result: LabRun; step: number; until: number }) {
   const slots = filmstrip(result.frames, step, until)
+  // A run with no frames at all wasn't filmed: grey, not the white of a page that hasn't painted yet.
+  const filmed = result.frames.length > 0
   const m = result.metrics
   return (
     <Stack gap="2" data-testid={`strip-${result.variant}`}>
@@ -228,16 +232,22 @@ function Strip({ result, step, until }: { result: LabRun; step: number; until: n
           TBT {ms(m?.tbt)}
         </Badge>
         <Badge variant="subtle">CPU {result.cpu}×</Badge>
+        {result.filmedBy === 'page' && (
+          <Badge variant="outline" title="Drawn from the checkout's page as it loaded, not recorded from the screen">
+            Drawn from the page
+          </Badge>
+        )}
       </HStack>
+      {/* The frames share the row's width, never wrapping: past their smallest size, the row scrolls. */}
       <HStack gap="2" overflowX="auto" alignItems="flex-start" pb="2">
         {slots.map((slot) => {
           const state = slotState(slot.t, m)
           return (
-            <Stack key={slot.t} gap="1" flexShrink="0" alignItems="center" data-state={state}>
+            <Stack key={slot.t} gap="1" flex="1" minW="12" maxW="52" alignItems="center" data-state={state}>
               {slot.frame ? (
-                <Frame src={slot.frame.src} alt={`${variantById(result.variant).label} at ${slot.t} ms`} w="16" borderRadius="l1" boxShadow="sm" />
+                <Frame src={slot.frame.src} alt={`${variantById(result.variant).label} at ${slot.t} ms`} w="full" aspectRatio="phone" borderRadius="l1" boxShadow="sm" />
               ) : (
-                <Box w="16" h="36" borderRadius="l1" boxShadow="sm" bg="gray.surface.bg" />
+                <Box w="full" aspectRatio="phone" borderRadius="l1" boxShadow="sm" bg={filmed ? 'gray.surface.bg' : 'gray.subtle.bg'} />
               )}
               <Text textStyle="xs" color={state === 'usable' ? 'fg.default' : 'fg.muted'} fontWeight={state === 'loading' ? 'normal' : 'semibold'}>
                 {(slot.t / 1000).toFixed(slot.t % 1000 === 0 ? 0 : 2)} s

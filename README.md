@@ -45,7 +45,7 @@ For numbers you can reproduce and share, run `pnpm run measure` in a second term
 
 ### The static demo on GitHub Pages
 
-The static half of the demo also runs on GitHub Pages: the showcase and the four static variants (`vue-spa`, `vue-ssg`, `react-spa`, `react-ssg`), loaded over the reader's own network from the Pages CDN. Pages serves files and runs no code, so this copy has no edge server: no latency or bandwidth profiles, no cold cache, no start-up scenarios and no Nuxt or Next.js variants. Its Lab run runs in your browser instead of its own Chromium: the page slows the CPU itself, approximately, and films the load if you let it record the tab.
+The static half of the demo also runs on GitHub Pages: the showcase and the four static variants (`vue-spa`, `vue-ssg`, `react-spa`, `react-ssg`), loaded over the reader's own network from the Pages CDN. Pages serves files and runs no code, so this copy has no edge server: no latency or bandwidth profiles, no cold cache, no start-up scenarios and no Nuxt or Next.js variants. Its Lab run runs in your browser instead of its own Chromium: the page slows the CPU itself, approximately, and films the load: from a recording of the tab if you allow it, or drawn from the checkout's page if not.
 
 `pnpm run pages:build` builds it into `_site/` (`scripts/build-pages.ts`), and `pnpm run pages:preview` serves that folder the way Pages does: no rewrites, and the query string ignored. To fit a static host, the build:
 
