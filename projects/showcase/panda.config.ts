@@ -61,21 +61,17 @@ export default defineConfig({
         // The showcase's own sizes, outside src/theme (an exact copy of the
         // checkouts' theme, kept so by check-sync).
         sizes: {
-          // The viewport every checkout iframe gets: phone-wide, and tall enough for
-          // the longest page (PL deposit, three payment methods). VariantFrame scales
-          // the iframe down to fit its slot, so the whole checkout is always in view.
-          checkout: {
-            width: { value: '25rem' },
-            height: { value: '46rem' },
+          // The height of a checkout frame in the Side by side race: tall enough for
+          // the whole checkout at that breakpoint's column width, so nothing is cut
+          // off or scaled. The longest page (PL deposit, three payment methods, or
+          // the longest translations) measured 976 px at 200 px wide (md, three
+          // columns), about 810 px at 290 px (lg) and 760 px at 375 px and wider.
+          raceFrame: {
+            base: { value: '52rem' },
+            md: { value: '62rem' },
+            lg: { value: '52rem' },
+            xl: { value: '48rem' },
           },
-          // A slot in the Side by side race. Both rows (Vue over React) have to fit
-          // in the window, because Chrome doesn't paint off-screen cross-origin
-          // frames: half the window less each row's card chrome (about 9.5rem, which
-          // VariantFrame keeps fixed) and half the gap between the rows.
-          raceFrame: { value: 'clamp(8rem, calc(50dvh - 10.25rem), 46rem)' },
-          // A slot in the Presentation tab: the window less the card's chrome, so
-          // the whole card, numbers and checkout, is on screen at once.
-          presentFrame: { value: 'clamp(16rem, calc(100dvh - 15rem), 46rem)' },
         },
         zIndex: zIndex
       },

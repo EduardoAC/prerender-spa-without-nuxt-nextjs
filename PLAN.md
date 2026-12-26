@@ -302,7 +302,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - number of runs: 1, 5 or 10.
 - **Views:**
   - side by side: a race, a Vue row over a React row with one column per strategy, every variant started at the same moment, each iframe with a live "visible" and "usable" badge and its first byte once measured. Its runs are tagged concurrent and summarised apart;
-  - a presentation view, the default (two variants, large type), loaded one at a time. Every card shows its checkout whole, scaled to fit a slot of fixed size, so nothing moves while it renders.
+  - no other views (the single-variant and presentation views were removed, 26 Dec 2026): selecting one variant loads it alone. Every card shows its checkout at full size, in a frame of fixed height per breakpoint, so nothing moves while it renders.
 - **Results table per variant:**
   - median and P90 of TTFB, FCP, LCP and Ready;
   - request count and transfer KB by type (HTML, JS, CSS, JSON, other);
@@ -369,7 +369,7 @@ These are pre-answered so the build can run in one go. The maintainer can overri
    - Both entries are always deployed, and the SPA is the fallback.
    - The edge function rewrites only requests under an SSG project's prefix.
 3. **Experiments:** left out of the first version. The README explains the pitfall (build renders control; brief §6.4), and an experiment arm is a stretch goal.
-4. **Presentation mode in the showcase:** yes. Large type, two variants side by side, and only LCP vs Ready.
+4. **Presentation mode in the showcase:** built, then removed on 26 Dec 2026 at the maintainer's request. The showcase is the Side by side race only, and every card shows LCP (Visible) beside Ready (Usable).
 5. **The continuous-deployment article link:** keep it, with neutral link text (`PLAN.md` §0.7).
 6. **The only question to ask at kickoff:** the maintainer's GitHub username, for `CITATION.cff`, JSON-LD `sameAs` and the repo URL. Try `gh api user --jq .login` first, if the GitHub CLI is signed in.
 

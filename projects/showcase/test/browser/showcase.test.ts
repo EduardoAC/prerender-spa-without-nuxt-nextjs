@@ -13,15 +13,13 @@ const origin = `http://localhost:${inject('edgePort')}/`
 let frame: HTMLIFrameElement | undefined
 afterEach(() => frame?.remove())
 
-/** Opens the showcase on a tab: Presentation is the default, the race is Side by side. */
-async function openShowcase(tab: 'Presentation' | 'Side by side' = 'Side by side') {
+async function openShowcase() {
   frame = document.createElement('iframe')
   frame.width = '1600'
   frame.height = '1000'
   frame.src = origin
   document.body.append(frame)
   await expect.poll(() => commands.frameEval(origin, `!!document.querySelector('[data-testid="run"]')`), { timeout: 10_000 }).toBe(true)
-  if (tab !== 'Presentation') await clickText(tab)
 }
 const evalIn = (expression: string) => commands.frameEval(origin, expression)
 const edgeSessions = async (): Promise<Array<Record<string, unknown>>> => (await fetch(new URL('/__edge/sessions', origin))).json()
@@ -30,6 +28,8 @@ const clickText = (text: string) => evalIn(`[...document.querySelectorAll('butto
 describe('showcase (built) as the host', () => {
   test('side by side races all six variants, a Vue row over a React row, and tags every result row concurrent', async () => {
     await openShowcase()
+    // The race is the whole view: no tabs.
+    expect(await evalIn(`document.querySelectorAll('[role="tab"], [role="tablist"]').length`)).toBe(0)
     expect(await evalIn(`document.querySelector('[data-testid="run"]').textContent`)).toContain('Run 6 variants together')
     // A row per framework, a column per strategy: SPA over SPA, SSG over SSG, SSR over SSR.
     const box = (row: string) => evalIn(`[...document.querySelectorAll('[data-testid="race-row-${row}"] [data-testid^="frame-"]')].map((f) => { const r = f.getBoundingClientRect(); return [f.dataset.testid, Math.round(r.top), Math.round(r.left)] })`)
@@ -41,10 +41,13 @@ describe('showcase (built) as the host', () => {
     expect(react[0][1]).toBeGreaterThan(vue[0][1])
     expect(react.map(([, , left]: [string, number, number]) => left)).toEqual(vue.map(([, , left]: [string, number, number]) => left))
     await evalIn(`document.querySelector('[data-testid="run"]').click()`)
-    // Both rows are scrolled into the window together: every checkout frame is wholly on screen.
-    await expect
-      .poll(() => evalIn(`[...document.querySelectorAll('[data-testid^="frame-"] iframe')].every((f) => { const r = f.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth })`))
-      .toBe(true)
+    // The race is scrolled to the top of the window, so the Vue row's checkouts are on screen. Each frame is
+    // as tall as its whole checkout, so the React row's checkouts start below the window (a known trade-off:
+    // Chrome may not paint them, and their LCP can be missing).
+    await expect.poll(() => evalIn(`Math.round(document.querySelector('[data-testid="race"]').getBoundingClientRect().top)`)).toBe(0)
+    expect(
+      await evalIn(`[...document.querySelectorAll('[data-testid="race-row-vue"] iframe')].every((f) => { const r = f.getBoundingClientRect(); return r.top >= 0 && r.top < window.innerHeight && r.right <= window.innerWidth })`),
+    ).toBe(true)
     // The runner starts every frame of the round in the same tick (its order is covered in test/unit).
     await expect.poll(() => evalIn(`[...document.querySelectorAll('[data-testid^="frame-"] iframe')].filter((f) => f.src).length`), { timeout: 5_000 }).toBe(6)
     await expect.poll(() => evalIn(`document.querySelectorAll('[data-testid="timings"] tbody tr').length`), { timeout: 20_000 }).toBe(6)
@@ -95,30 +98,16 @@ describe('showcase (built) as the host', () => {
     await expect.poll(() => evalIn(`document.querySelector('[data-testid="run"]').disabled`)).toBe(true)
   })
 
-  test('presentation mode is the default tab: two variants side by side, LCP vs Ready in large type', async () => {
-    await openShowcase('Presentation')
-    expect(await evalIn(`[...document.querySelectorAll('[role="tab"]')].map((t) => [t.textContent, t.getAttribute('aria-selected')])`)).toEqual([
-      ['Presentation', 'true'],
-      ['Side by side', 'false'],
-    ])
-    await expect.poll(() => evalIn(`document.querySelectorAll('[data-testid^="frame-"]').length`)).toBe(2)
-    await evalIn(`document.querySelector('[data-testid="run"]').click()`)
-    await expect.poll(() => evalIn(`[...document.querySelectorAll('[data-testid="present-usable"]')].map((el) => /\\d+ ms/.test(el.textContent))`), { timeout: 20_000 }).toEqual([true, true])
-    expect(await evalIn(`document.querySelector('[data-testid="run"]').textContent`)).toContain('Run 2 variants')
-    // The whole card, its numbers and its whole checkout, fits in the window.
-    expect(await evalIn(`[...document.querySelectorAll('[data-testid^="frame-"]')].every((card) => card.getBoundingClientRect().height <= window.innerHeight)`)).toBe(true)
-  })
-
-  test('no card changes size while it loads, and every checkout is shown whole, scaled into its slot', async () => {
+  test('no card changes size while it loads, and every checkout frame is full height, not scaled', async () => {
     await openShowcase()
     const sizes = `[...document.querySelectorAll('[data-testid^="frame-"]')].map((card) => { const r = card.getBoundingClientRect(); return [card.dataset.testid, Math.round(r.width), Math.round(r.height)] })`
     const before = await evalIn(sizes)
     await evalIn(`document.querySelector('[data-testid="run"]').click()`)
     await expect.poll(() => evalIn(`[...document.querySelectorAll('[data-testid^="frame-"]')].map((f) => f.dataset.status)`), { timeout: 20_000 }).toEqual(Array(6).fill('measured'))
     expect(await evalIn(sizes)).toEqual(before)
-    // The iframe keeps the checkout's own viewport and is scaled down, never clipped, to fit its slot.
-    const fits = await evalIn(`[...document.querySelectorAll('[data-testid^="frame-"] iframe')].map((f) => { const slot = f.parentElement.getBoundingClientRect(); const r = f.getBoundingClientRect(); return [f.clientWidth, f.clientHeight, r.width < f.clientWidth, r.top >= slot.top - 1 && r.bottom <= slot.bottom + 1 && r.left >= slot.left - 1 && r.right <= slot.right + 1] })`)
-    expect(fits).toEqual(Array(6).fill([400, 736, true, true]))
+    // At this width (xl) every frame is the raceFrame.xl token tall (48rem), drawn at its own size.
+    const heights = await evalIn(`[...document.querySelectorAll('[data-testid^="frame-"] iframe')].map((f) => [f.clientHeight, Math.round(f.getBoundingClientRect().height)])`)
+    expect(heights).toEqual(Array(6).fill([768, 768]))
   })
 
   test('the SSG entry flag asks the SSG variants for their SPA fallback', async () => {

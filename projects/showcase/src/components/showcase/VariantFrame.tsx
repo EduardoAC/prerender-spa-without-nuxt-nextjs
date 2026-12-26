@@ -1,6 +1,6 @@
 import { forwardRef, type ReactNode } from 'react'
 import { Box, Grid, HStack, Stack } from 'styled-system/jsx'
-import { AbsoluteCenter, Badge, Card, Heading, Spinner, Text } from '@/components/ui'
+import { AbsoluteCenter, Badge, Card, Spinner, Text } from '@/components/ui'
 import type { Variant } from '@/lib/variants'
 
 export interface FrameState {
@@ -17,32 +17,15 @@ export interface FrameState {
 const ms = (value: number | null | undefined) => (value === undefined ? '…' : value === null ? 'n/a' : `${Math.round(value)} ms`)
 
 /**
- * The checkout in its iframe, whole. The iframe always has the same viewport, the
- * `checkout` size tokens (a phone-wide page, tall enough for the longest checkout),
- * so every variant lays out the same way in every slot. It's then scaled down, never
- * reflowed, to the largest size that fits the slot. The slot's height is a token too,
- * so the card's height is known before anything loads, and nothing moves while it does.
- *
- * The scale divides lengths (CSS typed arithmetic, Chromium 140 and later). Where a
- * browser can't, it drops the declaration and the checkout shows at full size, clipped.
+ * The checkout in its iframe, at full size: the `raceFrame` height is tall enough for
+ * the longest checkout at the column width of each breakpoint, so nothing is cut off
+ * and nothing is scaled. The height is a token, so the card's height is known before
+ * anything loads, and nothing moves while it does.
  */
-const Checkout = forwardRef<HTMLIFrameElement, { title: string; height: 'raceFrame' | 'presentFrame'; idle: boolean }>(function Checkout({ title, height, idle }, ref) {
+const Checkout = forwardRef<HTMLIFrameElement, { title: string; idle: boolean }>(function Checkout({ title, idle }, ref) {
   return (
-    <Box position="relative" w="full" h={height} overflow="hidden" containerType="size" borderRadius="l2" bg="canvas">
-      <Box
-        as="iframe"
-        ref={ref}
-        title={title}
-        position="absolute"
-        top="0"
-        left="50%"
-        translate="-50% 0"
-        w="checkout.width"
-        h="checkout.height"
-        transformOrigin="top center"
-        scale="min(calc(100cqw / token(sizes.checkout.width)), calc(100cqh / token(sizes.checkout.height)))"
-        bg="canvas"
-      />
+    <Box position="relative" borderRadius="l2" overflow="hidden" bg="canvas">
+      <Box as="iframe" ref={ref} title={title} display="block" w="full" h={{ base: 'raceFrame.base', md: 'raceFrame.md', lg: 'raceFrame.lg', xl: 'raceFrame.xl' }} bg="canvas" />
       {idle && (
         <AbsoluteCenter axis="both">
           <Text textStyle="sm" color="fg.muted">
@@ -66,50 +49,10 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-/**
- * One checkout with its live "visible" and "usable" timings. By default it's a frame
- * in the Side by side race, kept compact so both rows fit in the window. `present` is
- * the Presentation tab: large type, only LCP vs Ready, one card tall enough to fill it.
- */
-export const VariantFrame = forwardRef<HTMLIFrameElement, { variant: Variant; state: FrameState; present?: boolean }>(function VariantFrame({ variant, state, present }, ref) {
+/** One checkout in the Side by side race, with its live first byte, "visible" and "usable" timings. */
+export const VariantFrame = forwardRef<HTMLIFrameElement, { variant: Variant; state: FrameState }>(function VariantFrame({ variant, state }, ref) {
   const usable = state.status === 'measured' ? state.ready : state.readyAt
   const visible = state.status === 'measured' ? state.lcp : undefined
-  const title = `${variant.label} checkout`
-  const idle = state.status === 'idle'
-  if (present) {
-    return (
-      <Card.Root data-testid={`frame-${variant.id}`} data-status={state.status}>
-        <Card.Header gap="4">
-          <HStack gap="3" justify="space-between" minH="10">
-            <Heading as="h2" textStyle="3xl" truncate>
-              {variant.label}
-            </Heading>
-            {state.status === 'loading' && <Spinner size="lg" />}
-            {state.status === 'timeout' && (
-              <Badge colorPalette="red" variant="solid" size="xl">
-                No Ready
-              </Badge>
-            )}
-          </HStack>
-          <Grid columns={2} gap="6">
-            <Stat label="Visible (LCP)">
-              <Heading as="p" textStyle={{ base: '3xl', lg: '4xl' }} whiteSpace="nowrap" color={visible === undefined ? 'fg.subtle' : 'fg.default'} data-testid="present-visible">
-                {ms(visible)}
-              </Heading>
-            </Stat>
-            <Stat label="Usable (Ready)">
-              <Heading as="p" textStyle={{ base: '3xl', lg: '4xl' }} whiteSpace="nowrap" color={usable === undefined ? 'fg.subtle' : 'fg.default'} data-testid="present-usable">
-                {ms(usable)}
-              </Heading>
-            </Stat>
-          </Grid>
-        </Card.Header>
-        <Card.Body>
-          <Checkout ref={ref} title={title} height="presentFrame" idle={idle} />
-        </Card.Body>
-      </Card.Root>
-    )
-  }
   return (
     <Card.Root h="full" data-testid={`frame-${variant.id}`} data-status={state.status}>
       <Card.Header p="4" pb="3" gap="2">
@@ -144,7 +87,7 @@ export const VariantFrame = forwardRef<HTMLIFrameElement, { variant: Variant; st
         </Grid>
       </Card.Header>
       <Card.Body px="4" pb="4">
-        <Checkout ref={ref} title={title} height="raceFrame" idle={idle} />
+        <Checkout ref={ref} title={`${variant.label} checkout`} idle={state.status === 'idle'} />
       </Card.Body>
     </Card.Root>
   )

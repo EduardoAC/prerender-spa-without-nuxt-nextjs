@@ -6,7 +6,7 @@ import { CostsPanel } from '@/components/showcase/CostsPanel'
 import { Footer } from '@/components/showcase/Footer'
 import { ResultsTables } from '@/components/showcase/ResultsTables'
 import { type FrameState, VariantFrame } from '@/components/showcase/VariantFrame'
-import { Alert, Button, Card, Heading, Tabs, Text } from '@/components/ui'
+import { Alert, Button, Card, Heading, Text } from '@/components/ui'
 import type { Journey } from '@/contract/page-model'
 import type { MetricsMessage } from '@/contract/metrics'
 import type { StartupScenario } from '@/contract/startup'
@@ -30,8 +30,6 @@ const VARIANTS = variantsFor(STATIC_SITE)
 const STATIC_NETWORK = 'GitHub Pages, your own network'
 const FALLBACK_PROFILES: Record<string, Profile> = { none: { edge: 0, origin: 0, server: 0, label: 'No added latency' } }
 const TIMEOUT_MS = 20_000
-/** Presentation, the default, loads two variants one at a time; Side by side races them all. */
-type View = 'present' | 'grid'
 
 const byStrategy = (ids: string[]): Record<Strategy, string[]> => ({
   spa: ids.filter((id) => variantById(id).strategy === 'spa'),
@@ -64,8 +62,6 @@ export function App() {
   const [hostDelay, setHostDelay] = useState('0')
   const [startup, setStartup] = useState<StartupScenario>('default')
   const [flags, setFlags] = useState('usual')
-  const [view, setView] = useState<View>('present')
-  const [pair, setPair] = useState<[string, string]>(['vue-spa', 'vue-ssg'])
   // The host's per-market flag (PLAN.md decision 2): prerendered SSG page or SPA fallback.
   const [entryByMarket, setEntryByMarket] = useState<Record<string, 'ssg' | 'spa'>>({})
   const entry = entryByMarket[market] ?? 'ssg'
@@ -89,9 +85,9 @@ export function App() {
   }, [])
 
   const visible = VARIANTS.filter((v) => framework === 'both' || v.framework === framework)
-  const active = view === 'present' ? [...new Set(pair)] : selected.filter((id) => visible.some((v) => v.id === id))
-  // Side by side is a race: every variant in the row starts at the same moment. Presentation loads one at a time.
-  const order: RunOrder = view === 'grid' && active.length > 1 ? 'concurrent' : 'sequential'
+  const active = selected.filter((id) => visible.some((v) => v.id === id))
+  // Side by side is a race: every selected variant starts at the same moment. One variant alone runs by itself.
+  const order: RunOrder = active.length > 1 ? 'concurrent' : 'sequential'
   const rowRef = useRef<HTMLDivElement>(null)
   const setFrame = useCallback((id: string, next: FrameState) => setFrames((current) => ({ ...current, [id]: next })), [])
 
@@ -112,7 +108,7 @@ export function App() {
       // Chrome doesn't render off-screen cross-origin frames (and a hidden tab
       // doesn't paint at all), so the frame being measured is brought into view.
       // In a race the whole row is brought into view once, before it starts.
-      if (order === 'sequential') (frame.closest('[data-testid^="frame-"]') ?? frame).scrollIntoView({ block: 'center' })
+      if (order === 'sequential') (frame.closest('[data-testid^="frame-"]') ?? frame).scrollIntoView({ block: 'start' })
       const page = { market, locale, journey }
       frame.src = STATIC_SITE ? staticCheckoutUrl(site, variant, page, runId, entry) : checkoutUrl(edge, variant, page, runId, entry, scenarioFor(variant, startup))
       return withTimeout(metrics, TIMEOUT_MS).then((message) => {
@@ -252,8 +248,8 @@ export function App() {
             <Card.Title>Controls</Card.Title>
             <Card.Description>
               {STATIC_SITE
-                ? 'Presentation, the first tab, loads two variants one at a time. Side by side is a race: every selected variant starts at the same moment, sharing your CPU and network, and its results are marked concurrent. Every request goes to the GitHub Pages CDN over your network, as it is.'
-                : 'Presentation, the first tab, loads two variants one at a time, so nothing competes. Side by side is a race: every selected variant starts at the same moment, sharing your CPU and the downlink, and its results are marked concurrent. The latency, bandwidth and cache mode are applied by the edge server, to every request a checkout makes.'}
+                ? 'The run is a race: every selected variant starts at the same moment, sharing your CPU and network, and its results are marked concurrent. Select one variant to load it alone. Every request goes to the GitHub Pages CDN over your network, as it is.'
+                : 'The run is a race: every selected variant starts at the same moment, sharing your CPU and the downlink, and its results are marked concurrent. Select one variant to load it alone, with nothing competing. The latency, bandwidth and cache mode are applied by the edge server, to every request a checkout makes.'}
             </Card.Description>
           </Card.Header>
           <Card.Body>
@@ -322,53 +318,26 @@ export function App() {
           </Card.Body>
         </Card.Root>
 
-        <Tabs.Root value={view} onValueChange={(details) => setView(details.value as View)}>
-          <Tabs.List>
-            <Tabs.Trigger value="present">Presentation</Tabs.Trigger>
-            <Tabs.Trigger value="grid">Side by side</Tabs.Trigger>
-            <Tabs.Indicator />
-          </Tabs.List>
-          {/* Only the visible tab mounts its frames, so each variant has one frame. */}
-          <Tabs.Content value="present">
-            <Stack gap="4">
-              <HStack gap="6" flexWrap="wrap">
-                <Choice label="Left" value={pair[0]} onChange={(value) => setPair(([, right]) => [value, right])} items={VARIANTS.map((v) => ({ value: v.id, label: v.label }))} />
-                <Choice label="Right" value={pair[1]} onChange={(value) => setPair(([left]) => [left, value])} items={VARIANTS.map((v) => ({ value: v.id, label: v.label }))} />
-              </HStack>
-              {view === 'present' && (
-                <Grid columns={2} gap="6">
-                  {[...new Set(pair)].map((id) => (
-                    <VariantFrame key={id} ref={frameRef(id)} variant={variantById(id)} state={frames[id] ?? { status: 'idle' }} present />
-                  ))}
-                </Grid>
-              )}
-            </Stack>
-          </Tabs.Content>
-          <Tabs.Content value="grid">
-            {/*
-              A row per framework, a column per strategy, so SPA sits over SPA and SSG over SSG.
-              Both rows have to be on screen during the race: Chrome doesn't paint off-screen
-              cross-origin frames. Below md the frames stack, and one off screen can miss its paint.
-            */}
-            {view === 'grid' && (
-              <Stack ref={rowRef} gap="4" data-testid="race">
-                {(['vue', 'react'] as const).map((framework) => {
-                  const row = VARIANTS.filter((v) => v.framework === framework && active.includes(v.id))
-                  if (row.length === 0) return null
-                  return (
-                    <Grid key={framework} columns={{ base: 1, md: STATIC_SITE ? 2 : 3 }} gap="4" data-testid={`race-row-${framework}`}>
-                      {row.map((v) => (
-                        <Box key={v.id} gridColumn={{ base: 'auto', md: v.strategy === 'spa' ? '1' : v.strategy === 'ssg' ? '2' : '3' }}>
-                          <VariantFrame ref={frameRef(v.id)} variant={v} state={frames[v.id] ?? { status: 'idle' }} />
-                        </Box>
-                      ))}
-                    </Grid>
-                  )
-                })}
-              </Stack>
-            )}
-          </Tabs.Content>
-        </Tabs.Root>
+        {/*
+          A row per framework, a column per strategy, so SPA sits over SPA and SSG over SSG.
+          Each frame is as tall as its whole checkout. Chrome doesn't paint cross-origin
+          frames that are wholly off screen, so the race starts with the rows scrolled into view.
+        */}
+        <Stack ref={rowRef} gap="4" data-testid="race">
+          {(['vue', 'react'] as const).map((framework) => {
+            const row = VARIANTS.filter((v) => v.framework === framework && active.includes(v.id))
+            if (row.length === 0) return null
+            return (
+              <Grid key={framework} columns={{ base: 1, md: STATIC_SITE ? 2 : 3 }} gap="4" data-testid={`race-row-${framework}`}>
+                {row.map((v) => (
+                  <Box key={v.id} gridColumn={{ base: 'auto', md: v.strategy === 'spa' ? '1' : v.strategy === 'ssg' ? '2' : '3' }}>
+                    <VariantFrame ref={frameRef(v.id)} variant={v} state={frames[v.id] ?? { status: 'idle' }} />
+                  </Box>
+                ))}
+              </Grid>
+            )
+          })}
+        </Stack>
 
         {!STATIC_SITE && (
           <LabPanel
