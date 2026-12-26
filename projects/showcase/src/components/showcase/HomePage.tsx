@@ -27,26 +27,26 @@ const STRATEGIES: StrategyInfo[] = [
   {
     strategy: 'spa',
     label: 'SPA',
-    what: 'One build for every market. The browser works out market, locale and payment methods at start-up.',
-    visible: 'Only once the start-up chain is done',
-    usable: 'At the same moment it appears',
-    pays: 'The customer, in waiting time: more round trips hurt far markets most',
+    what: 'Single-page app. One build for every market; the browser works out the country, language and payment methods after the page arrives.',
+    visible: 'Only once every start-up step is done',
+    usable: 'At the same moment the form appears',
+    pays: 'The customer, in waiting time: every network round trip hurts far-away customers most',
   },
   {
     strategy: 'ssg',
     label: 'SSG wrapper',
-    what: 'The same SPA, unchanged, prerendered at build time for every market × locale × journey.',
-    visible: 'From the first HTML response',
-    usable: 'About when the SPA is: the same live calls gate it',
-    pays: 'The team: a page per market × locale × journey, and the handoff to the live app',
+    what: 'Static site generation. The same SPA, unchanged, with its HTML built ahead of time for every market × locale × journey.',
+    visible: 'As soon as the page arrives',
+    usable: 'About when the SPA is: it waits for the same live data',
+    pays: 'The team: a page to build per market × locale × journey, and the handoff from the static page to the live app',
   },
   {
     strategy: 'ssr',
     label: 'SSR',
-    what: 'The checkout rebuilt in Nuxt and Next.js, rendered on a server for every request.',
-    visible: 'Early, once the server has rendered it',
-    usable: 'After hydration and the host handshake',
-    pays: 'Infrastructure on every request, and a rebuild of the journeys',
+    what: 'Server-side rendering. The checkout rebuilt in Nuxt and Next.js, with a server building the HTML for every visit.',
+    visible: 'Early, once the server has built the page',
+    usable: 'Last: after the JavaScript attaches to the page (hydration) and the host app replies',
+    pays: 'Infrastructure: a server working on every visit, and a rebuild of the journeys',
   },
 ]
 
@@ -56,8 +56,8 @@ const FRAMEWORKS: Array<{ framework: Framework; label: string }> = [
 ]
 
 const TRADE_OFFS: Array<{ key: 'visible' | 'usable' | 'pays'; label: string }> = [
-  { key: 'visible', label: 'The customer sees it' },
-  { key: 'usable', label: 'The customer can use it' },
+  { key: 'visible', label: 'The customer sees the form' },
+  { key: 'usable', label: 'Tapping Pay works' },
   { key: 'pays', label: 'Who pays' },
 ]
 
@@ -95,8 +95,24 @@ const EXPERIMENTS: Experiment[] = [
   },
 ]
 
-const BUILD_TIME = ['Market and locale', 'Journey: deposit or withdrawal', 'Translations and theme', 'Payment method layout']
-const RUNTIME = ['Session and balance', 'Feature flags and experiments', 'Which methods the customer may use', 'The host: web, Android or iOS']
+// Why the demo is a checkout: what makes its first seconds matter, in plain words.
+const WHY_CHECKOUT: Array<{ title: string; body: string }> = [
+  {
+    title: "It's where the customer pays",
+    body: 'A blank page, or a form that ignores the first tap on Pay, costs real payments. Every second before the form works is a customer deciding whether to wait.',
+  },
+  {
+    title: 'It runs inside other apps',
+    body: "Websites and Android and iOS apps show it in a frame (an iframe or WebView), and it has to ask the app it's in, the host, for its settings before it can start.",
+  },
+  {
+    title: 'One build serves every market',
+    body: 'Every market (country), locale (language) and journey (deposit or withdrawal) runs the same code, which works out which one it is in the browser, one network round trip after another. Far from the servers, on a slow phone, each of those waits grows.',
+  },
+]
+
+const BUILD_TIME = ['Market (country) and locale (language)', 'Journey: deposit or withdrawal', 'Translations and theme', 'Where each payment method goes on the page']
+const RUNTIME = ['Who the customer is, and their balance', 'Feature flags and experiments', 'Which payment methods this customer may use', 'The host app: web, Android or iOS']
 
 /** The front door: the idea in one picture, the six checkouts, then the way through the experiments. */
 export function HomePage({ staticSite, resultRows }: HomePageProps) {
@@ -110,13 +126,15 @@ export function HomePage({ staticSite, resultRows }: HomePageProps) {
     <Stack gap={{ base: '16', md: '24' }} data-testid="home">
       {/* The problem and the goal, then the picture that says it. */}
       <Stack gap="10">
-        <Stack gap="6" maxW="4xl">
+        <Grid columns={{ base: 1, lg: 12 }} gap={{ base: '10', lg: '16' }} alignItems="start">
+        <Stack gap="6" gridColumn={{ base: 'auto', lg: 'span 7' }}>
           <Heading as="h1" textStyle={{ base: '4xl', md: '6xl' }}>
             Prerender the SPA you already have, without Nuxt or Next.js
           </Heading>
           <Text textStyle={{ base: 'lg', md: 'xl' }} color="fg.muted" maxW="3xl">
-            A single-page app shows nothing until its start-up chain has finished. An SSG wrapper puts the page in the first HTML response, built from the same code, with no
-            rewrite. This demo runs one fictional checkout, Prerender Pay, six ways, so you can see what that buys and what it costs.
+            A single-page app (SPA) sends the browser an empty page, then builds the checkout with JavaScript, one step after another. Prerendering, or static site generation
+            (SSG), builds that page ahead of time, from the same code, so the customer sees it at once. This demo runs one fictional checkout, Prerender Pay, six ways, so you can
+            see what that buys and what it costs.
           </Text>
           <HStack gap="3" flexWrap="wrap">
             <Button asChild size="lg">
@@ -130,12 +148,27 @@ export function HomePage({ staticSite, resultRows }: HomePageProps) {
           </HStack>
         </Stack>
 
+        <Stack as="aside" gap="5" gridColumn={{ base: 'auto', lg: 'span 5' }} pt={{ base: '0', lg: '3' }} data-testid="why-checkout">
+          <Heading as="h2" textStyle="xl">
+            Why a checkout?
+          </Heading>
+          {WHY_CHECKOUT.map((fact) => (
+            <Stack key={fact.title} gap="1">
+              <Text fontWeight="semibold">{fact.title}</Text>
+              <Text textStyle="sm" color="fg.muted">
+                {fact.body}
+              </Text>
+            </Stack>
+          ))}
+        </Stack>
+        </Grid>
+
         <Card.Root variant="elevated">
           <Card.Header>
             <Card.Title>One checkout load, three ways</Card.Title>
             <Card.Description>
-              A sketch of when the customer can see the checkout, and when they can use it. It follows the shape of a lab run of the Vue checkouts on a slow phone and network;
-              the race measures yours.
+              Two moments matter: when the customer can see the payment form, and when tapping Pay actually works. This sketch follows the shape of a lab run of the Vue
+              checkouts on a slow phone and network; the race measures yours.
             </Card.Description>
           </Card.Header>
           <Card.Body>
@@ -148,8 +181,8 @@ export function HomePage({ staticSite, resultRows }: HomePageProps) {
             Every option is valid, and none of them is free.
           </Text>
           <Text color="fg.muted">
-            The SSG wrapper makes the checkout visible early, but not usable early: the same live calls still decide when the customer can pay. It's worth it when what the customer
-            first sees is predictable per market, locale and journey.
+            The SSG wrapper makes the checkout visible early, but not usable early: it still waits for the same live data before Pay works. It's worth it when what the customer
+            first sees is predictable per market, locale and journey, so the page can be built before anyone asks for it.
           </Text>
         </Stack>
       </Stack>
@@ -273,13 +306,13 @@ export function HomePage({ staticSite, resultRows }: HomePageProps) {
           <Heading as="h2" textStyle={{ base: '2xl', md: '3xl' }}>
             What goes in the prerendered page
           </Heading>
-          <Text color="fg.muted">If it varies per customer or per session, it stays in the SPA. Everything else can be built once and served from the CDN.</Text>
+          <Text color="fg.muted">The rule of thumb: if it varies per customer or per visit, it stays in the SPA. Everything else can be built once and served from the CDN, the network of servers that already delivers the app's files.</Text>
         </Stack>
         <Grid columns={{ base: 1, md: 2 }} gap="6" data-testid="boundary">
           <Stack gap="3">
             <HStack gap="2">
               <Box w="1" h="5" borderRadius="l1" bg="indigo.9" />
-              <Text fontWeight="semibold">Known at build time: prerendered, visible early</Text>
+              <Text fontWeight="semibold">Known before anyone visits: built into the page, seen at once</Text>
             </HStack>
             <Stack as="ul" gap="2" ps="3">
               {BUILD_TIME.map((item) => (
@@ -292,7 +325,7 @@ export function HomePage({ staticSite, resultRows }: HomePageProps) {
           <Stack gap="3">
             <HStack gap="2">
               <Box w="1" h="5" borderRadius="l1" bg="green.9" />
-              <Text fontWeight="semibold">Known only at runtime: live, gates usable</Text>
+              <Text fontWeight="semibold">Known only when the customer arrives: fetched live, decides when Pay works</Text>
             </HStack>
             <Stack as="ul" gap="2" ps="3">
               {RUNTIME.map((item) => (
