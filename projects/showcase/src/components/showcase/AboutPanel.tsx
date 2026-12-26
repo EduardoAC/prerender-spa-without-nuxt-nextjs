@@ -26,8 +26,8 @@ export function AboutPanel() {
             </Button>
           ))}
           <Text textStyle="xs" color="fg.muted">
-            CPU throttling can't be set from a page. For a lower-end device, open Chrome DevTools → Performance and pick a 4× CPU slowdown, or run pnpm run measure for reproducible
-            numbers with network and CPU throttling.
+            A page can&apos;t slow your CPU, so the race runs at your device&apos;s speed. For a lower-end phone, use the Lab run, or set a 4× CPU slowdown in Chrome DevTools →
+            Performance before you press Run. For numbers you can reproduce, run pnpm run measure, which throttles the network and the CPU.
           </Text>
         </Stack>
       </Card.Body>

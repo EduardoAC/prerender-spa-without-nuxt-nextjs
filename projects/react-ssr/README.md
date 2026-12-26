@@ -124,6 +124,8 @@ Next.js 16.4.6 with Turbopack (the default bundler), React 19.3.1, i18next 27.2.
 | TTFB | A static file | A static file | Includes the server's API calls |
 | LCP | ≈ Ready | At the first response | At the first response |
 | Ready | After the whole chain | After the client upgrade | After hydration + handshake |
+| The customer sees first | A blank frame, then a skeleton | The form, disabled until Ready | The form, unresponsive until hydrated |
+| Measured, LCP / Ready ([committed run](../../docs/FINDINGS.md#the-committed-run)) | 1016 / 987 ms | 220 / 949 ms | 532 / 1390 ms |
 | Infrastructure | A CDN | The same CDN | A server on every request |
 | SPA source | — | Unchanged | Migrated to Next.js |
 

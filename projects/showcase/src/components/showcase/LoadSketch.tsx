@@ -3,7 +3,7 @@ import { Text } from '@/components/ui'
 
 // The home page's picture of the one idea: when each kind of checkout becomes
 // visible, and when it becomes usable. A sketch on 20 columns (50 ms each),
-// drawn to the shape of a lab run of the Vue checkouts (results/2026-12-25T1924.md:
+// drawn to the shape of the committed measure run of the Vue checkouts (results/2026-12-25T1924.md:
 // 4× CPU slowdown, slow 4G, high latency, cold cache). The race measures it for real.
 
 /** Columns, so 20 is the end of the sketch. */

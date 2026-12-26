@@ -144,6 +144,8 @@ Version notes, pinned exactly in `package.json`:
 | First HTML | Empty `#app` | The form, prerendered per market × locale × journey | The form, rendered per request |
 | LCP | ≈ Ready | Much earlier | Early |
 | Ready | After the whole chain | ≈ SPA (the same live calls gate it) | After hydration + handshake |
+| The customer sees first | A blank frame, then a skeleton | The form, disabled until Ready | The form, unresponsive until hydrated |
+| Measured, LCP / Ready ([committed run](../../docs/FINDINGS.md#the-committed-run)) | 772 / 744 ms | 216 / 792 ms | 324 / 994 ms |
 | Infrastructure | A CDN | The same CDN, more files | A server on every request |
 
 The React equivalent is [`react-spa`](../react-spa). [`showcase`](../showcase) runs all six side by side, and [`edge`](../edge) explains the URL resolution.

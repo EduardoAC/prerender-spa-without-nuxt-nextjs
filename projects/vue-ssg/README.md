@@ -182,6 +182,8 @@ vite-ssg 28.3.0, vue-router 5.5.1 (a vite-ssg peer dependency), vue-i18n 11.4.23
 | First HTML | Empty `#app` | The form, per market × locale × journey | The form, per request |
 | LCP | ≈ Ready | At the first response | At the first response |
 | Ready | After the whole chain | ≈ SPA: the same live calls gate it | After hydration + handshake |
+| The customer sees first | A blank frame, then a skeleton | The form, disabled until Ready | The form, unresponsive until hydrated |
+| Measured, LCP / Ready ([committed run](../../docs/FINDINGS.md#the-committed-run)) | 772 / 744 ms | 216 / 792 ms | 324 / 994 ms |
 | Infrastructure | A CDN | The same CDN, 26 more pages | A server on every request |
 | Source changes to the SPA | — | None (`src/spa` is byte-identical) | A migration to Nuxt |
 

@@ -131,6 +131,8 @@ The UI components come from the **Park UI CLI**: `init`, then `add button field 
 | First HTML | Empty `#root` | The form, prerendered per market × locale × journey | The form, rendered per request |
 | LCP | ≈ Ready | Much earlier | Early |
 | Ready | After the whole chain | ≈ SPA (the same live calls gate it) | After hydration + handshake |
+| The customer sees first | A blank frame, then a skeleton | The form, disabled until Ready | The form, unresponsive until hydrated |
+| Measured, LCP / Ready ([committed run](../../docs/FINDINGS.md#the-committed-run)) | 1016 / 987 ms | 220 / 949 ms | 532 / 1390 ms |
 | Infrastructure | A CDN | The same CDN, more files | A server on every request |
 
 The Vue equivalent is [`vue-spa`](../vue-spa). [`showcase`](../showcase) runs all six variants side by side.

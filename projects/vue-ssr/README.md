@@ -98,6 +98,8 @@ Nuxt 4.7.0, Vue 3.5.46, vue-i18n 11.4.23 (as in the SPA), `@nuxtjs/i18n` 10.6.0 
 | TTFB | A static file | A static file | Includes the server's API calls |
 | LCP | ≈ Ready | At the first response | At the first response |
 | Ready | After the whole chain | After the client upgrade | After hydration + handshake |
+| The customer sees first | A blank frame, then a skeleton | The form, disabled until Ready | The form, unresponsive until hydrated |
+| Measured, LCP / Ready ([committed run](../../docs/FINDINGS.md#the-committed-run)) | 772 / 744 ms | 216 / 792 ms | 324 / 994 ms |
 | Infrastructure | A CDN | The same CDN | A server on every request |
 | SPA source | — | Unchanged | Migrated to Nuxt |
 

@@ -30,16 +30,17 @@ pnpm install
 pnpm start        # builds everything, then http://localhost:8080
 ```
 
-Open **http://localhost:8080**. The home page sketches when each kind of checkout becomes visible and when it becomes usable, then lays out the six variants and the three experiments, each on its own page: the **Side by side race**, the **Lab run** and **What it costs**. On the race, pick a market, locale, journey, latency and bandwidth (a preset, or your own round trips to the CDN edge and to the origin), and press **Run**. What the showcase gives you:
+Open **http://localhost:8080**. The home page sketches when each kind of checkout becomes visible and when it becomes usable, compares SPA, SSG wrapper and SSR in the order the customer lives a load (before the form, the form on screen, the wait until Pay works, who pays), explains what each number means for the customer, then lays out the three experiments, each on its own page: the **Side by side race**, the **Lab run** and **What it costs**. On the race, pick a market, locale, journey, latency and bandwidth (a preset, or your own round trips to the CDN edge and to the origin), and press **Run**. What the showcase gives you:
 
 - **Side by side** is a race. The Vue variants sit in a row over the React ones, one column per strategy (SPA, SSG wrapper, SSR), and all six start at the same moment. Each card shows its Web Vitals as number cards coloured good, needs improvement or poor: TTFB, FCP, LCP, TBT, INP and CLS, plus Ready, this demo's own mark for when the form is usable, and the gap between LCP and Ready. Under them, a timeline from 0 ms to Ready shows the start-up steps (`config`, `session`, `catalog`) and that gap. They share your CPU and network while they load, so their results are marked *concurrent* and kept apart from runs loaded alone.
+- **What this run means for the customer**: under the race, the medians in plain sentences, per framework: which checkout showed the payment form first, which one let the customer pay first, what the SSG wrapper and SSR traded against their SPA, how long each form sat on screen before it worked, and what SSR's first byte cost. A difference inside the runs' own spread reads as "about the same". The costs page shows the same summary for its own runs.
 - Every card shows its checkout at full size, in a frame tall enough for the whole page, and its height is fixed before anything loads, so nothing moves while the checkouts render. Two full-height rows don't fit in most windows, so the React row starts below the fold and Chrome may not paint it until you scroll: its LCP can read "n/a". Select one framework, or one variant, for numbers you can rely on.
 - **One variant at a time**: select a single variant and it loads alone, with nothing competing.
 - **Timelines on one scale**: every variant's median load, stacked on one time axis, so you can compare the LCP → Ready gaps bar against bar.
 - **Simulate a slow phone**: one toggle for high latency, slow 4G and a 4× slower CPU in the lab. Switch it off to get your settings back.
 - **Results**: median and P90 of TTFB, FCP, LCP and Ready, medians of TBT, INP and CLS, the start-up chain stage by stage, requests and bytes by type, SSR server time and each build's facts. Export them as CSV or JSON.
 - **What it costs**: its own page, the SPA, SSG and SSR trade-offs, filled in from the build reports and from your runs. Measure them right there (each checkout loaded alone, N times) or bring your race results.
-- **Lab run**: its own page, with the same controls as the race. a web page can't slow your CPU, so `pnpm start` also runs a local lab. It loads each checkout in its own Chromium with the CPU slowed down (up to 6×) and shows a filmstrip of each on one time axis.
+- **Lab run**: its own page, with the same controls as the race. A web page can't slow your CPU, so `pnpm start` also runs a local lab. It loads each checkout in its own Chromium with the CPU slowed down (up to 6×) and shows a filmstrip of each on one time axis.
 
 For numbers you can reproduce and share, run `pnpm run measure` in a second terminal, change one thing, measure again, then `pnpm run compare` the two runs ([tooling](#tooling)).
 
@@ -71,10 +72,31 @@ A fictional multi-market checkout, **Prerender Pay** (deposits and withdrawals, 
 Alongside them:
 
 - [`edge`](projects/edge): a local CloudFront + S3 stand-in that runs **the same CloudFront Function** as production. It picks the prerendered file per market × locale × journey, and the SPA is always the fallback.
-- [`showcase`](projects/showcase): the host app. It embeds every variant, races them side by side (Vue over React, aligned by strategy) or loads one alone, answers their handshake, and measures TTFB, FCP, LCP, Ready, requests and bytes, with medians, P90s and a "what it costs" panel. It also runs the CPU lab and holds the `measure`, `compare` and `parity` scripts.
+- [`showcase`](projects/showcase): the host app. It embeds every variant, races them side by side (Vue over React, aligned by strategy) or loads one alone, answers their handshake, and measures TTFB, FCP, LCP, Ready, TBT, INP and CLS, requests and bytes, with medians, P90s, a plain-words summary of what each run means for the customer, and a "what it costs" panel. It also runs the CPU lab and holds the `measure`, `compare` and `parity` scripts.
 - [`infra`](projects/infra): an AWS CDK stack that deploys the static variants to S3 + CloudFront behind that function, with immutable assets, a short HTML TTL and a scoped invalidation.
 
 **The SSG wrappers don't change the SPA.** `projects/vue-ssg/src/spa` and `projects/react-ssg/src/spa` are byte-identical copies of the SPAs' `src/`, and CI fails if they drift (`scripts/check-sync.ts`). Everything the wrapper adds lives next to that copy.
+
+## SPA vs SSG vs SSR, as the customer feels it
+
+How fast a checkout *feels* comes down to two moments: when the customer sees the payment form (LCP), and when tapping Pay works (Ready, this demo's own mark). Between them, the form is on screen but doesn't respond yet. Each strategy moves those moments differently. Medians from the [committed run](docs/FINDINGS.md#the-committed-run) (4× CPU, slow 4G's bandwidth, the origin 100 ms away), Vue / React:
+
+| | SPA | SSG wrapper | SSR (Nuxt / Next.js) |
+|---|---|---|---|
+| Before the form, the customer sees | A blank frame, then a skeleton (FCP 552 / 804 ms) | A blank frame, until the page arrives from the CDN | A blank frame, while a server builds the page |
+| First byte (TTFB) | 22 / 22 ms, from the CDN edge | 22 / 22 ms, from the CDN edge | 119 / 116 ms, from the origin, every visit |
+| The form is on screen (LCP) | 772 / 1016 ms | **216 / 220 ms** | 324 / 532 ms |
+| Then, until Pay works | No wait: the form appears already working | The form, disabled, for 571 / 724 ms | The form, unresponsive until hydrated, for 672 / 845 ms |
+| Pay works (Ready) | **744 / 987 ms** | 792 / 949 ms | 994 / 1390 ms |
+| Who pays | The customer, in serial waits | The team: a build per page, and the handoff | Infrastructure: a server on every request, and a migration |
+
+What it means for the customer:
+- **The SSG wrapper is the fastest to look at.** The form is on screen in about 0.22 s with either framework, 0.55 to 0.8 s before the SPA, from the same CDN and with no rewrite. While the checkout gets ready, the customer looks at the real form, not a skeleton.
+- **It isn't faster to use.** Pay works within about 50 ms of the SPA, because the same live calls gate it. The prerendered form stays disabled until then, so a tap can't act on build-time data, but a long gap still reads as "broken". Shorten it the way you'd speed up the SPA: fewer bytes, fewer waits in a row.
+- **SSR shows the form early and is usable last.** It pays a round trip to the origin before the first byte, on every visit, then ships the most JavaScript to hydrate.
+- **The SPA has no gap, only a longer wait.** Its form appears already working, after a skeleton. Every serial step in its start-up chain is time the customer stares at that skeleton, and a far market pays each one again.
+
+The showcase measures the same thing on your machine and network, and writes the same sentences from your own runs.
 
 ## How it fits together
 
@@ -113,14 +135,14 @@ The browser URL never changes: every variant derives its page model (market, loc
    5. the method chunk.
 
    LCP ≈ Ready: the form appears already usable, late. The high-latency profile lengthens the stages that wait on the network: the live calls pay the origin's round trip, the scripts the CDN edge's. The handshake, the translations and the payments resolution cost no network, so latency doesn't touch them. Add `?startup=serial` to see what two more awaited calls cost, and `?startup=fixed` to see them shortened.
-2. **The SSG wrapper's visible-vs-usable gap** ([`vue-ssg`](projects/vue-ssg), [`react-ssg`](projects/react-ssg)). The form is in the first HTML response, so LCP moves to the first paint. Ready doesn't move much, because the same live calls still gate it. *Prerendering moves paint, not readiness.* That gap is the core lesson, and every card in the showcase shows it: Visible beside Usable.
+2. **The SSG wrapper's visible-vs-usable gap** ([`vue-ssg`](projects/vue-ssg), [`react-ssg`](projects/react-ssg)). The form is in the first HTML response, so LCP moves to the first paint. Ready doesn't move much, because the same live calls still gate it. *Prerendering moves paint, not readiness.* That gap is the core lesson, and every card in the showcase shows it: LCP beside Ready, and the gap between them.
 3. **The handoff** ([`vue-ssg`'s client upgrade](projects/vue-ssg/src/ssg/upgrade.ts)). Build-time stand-ins (no player, no channel, full eligibility) are swapped for live values in a fixed order. Four handoff bugs are each prevented and tested:
    - ignored URL settings;
    - a lost Ready;
    - monitoring in the wrong environment;
    - over-sampled traces.
 4. **The default state you didn't design.** With no session at build time, a withdrawal page would tell every customer "no saved bank account". The wrappers render a neutral "checking" state instead, and a test checks every prerendered page.
-5. **The cost of SSR** ([`vue-ssr`](projects/vue-ssr), [`react-ssr`](projects/react-ssr)). The document comes from the origin, not the CDN edge, so TTFB includes that round trip plus the server's API calls (`Server-Timing` shows them): about 115 ms against 22 ms for a static page under the high-latency profile. There's a server on every request, and Ready comes after hydration plus the handshake, so it follows how much JavaScript the framework ships ([findings](docs/FINDINGS.md)).
+5. **The cost of SSR** ([`vue-ssr`](projects/vue-ssr), [`react-ssr`](projects/react-ssr)). The document comes from the origin, not the CDN edge, so TTFB includes that round trip plus the server's API calls (`Server-Timing` shows them): 116 to 119 ms against 22 ms for a static page under the high-latency profile. There's a server on every request, and Ready comes after hydration plus the handshake, so it follows how much JavaScript the framework ships ([findings](docs/FINDINGS.md)).
 6. **The edge** ([`edge`](projects/edge), [`infra`](projects/infra)). One CloudFront Function, the same file locally and in AWS, resolves the request to a static file with no origin round trip. Unknown combinations get the SPA, with HTTP 200.
 
 ## The options, and where the boundary is
@@ -231,6 +253,9 @@ Yes. [`vue-ssg`](projects/vue-ssg) wraps an unchanged Vue 3 + Vite SPA with [vit
 **Can I prerender a React SPA without Next.js?**
 Yes, and you don't need a framework for it. [`react-ssg`](projects/react-ssg) does it with [a 69-line script](projects/react-ssg/scripts/prerender.ts): a Vite client build, a Vite SSR build, and `renderToString` per page into the client's `index.html`. In the browser, `createRoot` replaces the prerendered DOM after the client upgrade, so there are no hydration mismatches. [The step-by-step guide](projects/react-ssg#add-ssg-to-your-own-react-spa-step-by-step) walks through doing it to yours.
 
+**SPA vs SSG vs SSR: which is faster?**
+It depends on the moment you ask about. To see the form, the SSG wrapper is fastest (about 0.22 s here), then SSR, then the SPA. To pay, the SPA and the SSG wrapper are about level, and SSR comes last, because it hydrates more JavaScript. The [comparison above](#spa-vs-ssg-vs-ssr-as-the-customer-feels-it) has the numbers and what each one means for the customer.
+
 **SSG vs SSR: what does each cost?**
 - **SSG:** you pay at build time (N pages, build minutes, invalidation) and in engineering (stand-ins, stubs, eager imports, a handoff with its own bugs). It runs on the CDN you already have.
 - **SSR:** you pay on every request: a server's latency, capacity, cold starts and monitoring, plus a framework migration. In return you get live data in the first HTML.
@@ -253,7 +278,7 @@ At build time there's no user and no arm, so the build renders control, and user
 Create a new instance per page: one per SPA start, per prerendered page and per SSR request, never a shared module-level one. Keep the translation files in the app's source (`src/translations/`), not behind an API. The SPAs load the locale's file as a lazy chunk inside their start-up `Promise.all` and build the instance before the hidden render; Vue precompiles the messages at build time. The SSG builds bundle the same files and bake the text into every page, and the client upgrade loads the same chunk before the live mount. Nuxt uses `@nuxtjs/i18n`, and Next.js imports the locale's file on the server and passes the messages in the RSC payload. It costs 17 to 59 KB of JS per page and 89 to 287 ms to Ready, or 96 KB and 633 ms with `@nuxtjs/i18n` in Nuxt, measured in [`docs/FINDINGS.md`](docs/FINDINGS.md#what-the-i18n-libraries-cost).
 
 **How accurate are the numbers?**
-They're directional. The showcase's Side by side tab races the variants in your browser (a Vue row over a React row), started together and marked concurrent; select one variant to load it alone. `pnpm run measure` gives each cold run a fresh browser context and throttles CPU and network. Both report medians and P90s with the run count. Compare variants within one metric, on the same page and profile. No statistical test is run.
+They're directional. The showcase's Side by side race loads the variants in your browser (a Vue row over a React row), started together and marked concurrent; select one variant to load it alone. `pnpm run measure` gives each cold run a fresh browser context and throttles CPU and network. Both report medians and P90s with the run count. Compare variants within one metric, on the same page and profile. No statistical test is run.
 
 ## Background
 

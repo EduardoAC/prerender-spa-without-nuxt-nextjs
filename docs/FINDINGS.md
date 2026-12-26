@@ -19,14 +19,23 @@ The first cost is the customer's: the device time and the serial waits before th
 
 It's demo data: directional, from one machine, with no statistical test. P90 is within 100 ms of the median everywhere, and within 70 ms for every static variant.
 
-| Variant | TTFB | LCP (visible) | Ready (usable) | LCP → Ready | JS, on the wire | Requests |
-|---|---|---|---|---|---|---|
-| Vue SPA | 22 ms | 772 ms | 744 ms | 0 | 75 KB | 8 |
-| Vue SSG wrapper | 22 ms | 216 ms | 792 ms | 571 ms | 88 KB | 6 |
-| Vue SSR (Nuxt) | 119 ms | 324 ms | 994 ms | 672 ms | 118 KB | 9 |
-| React SPA | 22 ms | 1016 ms | 987 ms | 0 | 120 KB | 8 |
-| React SSG wrapper | 22 ms | 220 ms | 949 ms | 724 ms | 119 KB | 6 |
-| React SSR (Next.js) | 116 ms | 532 ms | 1390 ms | 845 ms | 192 KB | 10 |
+| Variant | TTFB | FCP (first paint) | LCP (visible) | Ready (usable) | LCP → Ready | JS, on the wire | Requests |
+|---|---|---|---|---|---|---|---|
+| Vue SPA | 22 ms | 552 ms (skeleton) | 772 ms | 744 ms | 0 | 75 KB | 8 |
+| Vue SSG wrapper | 22 ms | 216 ms | 216 ms | 792 ms | 571 ms | 88 KB | 6 |
+| Vue SSR (Nuxt) | 119 ms | 324 ms | 324 ms | 994 ms | 672 ms | 118 KB | 9 |
+| React SPA | 22 ms | 804 ms (skeleton) | 1016 ms | 987 ms | 0 | 120 KB | 8 |
+| React SSG wrapper | 22 ms | 220 ms | 220 ms | 949 ms | 724 ms | 119 KB | 6 |
+| React SSR (Next.js) | 116 ms | 532 ms | 532 ms | 1390 ms | 845 ms | 192 KB | 10 |
+
+The SPAs' LCP lands about 30 ms after Ready: Ready is marked when the default form mounts and the skeleton is removed, and the browser paints that frame just after. Read their LCP and Ready as the same moment.
+
+### What it means for the customer
+
+- **Before the form:** the SPA customer looks at a blank frame, then a skeleton from 0.55 s (Vue) or 0.8 s (React). The SSG and SSR customers look at a blank frame until the page itself arrives.
+- **Seeing the form:** the SSG wrapper shows it at about 0.22 s with either framework, 0.55 to 0.8 s before its SPA. SSR shows it at 0.32 s (Nuxt) and 0.53 s (Next.js), after its server's round trip.
+- **The wait the customer can see:** the SSG wrapper's form sits on screen, disabled, for 0.57 s (Vue) or 0.72 s (React) before Pay works; SSR's, unresponsive until hydrated, for 0.67 s or 0.85 s. The SPA has no such wait: its form appears already working.
+- **Paying:** the SPA and its wrapper are within about 50 ms of each other. SSR is last, 0.25 s (Nuxt) and 0.4 s (Next.js) after its SPA.
 
 SSR server time is 14 to 15 ms: the server's two API calls within the region and the render.
 

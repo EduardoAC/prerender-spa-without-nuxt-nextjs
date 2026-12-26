@@ -16,6 +16,8 @@ import type { MetricsMessage } from '@/contract/metrics'
 import type { StartupScenario } from '@/contract/startup'
 import { describeCostSource, strategyCosts } from '@/lib/costs'
 import { LabPanel } from '@/components/showcase/LabPanel'
+import { MetricGuide } from '@/components/showcase/MetricGuide'
+import { VerdictPanel } from '@/components/showcase/VerdictPanel'
 import { TimelinesPanel } from '@/components/showcase/TimelinesPanel'
 import { CPU_RATES } from '@/lib/lab'
 import { NetworkControls } from '@/components/showcase/NetworkControls'
@@ -282,16 +284,17 @@ export function App() {
       ),
     [summaryById],
   )
+  const costRows = useMemo(() => Object.values(costSummaries), [costSummaries])
   const costSource = useMemo(
     () =>
       describeCostSource(
-        Object.values(costSummaries).map((summary) => ({
+        costRows.map((summary) => ({
           key: summary.variant,
           runs: summary.runs,
           networks: [...new Set(results.filter((result) => resultKey(result) === summary.variant).map((result) => result.profile))],
         })),
       ),
-    [costSummaries, results],
+    [costRows, results],
   )
   const costs = useMemo(() => strategyCosts(costSummaries, reports, byStrategy(VARIANTS.map((v) => v.id))), [costSummaries, reports])
 
@@ -547,6 +550,16 @@ export function App() {
               })}
             </Stack>
 
+            <VerdictPanel summaries={summaries} empty="Press Run, and this says in plain words which checkout the customer saw first, which one let them pay first, and what each strategy traded for it." />
+            <Card.Root data-testid="race-metric-guide">
+              <Card.Header>
+                <Card.Title>What each number means for the customer</Card.Title>
+                <Card.Description>The number cards on each checkout, in the order a customer meets them, and which rendering strategy moves each one.</Card.Description>
+              </Card.Header>
+              <Card.Body>
+                <MetricGuide />
+              </Card.Body>
+            </Card.Root>
             <TimelinesPanel summaries={summaries} />
             <ResultsTables summaries={summaries} reports={reports} onExport={onExport} />
             <HStack gap="3" flexWrap="wrap">
@@ -607,6 +620,7 @@ export function App() {
             <Text color={costSource ? 'fg.default' : 'fg.muted'} fontWeight="medium" data-testid={costSource ? 'costs-source' : 'costs-empty'}>
               {costSource ?? 'Nothing measured yet. The build facts are filled in; the timings wait for a run, here or in the race.'}
             </Text>
+            <VerdictPanel summaries={costRows} empty="Measure the costs, or run the race, and this says what each strategy buys the customer and what it costs them, in plain words." />
             <CostsPanel costs={costs} />
           </Stack>
         </Box>
