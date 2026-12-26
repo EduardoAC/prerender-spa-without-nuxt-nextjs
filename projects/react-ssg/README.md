@@ -112,6 +112,8 @@ Open `http://pl.localhost:4173/react-ssg/v1.2.0/deposit?locale=pl-PL`, and add `
 
 Inside the monorepo, use `pnpm -C projects/react-ssg run build` and `pnpm -C projects/react-ssg test`. Copied out of the repo, it still installs, builds and tests on its own. Outside the repo, also copy the root `pnpm-workspace.yaml` with its `packages` list narrowed to the project itself (`- .`), so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 
+**On GitHub Pages.** The root's `pnpm run pages:build` also builds it for the static demo: under the site's path (`SITE_BASE`, which its Vite config reads), with the mock API as JSON files that the API client finds through `<meta name="prerender-pay:api">`. With neither, nothing changes ([how](../../README.md#the-static-demo-on-github-pages)).
+
 ## Tests
 
 - **Unit** ([`test/unit`](test/unit)):

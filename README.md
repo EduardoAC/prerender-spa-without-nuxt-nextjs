@@ -30,7 +30,15 @@ pnpm install
 pnpm start        # builds everything, then http://localhost:8080
 ```
 
-Open **http://localhost:8080**. Pick a market, locale, journey, latency and bandwidth (a preset, or your own round trips to the CDN edge and to the origin), and press **Run**. To see a slow phone's CPU, which a web page can't throttle, press **Run in the lab**: `pnpm start` also runs a local lab that loads each checkout in its own Chromium with the CPU slowed down and shows a filmstrip of each. For numbers you can reproduce, run `pnpm run measure` in a second terminal.
+Open **http://localhost:8080**. Pick a market, locale, journey, latency and bandwidth (a preset, or your own round trips to the CDN edge and to the origin), and press **Run**. What the showcase gives you:
+
+- **Side by side**, the default tab, is a race. The Vue variants sit in a row over the React ones, one column per strategy (SPA, SSG wrapper, SSR), and all six start at the same moment. Each frame shows its first byte, when it became visible (LCP) and when it became usable (Ready). They share your CPU and network while they load, so their results are marked *concurrent* and kept apart from runs loaded alone.
+- **Single variant** and **Presentation** load one at a time, so nothing competes. Presentation shows two variants in large type with only LCP and Ready, for a projector.
+- **Results**: median and P90 of TTFB, FCP, LCP and Ready, the start-up chain stage by stage, requests and bytes by type, SSR server time and each build's facts. Export them as CSV or JSON.
+- **What it costs**: the SPA, SSG and SSR trade-offs, filled in from your runs and the build reports.
+- **Run in the lab**: a web page can't slow your CPU, so `pnpm start` also runs a local lab. It loads each checkout in its own Chromium with the CPU slowed down (up to 6×) and shows a filmstrip of each on one time axis.
+
+For numbers you can reproduce and share, run `pnpm run measure` in a second terminal, change one thing, measure again, then `pnpm run compare` the two runs ([tooling](#tooling)).
 
 ### The static demo on GitHub Pages
 
@@ -60,7 +68,7 @@ A fictional multi-market checkout, **Prerender Pay** (deposits and withdrawals, 
 Alongside them:
 
 - [`edge`](projects/edge): a local CloudFront + S3 stand-in that runs **the same CloudFront Function** as production. It picks the prerendered file per market × locale × journey, and the SPA is always the fallback.
-- [`showcase`](projects/showcase): the host app. It embeds every variant side by side, answers their handshake, and measures TTFB, FCP, LCP, Ready, requests and bytes, with medians, P90s and a "what it costs" panel.
+- [`showcase`](projects/showcase): the host app. It embeds every variant, races them side by side (Vue over React, aligned by strategy) or loads them one at a time, answers their handshake, and measures TTFB, FCP, LCP, Ready, requests and bytes, with medians, P90s and a "what it costs" panel. It also runs the CPU lab and holds the `measure`, `compare` and `parity` scripts.
 - [`infra`](projects/infra): an AWS CDK stack that deploys the static variants to S3 + CloudFront behind that function, with immutable assets, a short HTML TTL and a scoped invalidation.
 
 **The SSG wrappers don't change the SPA.** `projects/vue-ssg/src/spa` and `projects/react-ssg/src/spa` are byte-identical copies of the SPAs' `src/`, and CI fails if they drift (`scripts/check-sync.ts`). Everything the wrapper adds lives next to that copy.
@@ -157,6 +165,8 @@ cd ~/somewhere/react-ssg && pnpm install && pnpm run build && pnpm test && pnpm 
 
 `node scripts/check-standalone.ts` proves this for every project, in CI too.
 
+## Tooling
+
 | Command (repo root) | What it does |
 |---|---|
 | `pnpm start` | Builds everything, then starts Nuxt on 3001, Next.js on 3002, the edge on 8080 and the showcase's lab on 8090 (`--no-build` skips the builds) |
@@ -165,8 +175,30 @@ cd ~/somewhere/react-ssg && pnpm install && pnpm run build && pnpm test && pnpm 
 | `pnpm run measure` | Playwright Chromium, every variant × page, CDP network + CPU throttling → `projects/showcase/results/`, with the start-up chain stage by stage |
 | `pnpm run compare <before> <after>` | What changed between two `measure` runs, per variant: before → after, with the changes inside the runs' own spread marked ≈. It warns when the runs used different settings |
 | `pnpm run parity` | Playwright Chromium, all 26 pages × 6 variants through the edge: the same text after Ready, the right `<html lang>`, no raw translation key, and each variant's own translations request for the page's locale only (a lazy chunk in the SPAs and SSG wrappers, `@nuxtjs/i18n`'s messages route in Nuxt, none in Next.js) |
+| `pnpm run pages:build`, `pnpm run pages:preview` | Builds the static demo into `_site/` for GitHub Pages (`--base /` for a custom domain), and serves it the way Pages does ([details](#the-static-demo-on-github-pages)) |
+| `pnpm run links` | Renders the README link blocks (author line, call to action, talk, further reading) from `contract/links.json` |
 | `pnpm run typecheck` | Type-checks the root scripts. Each project checks its own as part of `build`. |
-| `pnpm run verify` | Type-check, build, test, then `check-sync`, `check-i18n`, `check-standalone`, `check-links` and the leak scan |
+| `pnpm run check` | The repository checks below, in order |
+| `pnpm run verify` | Type-check, build, test, then `pnpm run check` |
+
+### Checks and CI
+
+Each check is a TypeScript script in [`scripts/`](scripts) that Node runs directly, and each guards one claim the repo makes:
+
+| Check | What it guards |
+|---|---|
+| [`check-sync.ts`](scripts/check-sync.ts) | **No rewrite, and no drift.** The SSG wrappers' `src/spa/` is byte-identical to their SPA's `src/`, and every copy of the contracts, fixtures, translations, links and edge function matches `contract/`. The README link blocks are current. `--fix` copies the sources over the copies. |
+| [`check-i18n.ts`](scripts/check-i18n.ts) | Every locale has the same keys and placeholders, and no text that vue-i18n and i18next would read differently (`@`, `\|`, stray braces). |
+| [`check-standalone.ts`](scripts/check-standalone.ts) | **Self-containment.** Each project, copied out of the repo with the root's supply-chain settings, installs, builds and tests on its own. |
+| [`check-links.ts`](scripts/check-links.ts) | Every link in `contract/links.json` answers 200. Pages marked `pending` are skipped, and the READMEs link to their fallback until they exist. |
+| [`check-leaks.ts`](scripts/check-leaks.ts) | The demo stays fictional: no secrets or internal host names, plus a local-only term list when it's present. |
+
+[CI](.github/workflows/ci.yml) runs on every pull request and push to `main`:
+- one job type-checks the root and runs `check-sync`, `check-i18n`, `check-links` and the leak scan;
+- one job per project runs `check-standalone` for it, then, except for `edge` and `infra`, its browser tests (Vitest Browser Mode in Playwright Chromium) against its build;
+- one job runs `cdk synth` on the real builds of the four static variants, with no AWS credentials.
+
+[`pages.yml`](.github/workflows/pages.yml) builds the static demo and deploys it to GitHub Pages on every push to `main`.
 
 Every Node script in the repo is TypeScript that Node 24 runs directly (type stripping), with no build step. That covers the checks, the edge server, the preview and SSR start servers, the prerender and the measure runner. JavaScript stays only where a runtime requires it: the CloudFront Function, the PostCSS configs and one Turbopack loader.
 

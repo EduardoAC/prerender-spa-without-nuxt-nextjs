@@ -301,8 +301,8 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - cold or warm;
   - number of runs: 1, 5 or 10.
 - **Views:**
-  - a side-by-side grid of iframes, each with a live "visible" and "usable" badge, and its first byte once measured;
-  - a single-variant view.
+  - side by side: a race, a Vue row over a React row with one column per strategy, every variant started at the same moment, each iframe with a live "visible" and "usable" badge and its first byte once measured. Its runs are tagged concurrent and summarised apart;
+  - a single-variant view and a presentation view (two variants, large type), loaded one at a time.
 - **Results table per variant:**
   - median and P90 of TTFB, FCP, LCP and Ready;
   - request count and transfer KB by type (HTML, JS, CSS, JSON, other);
@@ -314,7 +314,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - SSG: build time, page count and the handoff complexity;
   - SSR: a server per request, server time and hydration.
   - It also covers when SSG fits: predictable content per market × locale × journey.
-- **CPU throttling** can't be set from a page, and memory can't be limited at all. The **lab** does the CPU: `scripts/lab.ts` (`pnpm run lab`, started by `pnpm start` on 127.0.0.1:8090) loads each selected variant in its own Playwright Chromium with a CDP CPU slowdown (1×, 2×, 4×, 6×), the controls' latency and bandwidth set on the edge, and a cold context, and films it with the CDP screencast. The showcase shows one filmstrip per variant on a shared time axis, with the frames marked visible (LCP) and usable (Ready). It answers pages on localhost only, and loads only known variants' pages: nothing in a request becomes a URL.
+- **CPU throttling** can't be set from a page, and memory can't be limited at all. The **lab** does the CPU: `scripts/lab.ts` (`pnpm -C projects/showcase run lab`, started by `pnpm start` on 127.0.0.1:8090) loads each selected variant in its own Playwright Chromium with a CDP CPU slowdown (1×, 2×, 4×, 6×), the controls' latency and bandwidth set on the edge, and a cold context, and films it with the CDP screencast. The showcase shows one filmstrip per variant on a shared time axis, with the frames marked visible (LCP) and usable (Ready). It answers pages on localhost only, and loads only known variants' pages: nothing in a request becomes a URL.
 - The attribution footer, the "About this demo" panel, and the author meta tags and JSON-LD (`CLAUDE.md`, Rule 6).
 - Commit: `Add showcase host comparing all variants side by side`.
 

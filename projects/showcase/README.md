@@ -44,7 +44,7 @@ Without the lab, Chrome DevTools → Performance → CPU 4× slowdown, set befor
 
 ### Keep the tab visible
 
-A hidden tab doesn't paint. FCP and LCP are then missing, and React's streamed SSR content may never be revealed. The showcase warns when the tab was hidden during a run. Some embedded browsers (for example, IDE preview panes) don't report paint timings inside iframes at all; use Chrome.
+A hidden tab doesn't paint. FCP and LCP are then missing, and React's streamed SSR content may never be revealed. The showcase warns when the tab was hidden during a run. Some embedded browsers (IDE and app preview panes, for example) drop paint timings inside iframes, most often for the frames that paint first, the SSR ones, so they show "Visible n/a". Use Chrome.
 
 ## Reproducible numbers: `pnpm run measure`
 
@@ -114,7 +114,7 @@ A timing change no bigger than either run's spread (P90 − median) is marked **
 - each variant served its own entry;
 - nothing is logged as an error or warning.
 
-It prints a table of the 60 loads. Run it with the demo running (`pnpm start` at the repo root).
+It prints one line per page, 26 pages × 6 variants = 156 loads. Run it with the demo running (`pnpm start` at the repo root).
 
 ## Run it
 
