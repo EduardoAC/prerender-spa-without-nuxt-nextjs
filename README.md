@@ -32,8 +32,9 @@ pnpm start        # builds everything, then http://localhost:8080
 
 Open **http://localhost:8080**. Pick a market, locale, journey, latency and bandwidth (a preset, or your own round trips to the CDN edge and to the origin), and press **Run**. What the showcase gives you:
 
-- **Side by side**, the default tab, is a race. The Vue variants sit in a row over the React ones, one column per strategy (SPA, SSG wrapper, SSR), and all six start at the same moment. Each frame shows its first byte, when it became visible (LCP) and when it became usable (Ready). They share your CPU and network while they load, so their results are marked *concurrent* and kept apart from runs loaded alone.
-- **Single variant** and **Presentation** load one at a time, so nothing competes. Presentation shows two variants in large type with only LCP and Ready, for a projector.
+- **Presentation**, the default tab, shows two variants in large type with only LCP and Ready, for a projector, and loads them one at a time, so nothing competes.
+- **Side by side** is a race. The Vue variants sit in a row over the React ones, one column per strategy (SPA, SSG wrapper, SSR), and all six start at the same moment. Each frame shows its first byte, when it became visible (LCP) and when it became usable (Ready). They share your CPU and network while they load, so their results are marked *concurrent* and kept apart from runs loaded alone.
+- Every card shows its checkout whole, scaled into a slot of fixed size, so nothing on the page moves while the checkouts render.
 - **Results**: median and P90 of TTFB, FCP, LCP and Ready, the start-up chain stage by stage, requests and bytes by type, SSR server time and each build's facts. Export them as CSV or JSON.
 - **What it costs**: the SPA, SSG and SSR trade-offs, filled in from your runs and the build reports.
 - **Run in the lab**: a web page can't slow your CPU, so `pnpm start` also runs a local lab. It loads each checkout in its own Chromium with the CPU slowed down (up to 6×) and shows a filmstrip of each on one time axis.
@@ -250,7 +251,7 @@ At build time there's no user and no arm, so the build renders control, and user
 Create a new instance per page: one per SPA start, per prerendered page and per SSR request, never a shared module-level one. Keep the translation files in the app's source (`src/translations/`), not behind an API. The SPAs load the locale's file as a lazy chunk inside their start-up `Promise.all` and build the instance before the hidden render; Vue precompiles the messages at build time. The SSG builds bundle the same files and bake the text into every page, and the client upgrade loads the same chunk before the live mount. Nuxt uses `@nuxtjs/i18n`, and Next.js imports the locale's file on the server and passes the messages in the RSC payload. It costs 17 to 59 KB of JS per page and 89 to 287 ms to Ready, or 96 KB and 633 ms with `@nuxtjs/i18n` in Nuxt, measured in [`docs/FINDINGS.md`](docs/FINDINGS.md#what-the-i18n-libraries-cost).
 
 **How accurate are the numbers?**
-They're directional. The showcase's Side by side tab races the variants in your browser (a Vue row over a React row), started together and marked concurrent; its Single variant and Presentation tabs load them one at a time. `pnpm run measure` gives each cold run a fresh browser context and throttles CPU and network. Both report medians and P90s with the run count. Compare variants within one metric, on the same page and profile. No statistical test is run.
+They're directional. The showcase's Side by side tab races the variants in your browser (a Vue row over a React row), started together and marked concurrent; its Presentation tab loads two of them one at a time. `pnpm run measure` gives each cold run a fresh browser context and throttles CPU and network. Both report medians and P90s with the run count. Compare variants within one metric, on the same page and profile. No statistical test is run.
 
 ## Background
 

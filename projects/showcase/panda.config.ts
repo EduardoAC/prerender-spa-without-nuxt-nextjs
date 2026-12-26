@@ -58,13 +58,24 @@ export default defineConfig({
       tokens: {
         colors: colors,
         durations: durations,
-        // The showcase's one size of its own, outside src/theme (an exact copy of
-        // the checkouts' theme, kept so by check-sync): the height of a frame in the
-        // Side by side race. Both rows (Vue over React) have to fit in the window,
-        // because Chrome doesn't paint off-screen cross-origin frames: half the
-        // window less each row's card chrome, kept between 14rem and 24rem.
+        // The showcase's own sizes, outside src/theme (an exact copy of the
+        // checkouts' theme, kept so by check-sync).
         sizes: {
-          raceFrame: { value: 'clamp(14rem, calc(50dvh - 9rem), 24rem)' },
+          // The viewport every checkout iframe gets: phone-wide, and tall enough for
+          // the longest page (PL deposit, three payment methods). VariantFrame scales
+          // the iframe down to fit its slot, so the whole checkout is always in view.
+          checkout: {
+            width: { value: '25rem' },
+            height: { value: '46rem' },
+          },
+          // A slot in the Side by side race. Both rows (Vue over React) have to fit
+          // in the window, because Chrome doesn't paint off-screen cross-origin
+          // frames: half the window less each row's card chrome (about 9.5rem, which
+          // VariantFrame keeps fixed) and half the gap between the rows.
+          raceFrame: { value: 'clamp(8rem, calc(50dvh - 10.25rem), 46rem)' },
+          // A slot in the Presentation tab: the window less the card's chrome, so
+          // the whole card, numbers and checkout, is on screen at once.
+          presentFrame: { value: 'clamp(16rem, calc(100dvh - 15rem), 46rem)' },
         },
         zIndex: zIndex
       },

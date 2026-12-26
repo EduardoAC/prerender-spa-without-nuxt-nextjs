@@ -302,7 +302,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - number of runs: 1, 5 or 10.
 - **Views:**
   - side by side: a race, a Vue row over a React row with one column per strategy, every variant started at the same moment, each iframe with a live "visible" and "usable" badge and its first byte once measured. Its runs are tagged concurrent and summarised apart;
-  - a single-variant view and a presentation view (two variants, large type), loaded one at a time.
+  - a presentation view, the default (two variants, large type), loaded one at a time. Every card shows its checkout whole, scaled to fit a slot of fixed size, so nothing moves while it renders.
 - **Results table per variant:**
   - median and P90 of TTFB, FCP, LCP and Ready;
   - request count and transfer KB by type (HTML, JS, CSS, JSON, other);

@@ -13,13 +13,15 @@ const origin = `http://localhost:${inject('edgePort')}/`
 let frame: HTMLIFrameElement | undefined
 afterEach(() => frame?.remove())
 
-async function openShowcase() {
+/** Opens the showcase on a tab: Presentation is the default, the race is Side by side. */
+async function openShowcase(tab: 'Presentation' | 'Side by side' = 'Side by side') {
   frame = document.createElement('iframe')
   frame.width = '1600'
   frame.height = '1000'
   frame.src = origin
   document.body.append(frame)
   await expect.poll(() => commands.frameEval(origin, `!!document.querySelector('[data-testid="run"]')`), { timeout: 10_000 }).toBe(true)
+  if (tab !== 'Presentation') await clickText(tab)
 }
 const evalIn = (expression: string) => commands.frameEval(origin, expression)
 const edgeSessions = async (): Promise<Array<Record<string, unknown>>> => (await fetch(new URL('/__edge/sessions', origin))).json()
@@ -67,7 +69,7 @@ describe('showcase (built) as the host', () => {
     await clickText('Cold (no-store)')
     await evalIn(`document.querySelector('[data-testid="run"]').click()`)
     await expect.poll(() => evalIn(`document.querySelectorAll('[data-testid="timings"] tbody tr').length`), { timeout: 20_000 }).toBe(3)
-    const usable = await evalIn(`document.querySelector('[data-testid="frame-react-ssg"] [data-testid="badge-usable"]').textContent`)
+    const usable = await evalIn(`document.querySelector('[data-testid="frame-react-ssg"] [data-testid="stat-usable"]').textContent`)
     expect(Number(usable.match(/(\d+) ms/)[1])).toBeGreaterThanOrEqual(1000)
     const variants = await evalIn(`[...document.querySelectorAll('[data-testid^="frame-"]')].map((f) => f.dataset.testid)`)
     expect(variants).toEqual(['frame-react-spa', 'frame-react-ssg', 'frame-react-ssr'])
@@ -87,19 +89,36 @@ describe('showcase (built) as the host', () => {
     await evalIn(`document.querySelector('[data-testid="run"]').click()`)
     await expect.poll(() => evalIn(`document.querySelectorAll('[data-testid="timings"] tbody tr').length`), { timeout: 20_000 }).toBe(3)
     expect((await edgeSessions()).at(-1)).toEqual({ profile: 'custom', cache: 'warm', latency: { edge: 20, origin: 250, server: 5 }, downloadKbps: 1600 })
-    expect(await evalIn(`document.querySelector('[data-testid="frame-vue-ssg"] [data-testid="badge-ttfb"]').textContent`)).toBe('First byte 10 ms')
+    expect(await evalIn(`document.querySelector('[data-testid="frame-vue-ssg"] [data-testid="stat-ttfb"]').textContent`)).toBe('10 ms')
     // An invalid custom value stops the run instead of sending it.
     await evalIn(`(() => { const input = document.querySelector('[data-testid="latency-edge"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ''); input.dispatchEvent(new Event('input', { bubbles: true })) })()`)
     await expect.poll(() => evalIn(`document.querySelector('[data-testid="run"]').disabled`)).toBe(true)
   })
 
-  test('presentation mode: two variants side by side, LCP vs Ready in large type', async () => {
-    await openShowcase()
-    await clickText('Presentation')
+  test('presentation mode is the default tab: two variants side by side, LCP vs Ready in large type', async () => {
+    await openShowcase('Presentation')
+    expect(await evalIn(`[...document.querySelectorAll('[role="tab"]')].map((t) => [t.textContent, t.getAttribute('aria-selected')])`)).toEqual([
+      ['Presentation', 'true'],
+      ['Side by side', 'false'],
+    ])
     await expect.poll(() => evalIn(`document.querySelectorAll('[data-testid^="frame-"]').length`)).toBe(2)
     await evalIn(`document.querySelector('[data-testid="run"]').click()`)
     await expect.poll(() => evalIn(`[...document.querySelectorAll('[data-testid="present-usable"]')].map((el) => /\\d+ ms/.test(el.textContent))`), { timeout: 20_000 }).toEqual([true, true])
     expect(await evalIn(`document.querySelector('[data-testid="run"]').textContent`)).toContain('Run 2 variants')
+    // The whole card, its numbers and its whole checkout, fits in the window.
+    expect(await evalIn(`[...document.querySelectorAll('[data-testid^="frame-"]')].every((card) => card.getBoundingClientRect().height <= window.innerHeight)`)).toBe(true)
+  })
+
+  test('no card changes size while it loads, and every checkout is shown whole, scaled into its slot', async () => {
+    await openShowcase()
+    const sizes = `[...document.querySelectorAll('[data-testid^="frame-"]')].map((card) => { const r = card.getBoundingClientRect(); return [card.dataset.testid, Math.round(r.width), Math.round(r.height)] })`
+    const before = await evalIn(sizes)
+    await evalIn(`document.querySelector('[data-testid="run"]').click()`)
+    await expect.poll(() => evalIn(`[...document.querySelectorAll('[data-testid^="frame-"]')].map((f) => f.dataset.status)`), { timeout: 20_000 }).toEqual(Array(6).fill('measured'))
+    expect(await evalIn(sizes)).toEqual(before)
+    // The iframe keeps the checkout's own viewport and is scaled down, never clipped, to fit its slot.
+    const fits = await evalIn(`[...document.querySelectorAll('[data-testid^="frame-"] iframe')].map((f) => { const slot = f.parentElement.getBoundingClientRect(); const r = f.getBoundingClientRect(); return [f.clientWidth, f.clientHeight, r.width < f.clientWidth, r.top >= slot.top - 1 && r.bottom <= slot.bottom + 1 && r.left >= slot.left - 1 && r.right <= slot.right + 1] })`)
+    expect(fits).toEqual(Array(6).fill([400, 736, true, true]))
   })
 
   test('the SSG entry flag asks the SSG variants for their SPA fallback', async () => {

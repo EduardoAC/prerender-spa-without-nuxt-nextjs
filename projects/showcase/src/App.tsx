@@ -30,6 +30,8 @@ const VARIANTS = variantsFor(STATIC_SITE)
 const STATIC_NETWORK = 'GitHub Pages, your own network'
 const FALLBACK_PROFILES: Record<string, Profile> = { none: { edge: 0, origin: 0, server: 0, label: 'No added latency' } }
 const TIMEOUT_MS = 20_000
+/** Presentation, the default, loads two variants one at a time; Side by side races them all. */
+type View = 'present' | 'grid'
 
 const byStrategy = (ids: string[]): Record<Strategy, string[]> => ({
   spa: ids.filter((id) => variantById(id).strategy === 'spa'),
@@ -62,8 +64,7 @@ export function App() {
   const [hostDelay, setHostDelay] = useState('0')
   const [startup, setStartup] = useState<StartupScenario>('default')
   const [flags, setFlags] = useState('usual')
-  const [view, setView] = useState<'grid' | 'single' | 'present'>('grid')
-  const [focus, setFocus] = useState('vue-ssg')
+  const [view, setView] = useState<View>('present')
   const [pair, setPair] = useState<[string, string]>(['vue-spa', 'vue-ssg'])
   // The host's per-market flag (PLAN.md decision 2): prerendered SSG page or SPA fallback.
   const [entryByMarket, setEntryByMarket] = useState<Record<string, 'ssg' | 'spa'>>({})
@@ -88,8 +89,8 @@ export function App() {
   }, [])
 
   const visible = VARIANTS.filter((v) => framework === 'both' || v.framework === framework)
-  const active = view === 'single' ? [focus] : view === 'present' ? [...new Set(pair)] : selected.filter((id) => visible.some((v) => v.id === id))
-  // Side by side is a race: every variant in the row starts at the same moment. The other views load one at a time.
+  const active = view === 'present' ? [...new Set(pair)] : selected.filter((id) => visible.some((v) => v.id === id))
+  // Side by side is a race: every variant in the row starts at the same moment. Presentation loads one at a time.
   const order: RunOrder = view === 'grid' && active.length > 1 ? 'concurrent' : 'sequential'
   const rowRef = useRef<HTMLDivElement>(null)
   const setFrame = useCallback((id: string, next: FrameState) => setFrames((current) => ({ ...current, [id]: next })), [])
@@ -111,7 +112,7 @@ export function App() {
       // Chrome doesn't render off-screen cross-origin frames (and a hidden tab
       // doesn't paint at all), so the frame being measured is brought into view.
       // In a race the whole row is brought into view once, before it starts.
-      if (order === 'sequential') frame.scrollIntoView({ block: 'center' })
+      if (order === 'sequential') (frame.closest('[data-testid^="frame-"]') ?? frame).scrollIntoView({ block: 'center' })
       const page = { market, locale, journey }
       frame.src = STATIC_SITE ? staticCheckoutUrl(site, variant, page, runId, entry) : checkoutUrl(edge, variant, page, runId, entry, scenarioFor(variant, startup))
       return withTimeout(metrics, TIMEOUT_MS).then((message) => {
@@ -251,8 +252,8 @@ export function App() {
             <Card.Title>Controls</Card.Title>
             <Card.Description>
               {STATIC_SITE
-                ? 'Side by side is a race: every variant starts at the same moment, sharing your CPU and network, and its results are marked concurrent. Single variant and Presentation load one at a time. Every request goes to the GitHub Pages CDN over your network, as it is.'
-                : 'Side by side is a race: every variant starts at the same moment, sharing your CPU and the downlink, and its results are marked concurrent. Single variant and Presentation load one at a time, so nothing competes. The latency, bandwidth and cache mode are applied by the edge server, to every request a checkout makes.'}
+                ? 'Presentation, the first tab, loads two variants one at a time. Side by side is a race: every selected variant starts at the same moment, sharing your CPU and network, and its results are marked concurrent. Every request goes to the GitHub Pages CDN over your network, as it is.'
+                : 'Presentation, the first tab, loads two variants one at a time, so nothing competes. Side by side is a race: every selected variant starts at the same moment, sharing your CPU and the downlink, and its results are marked concurrent. The latency, bandwidth and cache mode are applied by the edge server, to every request a checkout makes.'}
             </Card.Description>
           </Card.Header>
           <Card.Body>
@@ -321,15 +322,29 @@ export function App() {
           </Card.Body>
         </Card.Root>
 
-        <Tabs.Root value={view} onValueChange={(details) => setView(details.value as 'grid' | 'single' | 'present')}>
+        <Tabs.Root value={view} onValueChange={(details) => setView(details.value as View)}>
           <Tabs.List>
-            <Tabs.Trigger value="grid">Side by side</Tabs.Trigger>
-            <Tabs.Trigger value="single">Single variant</Tabs.Trigger>
             <Tabs.Trigger value="present">Presentation</Tabs.Trigger>
+            <Tabs.Trigger value="grid">Side by side</Tabs.Trigger>
             <Tabs.Indicator />
           </Tabs.List>
+          {/* Only the visible tab mounts its frames, so each variant has one frame. */}
+          <Tabs.Content value="present">
+            <Stack gap="4">
+              <HStack gap="6" flexWrap="wrap">
+                <Choice label="Left" value={pair[0]} onChange={(value) => setPair(([, right]) => [value, right])} items={VARIANTS.map((v) => ({ value: v.id, label: v.label }))} />
+                <Choice label="Right" value={pair[1]} onChange={(value) => setPair(([left]) => [left, value])} items={VARIANTS.map((v) => ({ value: v.id, label: v.label }))} />
+              </HStack>
+              {view === 'present' && (
+                <Grid columns={2} gap="6">
+                  {[...new Set(pair)].map((id) => (
+                    <VariantFrame key={id} ref={frameRef(id)} variant={variantById(id)} state={frames[id] ?? { status: 'idle' }} present />
+                  ))}
+                </Grid>
+              )}
+            </Stack>
+          </Tabs.Content>
           <Tabs.Content value="grid">
-            {/* Only the visible tab mounts its frames, so each variant has one frame. */}
             {/*
               A row per framework, a column per strategy, so SPA sits over SPA and SSG over SSG.
               Both rows have to be on screen during the race: Chrome doesn't paint off-screen
@@ -352,27 +367,6 @@ export function App() {
                 })}
               </Stack>
             )}
-          </Tabs.Content>
-          <Tabs.Content value="single">
-            <Stack gap="4">
-              <Choice label="Variant" value={focus} onChange={setFocus} items={VARIANTS.map((v) => ({ value: v.id, label: v.label }))} />
-              {view === 'single' && <VariantFrame ref={frameRef(focus)} variant={variantById(focus)} state={frames[focus] ?? { status: 'idle' }} tall />}
-            </Stack>
-          </Tabs.Content>
-          <Tabs.Content value="present">
-            <Stack gap="4">
-              <HStack gap="6" flexWrap="wrap">
-                <Choice label="Left" value={pair[0]} onChange={(value) => setPair(([, right]) => [value, right])} items={VARIANTS.map((v) => ({ value: v.id, label: v.label }))} />
-                <Choice label="Right" value={pair[1]} onChange={(value) => setPair(([left]) => [left, value])} items={VARIANTS.map((v) => ({ value: v.id, label: v.label }))} />
-              </HStack>
-              {view === 'present' && (
-                <Grid columns={2} gap="6">
-                  {[...new Set(pair)].map((id) => (
-                    <VariantFrame key={id} ref={frameRef(id)} variant={variantById(id)} state={frames[id] ?? { status: 'idle' }} present />
-                  ))}
-                </Grid>
-              )}
-            </Stack>
           </Tabs.Content>
         </Tabs.Root>
 
