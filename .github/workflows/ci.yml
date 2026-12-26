@@ -68,6 +68,9 @@ jobs:
       # The frozen install also re-checks the lockfile against minimumReleaseAge.
       - name: Browser tests
         if: ${{ !contains(fromJSON('["edge", "infra"]'), matrix.project) }}
+        # Each project takes about a minute here. A test server that doesn't let go would
+        # otherwise keep the step running until the job's 6-hour limit.
+        timeout-minutes: 10
         run: |
           pnpm install --frozen-lockfile
           pnpm -C projects/${{ matrix.project }} exec playwright install --with-deps chromium

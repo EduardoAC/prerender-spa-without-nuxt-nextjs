@@ -69,6 +69,14 @@ export function startFakeEdge(): Promise<FakeEdge> {
     send(200, mimeFor(file), readFileSync(file))
   })
   return new Promise((resolve) =>
-    server.listen(0, '127.0.0.1', () => resolve({ port: (server.address() as AddressInfo).port, sessions, close: () => new Promise((r) => server.close(() => r())) })),
+    server.listen(0, '127.0.0.1', () => resolve({ port: (server.address() as AddressInfo).port, sessions, close: () =>
+        new Promise((r) => {
+          server.close(() => r())
+          // close() waits for every open connection, and the test browser keeps some open
+          // (13 at the end of a run) until it shuts down, which is after this teardown: if
+          // one is mid-request, the run never exits. The tests are done, so drop them all.
+          server.closeAllConnections()
+        }),
+    })),
   )
 }
