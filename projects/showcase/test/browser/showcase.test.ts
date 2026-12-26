@@ -67,6 +67,10 @@ describe('showcase (built) as the host', () => {
     expect(await evalIn(`document.querySelectorAll('[data-testid="stages"] thead th').length`)).toBe(7)
     const ssr = await evalIn(`document.querySelector('[data-testid="timings"] tr[data-variant="vue-ssr@concurrent"]').innerText`)
     expect(ssr).toContain('15') // SSR server time from the metrics
+    // The run in the customer's terms: a list per framework, and a note that it was raced.
+    expect(await evalIn(`[...document.querySelectorAll('[data-page="race"] [data-testid="verdict"] [data-framework]')].map((f) => f.dataset.framework)`)).toEqual(['vue', 'react'])
+    expect(await evalIn(`document.querySelector('[data-page="race"] [data-testid="verdict"] [data-framework="vue"] li').textContent`)).toMatch(/shows the payment form first, at \d+ ms/)
+    expect(await evalIn(`document.querySelector('[data-page="race"] [data-testid="verdict-note"]').textContent`)).toMatch(/^Raced:/)
     // The costs are a page of their own, filled in from the race.
     expect(await evalIn(`document.querySelector('[data-page="costs"]').hidden`)).toBe(true)
     await go('costs')
@@ -94,6 +98,11 @@ describe('showcase (built) as the host', () => {
     expect(await evalIn(`[...document.querySelectorAll('[data-testid="load-sketch"] [data-sketch]')].map((r) => r.dataset.sketch)`)).toEqual(['spa', 'ssg', 'ssr'])
     expect(await evalIn(`document.querySelector('[data-testid="hero-race"]').getAttribute('href')`)).toBe('#/race')
     expect(await evalIn(`document.querySelector('[data-testid="why-checkout"] h2').textContent`)).toBe('Why a checkout?')
+    // The trade-offs in the order the customer lives them, and what each number means to them.
+    expect(await evalIn(`[...document.querySelectorAll('[data-testid="variant-grid"] [data-trade-off]')].map((r) => r.dataset.tradeOff)`)).toEqual(['before', 'visible', 'between', 'usable', 'pays'])
+    expect(await evalIn(`[...document.querySelectorAll('[data-testid="home"] [data-testid="metric-guide"] [data-metric]')].map((m) => m.dataset.metric)`)).toEqual([
+      'TTFB', 'FCP', 'LCP', 'Ready', 'LCP → Ready', 'TBT', 'INP', 'CLS',
+    ])
     // Below lg the same comparison is a card per strategy, in the table's column order.
     expect(await evalIn(`[...document.querySelectorAll('[data-testid="variant-cards"] [data-strategy]')].map((c) => c.dataset.strategy)`)).toEqual(['spa', 'ssg', 'ssr'])
     // No controls until a page that runs something is open.
@@ -131,6 +140,9 @@ describe('showcase (built) as the host', () => {
     expect(await evalIn(`document.querySelector('[data-testid="frame-vue-spa"]').dataset.status`)).toBe('idle')
     const ssr = await evalIn(`document.querySelector('[data-testid="costs"] [data-strategy="ssr"]').innerText`)
     expect(ssr).toMatch(/vue: \d+ ms/) // server time, from the runs
+    // Loaded alone, so the verdict has no raced note.
+    expect(await evalIn(`[...document.querySelectorAll('[data-page="costs"] [data-testid="verdict"] [data-framework]')].map((f) => f.dataset.framework)`)).toEqual(['vue'])
+    expect(await evalIn(`document.querySelectorAll('[data-page="costs"] [data-testid="verdict-note"]').length`)).toBe(0)
     // The rows are runs loaded alone, as shipped: plain variant keys.
     await go('race')
     expect(await evalIn(`[...document.querySelectorAll('[data-testid="timings"] tbody tr')].map((r) => r.dataset.variant)`)).toEqual(['vue-spa', 'vue-ssg', 'vue-ssr'])

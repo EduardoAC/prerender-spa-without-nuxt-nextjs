@@ -1,6 +1,7 @@
 import { Box, Grid, HStack, Stack } from 'styled-system/jsx'
 import { Badge, Button, Card, Heading, Table, Text } from '@/components/ui'
 import { LoadSketch } from '@/components/showcase/LoadSketch'
+import { MetricGuide } from '@/components/showcase/MetricGuide'
 import { link } from '@/lib/links'
 import { hrefFor, type Page } from '@/lib/route'
 import { type Framework, type Strategy, VARIANTS } from '@/lib/variants'
@@ -16,7 +17,11 @@ interface StrategyInfo {
   strategy: Strategy
   label: string
   what: string
+  /** What the customer looks at before the form appears. */
+  before: string
   visible: string
+  /** What the customer finds between seeing the form and being able to pay. */
+  between: string
   usable: string
   pays: string
 }
@@ -28,7 +33,9 @@ const STRATEGIES: StrategyInfo[] = [
     strategy: 'spa',
     label: 'SPA',
     what: 'Single-page app. One build for every market; the browser works out the country, language and payment methods after the page arrives.',
+    before: 'A blank frame, then a placeholder (a skeleton) while the start-up steps run one after another',
     visible: 'Only once every start-up step is done',
+    between: 'No wait: the form appears already working',
     usable: 'At the same moment the form appears',
     pays: 'The customer, in waiting time: every network round trip hurts far-away customers most',
   },
@@ -36,7 +43,9 @@ const STRATEGIES: StrategyInfo[] = [
     strategy: 'ssg',
     label: 'SSG wrapper',
     what: 'Static site generation. The same SPA, unchanged, with its HTML built ahead of time for every market × locale × journey.',
+    before: 'A blank frame, only until the page arrives from the CDN nearby',
     visible: 'As soon as the page arrives',
+    between: 'The form, disabled, while the same live data loads: taps do nothing yet',
     usable: 'About when the SPA is: it waits for the same live data',
     pays: 'The team: a page to build per market × locale × journey, and the handoff from the static page to the live app',
   },
@@ -44,7 +53,9 @@ const STRATEGIES: StrategyInfo[] = [
     strategy: 'ssr',
     label: 'SSR',
     what: 'Server-side rendering. The checkout rebuilt in Nuxt and Next.js, with a server building the HTML for every visit.',
+    before: 'A blank frame while a server builds the page for this visit',
     visible: 'Early, once the server has built the page',
+    between: "The form, which doesn't respond until its JavaScript has taken it over",
     usable: 'Last: after the JavaScript attaches to the page (hydration) and the host app replies',
     pays: 'Infrastructure: a server working on every visit, and a rebuild of the journeys',
   },
@@ -55,8 +66,11 @@ const FRAMEWORKS: Array<{ framework: Framework; label: string }> = [
   { framework: 'react', label: 'React' },
 ]
 
-const TRADE_OFFS: Array<{ key: 'visible' | 'usable' | 'pays'; label: string }> = [
+// In the order the customer lives them, then who carries the cost.
+const TRADE_OFFS: Array<{ key: 'before' | 'visible' | 'between' | 'usable' | 'pays'; label: string }> = [
+  { key: 'before', label: 'Before the form, the customer sees' },
   { key: 'visible', label: 'The customer sees the form' },
+  { key: 'between', label: 'Then, until Pay works' },
   { key: 'usable', label: 'Tapping Pay works' },
   { key: 'pays', label: 'Who pays' },
 ]
@@ -83,7 +97,7 @@ const EXPERIMENTS: Experiment[] = [
     page: 'lab',
     title: 'Film them on a slow phone',
     question: 'What does a customer on a low-end phone stare at while it loads?',
-    body: "A web page can't slow down your CPU, so the lab loads each checkout in its own Chromium with the CPU slowed, and films the load frame by frame.",
+    body: 'The lab slows the CPU down the way a low-end phone is slow, and films each checkout loading, frame by frame, on one time axis.',
     action: 'Open the lab',
   },
   {
@@ -167,8 +181,8 @@ export function HomePage({ staticSite, resultRows }: HomePageProps) {
           <Card.Header>
             <Card.Title>One checkout load, three ways</Card.Title>
             <Card.Description>
-              Two moments matter: when the customer can see the payment form, and when tapping Pay actually works. This sketch follows the shape of a lab run of the Vue
-              checkouts on a slow phone and network; the race measures yours.
+              Two moments matter: when the customer can see the payment form, and when tapping Pay actually works. This sketch follows the shape of the repository&apos;s
+              measured run of the Vue checkouts on a slow phone and network; the race measures yours.
             </Card.Description>
           </Card.Header>
           <Card.Body>
@@ -305,6 +319,20 @@ export function HomePage({ staticSite, resultRows }: HomePageProps) {
             </Table.Body>
           </Table.Root>
         </Box>
+      </Stack>
+
+      {/* What the numbers on the race's cards mean to the person paying. */}
+      <Stack gap="6">
+        <Stack gap="2" maxW="3xl">
+          <Heading as="h2" textStyle={{ base: '2xl', md: '3xl' }}>
+            What the customer feels, number by number
+          </Heading>
+          <Text color="fg.muted">
+            How fast a checkout feels isn&apos;t one number. Each card in the race shows these, in the order a customer meets them. Prerendering moves the first ones: the customer
+            sees the form sooner. Fewer bytes to download and fewer waits in a row move Ready: Pay works sooner.
+          </Text>
+        </Stack>
+        <MetricGuide />
       </Stack>
 
       {/* The way through: a real sequence, so the steps are numbered. */}

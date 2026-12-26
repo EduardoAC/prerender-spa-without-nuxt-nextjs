@@ -307,7 +307,8 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - "Simulate a slow phone": a preset that sets high latency, slow 4G and a 4× lab CPU, and puts the earlier settings back when switched off (added 26 Dec 2026). The other controls are unchanged.
 - **Views:**
   - side by side: a race, a Vue row over a React row with one column per strategy, every variant started at the same moment, each iframe with number cards for TTFB, FCP, LCP, Ready, TBT, INP, CLS and the LCP → Ready gap, coloured good / needs improvement / poor by the Web Vitals thresholds (Ready live, the rest once measured, INP after an interaction), and a timeline from 0 to Ready with the start-up steps as segments, TTFB, LCP and Ready marked and the LCP → Ready gap labelled. Its runs are tagged concurrent and summarised apart;
-  - below it, **timelines on one scale**: every result row's median load stacked on a shared time axis, with its rated medians;
+  - below it, **what this run means for the customer**: the medians in sentences per framework (seen first, Pay works first, each strategy against its SPA, the visible-but-not-usable wait, SSR's first byte), with differences inside the runs' spread called "about the same" (added 26 Dec 2026), and a guide to what each number means for the customer;
+  - then **timelines on one scale**: every result row's median load stacked on a shared time axis, with its rated medians;
   - no other views (the single-variant and presentation views were removed, 26 Dec 2026): selecting one variant loads it alone. Every card shows its checkout at full size, in a frame of fixed height per breakpoint, so nothing moves while it renders.
 - **Results table per variant:**
   - median and P90 of TTFB, FCP, LCP and Ready; medians of TBT, INP and CLS;
@@ -375,7 +376,7 @@ These are pre-answered so the build can run in one go. The maintainer can overri
    - Both entries are always deployed, and the SPA is the fallback.
    - The edge function rewrites only requests under an SSG project's prefix.
 3. **Experiments:** left out of the first version. The README explains the pitfall (build renders control; brief §6.4), and an experiment arm is a stretch goal.
-4. **Presentation mode in the showcase:** built, then removed on 26 Dec 2026 at the maintainer's request. The showcase is the Side by side race only, and every card shows LCP (Visible) beside Ready (Usable).
+4. **Presentation mode in the showcase:** built, then removed on 26 Dec 2026 at the maintainer's request. The showcase is the Side by side race only, and every card shows LCP beside Ready and the gap between them.
 5. **The continuous-deployment article link:** keep it, with neutral link text (`PLAN.md` §0.7).
 6. **The only question to ask at kickoff:** the maintainer's GitHub username, for `CITATION.cff`, JSON-LD `sameAs` and the repo URL. Try `gh api user --jq .login` first, if the GitHub CLI is signed in.
 
