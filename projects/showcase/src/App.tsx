@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Container, Grid, HStack, Stack } from 'styled-system/jsx'
+import { Box, Container, Grid, HStack, Stack } from 'styled-system/jsx'
 import { AboutPanel } from '@/components/showcase/AboutPanel'
 import { Choice } from '@/components/showcase/Choice'
 import { CostsPanel } from '@/components/showcase/CostsPanel'
@@ -18,7 +18,7 @@ import { edgeSession, FLAGS_WAITS, latencyFor, networkLabel, parseLatency } from
 import { createHost } from '@/lib/host'
 import { link } from '@/lib/links'
 import { runPlan, scenarioFor, withTimeout } from '@/lib/runner'
-import { resultKey, type RunResult, summarise, toCsv } from '@/lib/stats'
+import { parseResultKey, resultKey, type RunOrder, type RunResult, summarise, toCsv } from '@/lib/stats'
 import { siteRoot, STATIC_SITE, variantsFor } from '@/lib/site'
 import { checkoutUrl, type Framework, localesFor, MARKETS, staticCheckoutUrl, type Strategy, variantById } from '@/lib/variants'
 
@@ -89,6 +89,9 @@ export function App() {
 
   const visible = VARIANTS.filter((v) => framework === 'both' || v.framework === framework)
   const active = view === 'single' ? [focus] : view === 'present' ? [...new Set(pair)] : selected.filter((id) => visible.some((v) => v.id === id))
+  // Side by side is a race: every variant in the row starts at the same moment. The other views load one at a time.
+  const order: RunOrder = view === 'grid' && active.length > 1 ? 'concurrent' : 'sequential'
+  const rowRef = useRef<HTMLDivElement>(null)
   const setFrame = useCallback((id: string, next: FrameState) => setFrames((current) => ({ ...current, [id]: next })), [])
 
   const load = useCallback(
@@ -107,7 +110,8 @@ export function App() {
       })
       // Chrome doesn't render off-screen cross-origin frames (and a hidden tab
       // doesn't paint at all), so the frame being measured is brought into view.
-      frame.scrollIntoView({ block: 'center' })
+      // In a race the whole row is brought into view once, before it starts.
+      if (order === 'sequential') frame.scrollIntoView({ block: 'center' })
       const page = { market, locale, journey }
       frame.src = STATIC_SITE ? staticCheckoutUrl(site, variant, page, runId, entry) : checkoutUrl(edge, variant, page, runId, entry, scenarioFor(variant, startup))
       return withTimeout(metrics, TIMEOUT_MS).then((message) => {
@@ -115,7 +119,7 @@ export function App() {
         return message
       })
     },
-    [host, market, locale, journey, entry, startup, setFrame],
+    [host, market, locale, journey, entry, startup, order, setFrame],
   )
 
   const run = useCallback(async () => {
@@ -129,18 +133,35 @@ export function App() {
       const flagsWait = startup === 'default' ? 'usual' : flags
       if (!STATIC_SITE) await setEdgeSession(edge, edgeSession(profile, cache, latency, bandwidth, flagsWait))
       const network = STATIC_SITE ? STATIC_NETWORK : networkLabel(profile, latency, bandwidth, flagsWait)
-      await runPlan({ variants: active, runs: Number(runs), profile: network, cache, hostDelayMs: Number(hostDelay), entry, startup }, load, (result) => setResults((current) => [...current, result]))
+      if (order === 'concurrent') rowRef.current?.scrollIntoView({ block: 'start' })
+      await runPlan({ variants: active, runs: Number(runs), profile: network, cache, hostDelayMs: Number(hostDelay), entry, startup, order }, load, (result) => setResults((current) => [...current, result]))
     } catch (failure) {
       setProblem(failure instanceof Error ? failure.message : String(failure))
     } finally {
       document.removeEventListener('visibilitychange', onVisibility)
       setRunning(false)
     }
-  }, [active, runs, profile, cache, hostDelay, startup, flags, load, latency, bandwidth])
+  }, [active, runs, profile, cache, hostDelay, startup, flags, load, latency, bandwidth, order])
 
-  const summaries = useMemo(() => [...new Set(results.map(resultKey))].map((key) => summarise(key, results)), [results])
+  // Rows in the variants' order, whichever finished first: a race reports in finishing order.
+  const summaries = useMemo(() => {
+    const position = (key: string) => VARIANTS.findIndex((v) => v.id === parseResultKey(key).variant)
+    // sort is stable, so rows of the same variant keep the order they first appeared in.
+    return [...new Set(results.map(resultKey))].sort((a, b) => position(a) - position(b)).map((key) => summarise(key, results))
+  }, [results])
   const summaryById = useMemo(() => Object.fromEntries(summaries.map((s) => [s.variant, s])), [summaries])
-  const costs = useMemo(() => strategyCosts(summaryById, reports, byStrategy(VARIANTS.map((v) => v.id))), [summaryById, reports])
+  // The cost panel reads one summary per variant: runs loaded alone when there are any, else the race's.
+  const costSummaries = useMemo(
+    () =>
+      Object.fromEntries(
+        VARIANTS.flatMap((v) => {
+          const summary = summaryById[v.id] ?? summaryById[`${v.id}@concurrent`]
+          return summary ? [[v.id, summary] as const] : []
+        }),
+      ),
+    [summaryById],
+  )
+  const costs = useMemo(() => strategyCosts(costSummaries, reports, byStrategy(VARIANTS.map((v) => v.id))), [costSummaries, reports])
 
   const onExport = (kind: 'json' | 'csv') => {
     const stamp = new Date().toISOString().replace(/[:.]/g, '-')
@@ -230,8 +251,8 @@ export function App() {
             <Card.Title>Controls</Card.Title>
             <Card.Description>
               {STATIC_SITE
-                ? "Variants run one at a time, so they don't compete for the same CPU and network. Every request goes to the GitHub Pages CDN over your network, as it is."
-                : "Variants run one at a time, so they don't compete for the same CPU and network. The latency, bandwidth and cache mode are applied by the edge server, to every request a checkout makes."}
+                ? 'Side by side is a race: every variant starts at the same moment, sharing your CPU and network, and its results are marked concurrent. Single variant and Presentation load one at a time. Every request goes to the GitHub Pages CDN over your network, as it is.'
+                : 'Side by side is a race: every variant starts at the same moment, sharing your CPU and the downlink, and its results are marked concurrent. Single variant and Presentation load one at a time, so nothing competes. The latency, bandwidth and cache mode are applied by the edge server, to every request a checkout makes.'}
             </Card.Description>
           </Card.Header>
           <Card.Body>
@@ -289,7 +310,8 @@ export function App() {
               <Choice label="Runs" value={runs} onChange={setRuns} items={['1', '5', '10'].map((value) => ({ value, label: value }))} />
               <HStack gap="2">
                 <Button onClick={run} loading={running} disabled={running || labRunning || active.length === 0 || latency === null} data-testid="run">
-                  Run {active.length} variant{active.length === 1 ? '' : 's'} × {runs}
+                  Run {active.length} variant{active.length === 1 ? '' : 's'}
+                  {order === 'concurrent' ? ' together' : ''} × {runs}
                 </Button>
                 <Button variant="outline" onClick={() => setResults([])} disabled={running || results.length === 0}>
                   Clear results
@@ -308,12 +330,27 @@ export function App() {
           </Tabs.List>
           <Tabs.Content value="grid">
             {/* Only the visible tab mounts its frames, so each variant has one frame. */}
+            {/*
+              A row per framework, a column per strategy, so SPA sits over SPA and SSG over SSG.
+              Both rows have to be on screen during the race: Chrome doesn't paint off-screen
+              cross-origin frames. Below md the frames stack, and one off screen can miss its paint.
+            */}
             {view === 'grid' && (
-              <Grid columns={{ base: 1, md: 2, xl: 3 }} gap="4">
-                {VARIANTS.filter((v) => active.includes(v.id)).map((v) => (
-                  <VariantFrame key={v.id} ref={frameRef(v.id)} variant={v} state={frames[v.id] ?? { status: 'idle' }} />
-                ))}
-              </Grid>
+              <Stack ref={rowRef} gap="4" data-testid="race">
+                {(['vue', 'react'] as const).map((framework) => {
+                  const row = VARIANTS.filter((v) => v.framework === framework && active.includes(v.id))
+                  if (row.length === 0) return null
+                  return (
+                    <Grid key={framework} columns={{ base: 1, md: STATIC_SITE ? 2 : 3 }} gap="4" data-testid={`race-row-${framework}`}>
+                      {row.map((v) => (
+                        <Box key={v.id} gridColumn={{ base: 'auto', md: v.strategy === 'spa' ? '1' : v.strategy === 'ssg' ? '2' : '3' }}>
+                          <VariantFrame ref={frameRef(v.id)} variant={v} state={frames[v.id] ?? { status: 'idle' }} />
+                        </Box>
+                      ))}
+                    </Grid>
+                  )
+                })}
+              </Stack>
             )}
           </Tabs.Content>
           <Tabs.Content value="single">

@@ -14,7 +14,10 @@ This is a React + Park UI host app. It embeds the same checkout built six ways (
 ## How it works
 
 - **It's the host.** Each checkout runs in an iframe and sends `prerender-pay:hello`. The showcase answers with `prerender-pay:settings`, including `hostStartTime`, after the **host reply delay** you choose ([`src/lib/host.ts`](src/lib/host.ts)). It listens for `prerender-pay:ready` (the live "usable" badge) and `prerender-pay:metrics` (the numbers). Metrics from an earlier run are ignored by run id.
-- **One at a time.** The runner ([`src/lib/runner.ts`](src/lib/runner.ts)) loads the selected variants one after the other, N times, so they don't compete for the same CPU and network while they're measured. Each frame is scrolled into view before it loads, because Chrome doesn't render off-screen cross-origin frames.
+- **Side by side is a race.** The default tab shows the selected variants as a Vue row over a React row, one column per strategy (SPA, SSG wrapper, SSR), and the runner ([`src/lib/runner.ts`](src/lib/runner.ts)) starts them all at the same moment, N rounds. You watch each one become visible and usable against the others, and against its counterpart in the other framework.
+  - They share your CPU and the downlink while they load, so their numbers are higher than each would get alone, and the lighter variants feel it least. Their results are marked **concurrent** (`order: "concurrent"` in the export, `· concurrent` in the tables) and get their own rows, never mixed with runs loaded alone. Compare concurrent rows with each other.
+  - Chrome doesn't render off-screen cross-origin frames, so both rows have to be on screen during the round. They're scrolled into view before it starts, and each frame's height is the `raceFrame` size token, the showcase's own, in [`panda.config.ts`](panda.config.ts): half the window less the card chrome, between 14rem and 24rem. From 1280 × 720 up, all six frames are wholly on screen. Below Panda's `md` (768 px wide) the frames stack, and one below the fold can report no LCP.
+- **One at a time.** **Single variant** and **Presentation** load the variants one after the other, so nothing competes for the CPU and network. Each frame is scrolled into view before it loads. For headline medians, use these tabs or `pnpm run measure`. The cost panel reads the runs loaded alone when there are any, and the concurrent ones otherwise.
 - **Latency, bandwidth and cache mode** are set on the edge server (`POST /__edge/session`), because cookies set on `localhost` don't reach the `{market}.localhost` iframes. So they work in any browser, with no DevTools.
   - **Latency** is a profile (`none`, `low-latency`, `high-latency`) or **Custom**: your own round trips to the CDN edge (static files, SSR assets), to the origin (API calls, SSR documents), and from the SSR server to the API. "Each request" shows what the run pays.
   - **Bandwidth** limits one downlink that every checkout response shares, as on a real connection ([edge README](../edge/README.md)).
@@ -41,7 +44,7 @@ Without the lab, Chrome DevTools → Performance → CPU 4× slowdown, set befor
 
 ### Keep the tab visible
 
-A hidden tab doesn't paint. FCP and LCP are then missing, and React's streamed SSR content may never be revealed. The showcase warns when the tab was hidden during a run. Some embedded browsers (for example, IDE preview panes) don't report paint timings inside iframes at all; use Chrome.
+A hidden tab doesn't paint. FCP and LCP are then missing, and React's streamed SSR content may never be revealed. The showcase warns when the tab was hidden during a run. Some embedded browsers (IDE and app preview panes, for example) drop paint timings inside iframes, most often for the frames that paint first, the SSR ones, so they show "Visible n/a". Use Chrome.
 
 ## Reproducible numbers: `pnpm run measure`
 
@@ -111,7 +114,7 @@ A timing change no bigger than either run's spread (P90 − median) is marked **
 - each variant served its own entry;
 - nothing is logged as an error or warning.
 
-It prints a table of the 60 loads. Run it with the demo running (`pnpm start` at the repo root).
+It prints one line per page, 26 pages × 6 variants = 156 loads. Run it with the demo running (`pnpm start` at the repo root).
 
 ## Run it
 
@@ -149,13 +152,13 @@ Inside the monorepo, use `pnpm -C projects/showcase run build` and `pnpm -C proj
   - per-variant summaries, including the visible → usable gap;
   - the CSV export;
   - the host role: reply delay, `hostStartTime`, stale metrics ignored;
-  - the runner's order and timeout;
+  - the runner's order (one at a time, or every variant of a round started together and tagged concurrent) and timeout;
   - the URL shape;
   - the cost panel;
   - links: pending pages resolve to their fallback, UTM parameters, no social networks.
 - **Dist** ([`test/dist`](test/dist)): the built head has the author meta, `rel=author`, and JSON-LD with the author as a `Person` whose `sameAs` is the GitHub profile only. The footer and the call to action ship.
 - **Browser mode** ([`test/browser`](test/browser)): the built showcase runs against [a fake edge](test/browser/fake-edge.ts) whose checkouts speak the real protocol. The tests check that:
-  - all six variants are measured one at a time;
+  - side by side puts the Vue variants in a row over the React ones, aligned by strategy, keeps every frame on screen, races them, and marks every result row concurrent;
   - SSR server time and build facts reach the table and the cost panel;
   - the host reply delay delays Ready;
   - the framework filter applies;

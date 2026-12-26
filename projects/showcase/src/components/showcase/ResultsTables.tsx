@@ -5,10 +5,13 @@ import { stageLabel, stagesIn } from '@/lib/stages'
 import { GROUPS, type Group, parseResultKey, TIMINGS, type VariantSummary } from '@/lib/stats'
 import { variantById } from '@/lib/variants'
 
-/** A row key is a variant id, plus `+spa` for an SSG project's SPA fallback and `~{scenario}` for an opt-in start-up scenario. */
+/**
+ * A row key is a variant id, plus `+spa` for an SSG project's SPA fallback, `~{scenario}` for an
+ * opt-in start-up scenario, and `@concurrent` for runs started together with the other variants.
+ */
 const rowLabel = (key: string) => {
-  const { variant, spaEntry, startup } = parseResultKey(key)
-  return [variantById(variant).label, spaEntry ? 'SPA entry' : null, startup === 'default' ? null : `${startup} chain`].filter(Boolean).join(' · ')
+  const { variant, spaEntry, startup, order } = parseResultKey(key)
+  return [variantById(variant).label, spaEntry ? 'SPA entry' : null, startup === 'default' ? null : `${startup} chain`, order === 'concurrent' ? 'concurrent' : null].filter(Boolean).join(' · ')
 }
 
 const ms = (value: number | null) => (value === null ? '—' : Math.round(value).toString())
@@ -22,7 +25,10 @@ export function ResultsTables({ summaries, reports, onExport }: { summaries: Var
         <HStack gap="2" justify="space-between" flexWrap="wrap">
           <Stack gap="1">
             <Card.Title>Results</Card.Title>
-            <Card.Description>Median and P90 over the runs, in ms since the checkout's navigation started. Requests and bytes are medians.</Card.Description>
+            <Card.Description>
+              Median and P90 over the runs, in ms since the checkout's navigation started. Requests and bytes are medians. Rows marked concurrent were started together with the other variants, so they shared the CPU and the
+              network: compare them with each other, not with runs loaded alone.
+            </Card.Description>
           </Stack>
           <HStack gap="2">
             <Button size="sm" variant="outline" onClick={() => onExport('json')} disabled={!summaries.length}>

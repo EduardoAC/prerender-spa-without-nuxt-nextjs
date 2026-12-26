@@ -16,7 +16,11 @@ export interface FrameState {
 /** undefined: not known yet. null: measured, but the browser reported no paint (a hidden tab). */
 const ms = (value: number | null | undefined) => (value === undefined ? '…' : value === null ? 'n/a' : `${Math.round(value)} ms`)
 
-/** One checkout in its iframe, with live "visible" and "usable" badges. */
+/**
+ * One checkout in its iframe, with live "visible" and "usable" badges. `tall` is the
+ * Single variant tab; otherwise it's a frame in the Side by side race, kept compact so
+ * both rows fit in the window.
+ */
 export const VariantFrame = forwardRef<HTMLIFrameElement, { variant: Variant; state: FrameState; tall?: boolean; present?: boolean }>(function VariantFrame({ variant, state, tall, present }, ref) {
   const usable = state.status === 'measured' ? state.ready : state.readyAt
   if (present) {
@@ -43,11 +47,11 @@ export const VariantFrame = forwardRef<HTMLIFrameElement, { variant: Variant; st
     )
   }
   return (
-    <Card.Root data-testid={`frame-${variant.id}`} data-status={state.status}>
-      <Card.Header>
+    <Card.Root h="full" data-testid={`frame-${variant.id}`} data-status={state.status}>
+      <Card.Header p={tall ? '6' : '4'} pb={tall ? '6' : '3'}>
         <HStack gap="2" justify="space-between" flexWrap="wrap">
           <Card.Title>{variant.label}</Card.Title>
-          <HStack gap="2">
+          <HStack gap="2" flexWrap="wrap">
             {state.status === 'loading' && <Spinner size="sm" />}
             {state.status === 'measured' && (
               <Badge colorPalette="neutral" variant="outline" data-testid="badge-ttfb">
@@ -69,8 +73,8 @@ export const VariantFrame = forwardRef<HTMLIFrameElement, { variant: Variant; st
         </HStack>
         <Card.Description>{variant.how}</Card.Description>
       </Card.Header>
-      <Card.Body>
-        <Box as="iframe" ref={ref} title={`${variant.label} checkout`} w="full" h={tall ? '4xl' : '3xl'} borderRadius="l2" bg="canvas" />
+      <Card.Body px={tall ? '6' : '4'} pb={tall ? '6' : '4'}>
+        <Box as="iframe" ref={ref} title={`${variant.label} checkout`} w="full" h={tall ? '4xl' : 'raceFrame'} borderRadius="l2" bg="canvas" />
         {state.status === 'idle' && (
           <Text textStyle="sm" color="fg.muted">
             Not loaded yet: press Run.

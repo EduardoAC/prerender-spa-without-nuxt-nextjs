@@ -1,8 +1,12 @@
-// Runs every selected variant N times, ONE AT A TIME, so variants don't
-// compete for the same CPU and network while they're measured.
+// Runs every selected variant N times, in one of two orders:
+// - sequential: ONE AT A TIME, so variants don't compete for the same CPU and
+//   network while they're measured;
+// - concurrent: each round starts every variant at the same moment, a race.
+//   They share the CPU and the downlink, so the numbers are higher than alone,
+//   and their results are tagged (`order: 'concurrent'`) and kept apart.
 import type { MetricsMessage } from '../contract/metrics'
 import type { StartupScenario } from '../contract/startup'
-import type { RunResult } from './stats'
+import type { RunOrder, RunResult } from './stats'
 
 export interface RunPlan {
   variants: string[]
@@ -15,6 +19,8 @@ export interface RunPlan {
   /** The opt-in start-up scenario every SPA and SSG load asks for. */
   startup?: StartupScenario
   timeoutMs?: number
+  /** Sequential unless asked. A single variant always runs alone, so it's sequential. */
+  order?: RunOrder
 }
 
 /** Loads one variant in its frame and resolves with its metrics (null on timeout). */
@@ -27,14 +33,24 @@ export const runId = (variant: string, run: number, stamp: number = Date.now()) 
 
 export async function runPlan(plan: RunPlan, load: LoadVariant, onResult: (result: RunResult) => void, signal?: AbortSignal): Promise<RunResult[]> {
   const results: RunResult[] = []
+  const order: RunOrder = plan.order === 'concurrent' && plan.variants.length > 1 ? 'concurrent' : 'sequential'
+  const measure = async (variant: string, run: number) => {
+    const id = runId(variant, run)
+    const message = await load(variant, id)
+    const result: RunResult = { variant, run, runId: id, profile: plan.profile, cache: plan.cache, hostDelayMs: plan.hostDelayMs, startup: scenarioFor(variant, plan.startup), entry: message?.entry, order, message }
+    results.push(result)
+    onResult(result)
+  }
   for (let run = 1; run <= plan.runs; run += 1) {
+    if (order === 'concurrent') {
+      if (signal?.aborted) return results
+      // Every frame is navigated in the same tick; the round ends when the slowest reports or times out.
+      await Promise.all(plan.variants.map((variant) => measure(variant, run)))
+      continue
+    }
     for (const variant of plan.variants) {
       if (signal?.aborted) return results
-      const id = runId(variant, run)
-      const message = await load(variant, id)
-      const result: RunResult = { variant, run, runId: id, profile: plan.profile, cache: plan.cache, hostDelayMs: plan.hostDelayMs, startup: scenarioFor(variant, plan.startup), entry: message?.entry, message }
-      results.push(result)
-      onResult(result)
+      await measure(variant, run)
     }
   }
   return results

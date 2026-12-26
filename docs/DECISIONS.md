@@ -2,7 +2,7 @@
 
 This is the decision log behind the repository: what was chosen, why, and what broke along the way. It's written for anyone who maintains the repo, upgrades a dependency or copies a pattern into their own app. Each project README covers its own details. This file collects the decisions that cut across projects, plus the reasons that the code alone doesn't show.
 
-Recorded on 25 December 2026, when the repository was built.
+Recorded on 25 December 2026, when the repository was built, and kept up to date since.
 
 ## Version pins
 
@@ -40,6 +40,8 @@ Every project pins exact versions. Each pin is the newest release that's at leas
 | The SSG projects keep a byte-identical copy of their SPA's `src/` in `src/spa/` | The "no rewrite" claim becomes a test. A change to the SPA must be synced, or CI fails. |
 | Every link back to the author comes from `contract/links.json` | One source of truth. `scripts/readme-links.ts` renders the README link blocks, with UTM parameters. Pages that aren't published yet are marked `pending` and link to a fallback. |
 | A leak scan before every commit (`scripts/check-leaks.ts`) | The demo is fictional. The scan looks for secrets and internal hostnames, plus a local-only term list when it's present. |
+| A standalone copy gets `packages: [.]` in its `pnpm-workspace.yaml` | pnpm 12 refuses a workspace file with no `packages` list ("packages field missing or empty"). Narrowing it to the project itself keeps the root's `minimumReleaseAge` and `allowBuilds` in force outside the repo. |
+| CI pins `actions/checkout` v6.1.0 | The repository uses SHA-256 object IDs. Older checkouts initialise a SHA-1 repository and can't fetch a 64-hex commit ("couldn't find remote ref"); v6.0.3 fixed it, and v6.1.0 is the newest release at least 30 days old. |
 
 ## UI: Park UI only
 
@@ -50,6 +52,8 @@ Every project pins exact versions. Each pin is the newest release that's at leas
 | Vue: Ark UI Vue components with the Park UI recipes, in thin wrappers | Upstream Park UI ships almost no Vue components, and the CLI registry serves React and Solid only. |
 | `staticCss` lists the 11 checkout recipes explicitly, in all six variants | The extractor can't see every variant used through `RootProvider`. Every variant ships the same CSS, so the comparison stays fair. |
 | `HStack` always gets an explicit `gap="2"` | Panda's default `HStack` gap is a raw `8px`, which breaks the tokens-only rule. |
+| A `codegen:prepare` hook in every `panda.config.ts` drops one `/* @__PURE__ */` comment | Panda 1.12.3 generates `jsx/is-valid-prop.mjs` without memoisation: it strips `memo(` but keeps the annotation in front of a bare arrow function, and Rolldown warns (`INVALID_ANNOTATION`) on every build. The comment does nothing there, and dropping it keeps the warning on for our own code. |
+| The showcase's race frame height is a size token in its `panda.config.ts` (`raceFrame`), not in `src/theme` | Its `src/theme` is a byte copy of the checkouts' theme (`check-sync`), so the showcase's one size of its own lives outside it. It's a token, so the tokens-only rule holds. |
 | Vue radio cards use Ark's `useRadioGroup` and `RadioGroup.RootProvider` | Panda's Vue `styled()` swallows `modelValue`. |
 | CLI quirks | The CLI needs `compilerOptions.baseUrl` while it runs, but TypeScript 6 deprecates `baseUrl`, so it's added only for the CLI run. CLI 1.0.1 files slot recipes under `recipes`; Panda 1.x still generates their slot classes, so they're kept as generated. |
 
@@ -61,7 +65,7 @@ Every project pins exact versions. Each pin is the newest release that's at leas
 | vue-ssg: the client uses `createApp` (no hydration) and awaits the setup callback before mounting | That's how vite-ssg 28 behaves without `hydration: true`. Vue's mount clears the container, so it replaces. |
 | vue-ssg: stand-ins are skipped when vite-ssg calls `createApp()` with no route | vite-ssg calls it once to read the routes. |
 | vue-ssg: the build drops beasties, `.vite/` and the unrendered `ssg/index.html` | Only the per-route pages and their assets ship. |
-| react-ssg: a 62-line prerender script instead of a framework | A Vite client build, a Vite SSR build, then `renderToString` per page into the client's HTML. The browser entry uses `createRoot`, which replaces the DOM. |
+| react-ssg: a 69-line prerender script instead of a framework | A Vite client build, a Vite SSR build, then `renderToString` per page into the client's HTML. The browser entry uses `createRoot`, which replaces the DOM. |
 | React SPA: method chunks load with a small non-suspending loader, not `React.lazy` | React 19 throttles Suspense reveals by about 300 ms. That made the React SPA's Ready about 360 ms, against 35 ms for Vue, on the same chain. The loader renders nothing until the chunk arrives, and never suspends. |
 | React state: a small external store (`useSyncExternalStore`) with the same three phases as the Vue Pinia store | Both frameworks run the same chain, with the same phases and sources. Framework-agnostic modules (services, payments, SDK stubs, runtime context) are copied verbatim from the Vue SPA. |
 | Ready fires in a layout effect after the reveal (React) | `flushSync` inside an effect would warn. |
@@ -120,12 +124,22 @@ Every project pins exact versions. Each pin is the newest release that's at leas
 | The CDK app runs as `node bin/app.ts` | Node 24 type stripping, so there's no ts-node or build step. A variant that isn't built is skipped with a warning, so `cdk synth` always works. |
 | The SSR variants and the showcase aren't deployed | SSR needs a server on every request. The showcase drives the local edge server's control API. |
 
+## The static demo on GitHub Pages
+
+| Decision | Why |
+|---|---|
+| Every static Vite config reads `SITE_BASE` (default `/`) | A project site on github.io lives under `/{repo}/`. The default keeps every other build unchanged. |
+| The API location comes from `<meta name="prerender-pay:api">`, which `scripts/build-pages.ts` writes into each page | A static host can't key a file by its query string, so the mock API becomes a tree of JSON files, in the layout the AWS deploy uploads. A meta tag, not `import.meta.env`, because `src/services/` is also synced into Nuxt and Next.js, where `import.meta.env` may be undefined. With no document (SSR, prerender) or no meta, the routes stay the dynamic ones. |
+| The showcase asks for the file the CloudFront Function would have picked | Pages runs no code per request, so there's no rewrite: the prerendered page (`/vue-ssg/ssg/pl/pl-PL/deposit/`), or the SPA entry copied to its page path (`/vue-spa/deposit/`), with the market in the query. |
+| Four variants, no network controls, no lab | The SSR variants, latency and bandwidth profiles, cold mode and the CPU lab all need code per request. The static showcase says so, and points to `pnpm start` for the rest. |
+
 ## Measurement
 
 | Decision | Why |
 |---|---|
-| Measure in Playwright Chromium, not an embedded browser pane | Embedded panes report no paint entries and no LCP inside iframes, and pause rendering when hidden, so React SSR's streamed boundary never appears. |
-| The showcase runs variants one after another, and scrolls each frame into view first | Concurrent runs compete for the CPU. Chrome throttles rendering in cross-origin frames that are off-screen. |
+| Measure in Playwright Chromium, not an embedded browser pane | Embedded panes (IDE and app preview panes) drop paint timings inside iframes, most often for the frames that paint first, the SSR ones; a Playwright run of the same showcase reports them every time. They also pause rendering when hidden, so React SSR's streamed boundary never appears. |
+| The showcase's Side by side tab races the variants; Single variant and Presentation load them one at a time | Watching all six start together is the point of the tab. Concurrent runs share the CPU and the downlink, so their results are tagged `order: "concurrent"` and get their own rows, and the cost panel prefers runs loaded alone. For headline numbers, load one at a time or use `pnpm run measure`. |
+| The race is a Vue row over a React row, one column per strategy, and sized to fit the window | Chrome doesn't paint cross-origin frames that are off-screen, so all six have to be on screen during a round: the rows are scrolled into view first, and each frame is half the window less its card's chrome (14rem to 24rem). Aligned columns put each variant over its counterpart in the other framework. |
 | The showcase's "cold" mode is `no-store` at the edge only | The browser's memory cache may still hit. For a truly cold cache, `pnpm run measure` gives each run a fresh browser context. |
 | `pnpm run measure` loads each checkout top-level, with no host | There's no handshake wait, so the numbers are the checkout's own. The showcase can add host delay on purpose. |
 | Resources are classified by file extension before `initiatorType` | A `link` preload of a `.js` file is a script. |

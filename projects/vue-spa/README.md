@@ -88,6 +88,8 @@ Open `http://pl.localhost:4173/vue-spa/v1.2.0/deposit?locale=pl-PL`. The market 
 
 Inside the monorepo: `pnpm -C projects/vue-spa run build`, `pnpm -C projects/vue-spa test`. `pnpm start` at the root runs it with the other variants behind the edge server, and in the showcase. Copied anywhere else, it still installs, builds and tests on its own (`scripts/check-standalone.ts` proves it). Outside the repo, also copy the root `pnpm-workspace.yaml` with its `packages` list narrowed to the project itself (`- .`), so the 30-day release-age gate and the build-script allow-list still apply ([how](../../README.md#run-one-project-on-its-own)).
 
+**On GitHub Pages.** The root's `pnpm run pages:build` also builds it for the static demo: under the site's path (`SITE_BASE`, which its Vite config reads), with the mock API as JSON files that the API client finds through `<meta name="prerender-pay:api">`. With neither, nothing changes ([how](../../README.md#the-static-demo-on-github-pages)).
+
 ## Tests
 
 - **Unit** ([`test/unit`](test/unit)):

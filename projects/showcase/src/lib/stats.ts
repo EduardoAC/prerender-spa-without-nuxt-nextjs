@@ -2,6 +2,8 @@
 import type { ByType, MetricsMessage } from '../contract/metrics'
 import type { StartupScenario } from '../contract/startup'
 
+export type RunOrder = 'sequential' | 'concurrent'
+
 export interface RunResult {
   variant: string
   run: number
@@ -14,6 +16,11 @@ export interface RunResult {
   startup?: StartupScenario
   /** The entry that answered, as the checkout reports it: an SSG project can serve its SPA fallback. */
   entry?: 'spa' | 'ssg' | 'ssr'
+  /**
+   * How the run was loaded: alone (`sequential`, the default) or started at the
+   * same time as the other variants (`concurrent`), sharing the CPU and the downlink.
+   */
+  order?: RunOrder
   /** null when the checkout never reported (timeout). */
   message: MetricsMessage | null
 }
@@ -62,18 +69,27 @@ export interface VariantSummary {
 /**
  * Runs are grouped by variant. An SSG project's SPA fallback is its own row
  * (`vue-ssg+spa`), and so is each opt-in start-up scenario (`vue-spa~serial`).
+ * Runs started together with the other variants are never mixed with runs
+ * loaded alone: they get their own row (`vue-spa@concurrent`).
  */
-export const resultKey = (result: Pick<RunResult, 'variant' | 'entry' | 'startup'>) => {
+export const resultKey = (result: Pick<RunResult, 'variant' | 'entry' | 'startup' | 'order'>) => {
   const fallback = result.entry === 'spa' && result.variant.endsWith('-ssg') ? '+spa' : ''
   const scenario = result.startup && result.startup !== 'default' ? `~${result.startup}` : ''
-  return `${result.variant}${fallback}${scenario}`
+  const together = result.order === 'concurrent' ? '@concurrent' : ''
+  return `${result.variant}${fallback}${scenario}${together}`
 }
 
 /** The parts of a row key, for its label. */
-export function parseResultKey(key: string): { variant: string; spaEntry: boolean; startup: StartupScenario } {
-  const [rest = '', startup] = key.split('~')
+export function parseResultKey(key: string): { variant: string; spaEntry: boolean; startup: StartupScenario; order: RunOrder } {
+  const [base = '', together] = key.split('@')
+  const [rest = '', startup] = base.split('~')
   const spaEntry = rest.endsWith('+spa')
-  return { variant: spaEntry ? rest.slice(0, -4) : rest, spaEntry, startup: startup === 'serial' || startup === 'fixed' ? startup : 'default' }
+  return {
+    variant: spaEntry ? rest.slice(0, -4) : rest,
+    spaEntry,
+    startup: startup === 'serial' || startup === 'fixed' ? startup : 'default',
+    order: together === 'concurrent' ? 'concurrent' : 'sequential',
+  }
 }
 
 export function summarise(variant: string, results: RunResult[]): VariantSummary {
@@ -103,7 +119,7 @@ export function summarise(variant: string, results: RunResult[]): VariantSummary
 }
 
 const CSV_COLUMNS = [
-  'variant', 'entry', 'run', 'profile', 'cache', 'hostDelayMs', 'startup', 'market', 'locale', 'journey',
+  'variant', 'entry', 'run', 'profile', 'cache', 'hostDelayMs', 'startup', 'order', 'market', 'locale', 'journey',
   'ttfb', 'fcp', 'lcp', 'ready', 'readyFromHostStart', 'serverTimingMs',
   'requests', 'requestsJs', 'transferBytes', 'transferBytesJs', 'htmlBytes', 'jsFiles', 'jsBytes',
 ] as const
@@ -127,6 +143,7 @@ export function toCsv(results: RunResult[]): string {
       cache: result.cache,
       hostDelayMs: result.hostDelayMs,
       startup: result.startup ?? 'default',
+      order: result.order ?? 'sequential',
       market: page?.market,
       locale: page?.locale,
       journey: page?.journey,
