@@ -2,7 +2,8 @@
 // the network: latency, bandwidth, cache mode and its control API. The GitHub
 // Pages build (scripts/build-pages.ts at the repo root) is plain files on a
 // CDN, under the repository's path: no edge server, so no network profiles,
-// no SSR variants and no lab. The checkouts load over the reader's own network.
+// no SSR variants and no lab server (the lab runs in the browser there, see
+// browser-lab.ts). The checkouts load over the reader's own network.
 import { VARIANTS, type Variant } from './variants'
 
 export const STATIC_SITE: boolean = import.meta.env.VITE_STATIC_SITE === 'pages'

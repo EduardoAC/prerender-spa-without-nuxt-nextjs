@@ -399,7 +399,7 @@ These are pre-answered so the build can run in one go. The maintainer can overri
 ### M12 — The static demo on GitHub Pages
 
 - `scripts/build-pages.ts` (`pnpm run pages:build`) builds the four static variants and the showcase for the site's path (`SITE_BASE`, read by each Vite config), and assembles `_site/`:
-  - the showcase at the root, built with `VITE_STATIC_SITE=pages`: the static variants only, no network, cache or start-up controls, no lab;
+  - the showcase at the root, built with `VITE_STATIC_SITE=pages`: the static variants only, no network, cache or start-up controls; the lab runs in the browser, with an approximate CPU slowdown and the tab's own recording;
   - each variant under its prefix, with its SPA entry copied to `/{prefix}/{journey}/index.html`, where the CloudFront Function would have served it;
   - the mock API as JSON files, in the AWS layout, named by `<meta name="prerender-pay:api">` in every checkout page. The SPAs' API client reads it; without it, the routes stay dynamic.
 - `scripts/preview-pages.ts` (`pnpm run pages:preview`) serves `_site/` as Pages does: no rewrites, query ignored, 301 to a folder's trailing slash.

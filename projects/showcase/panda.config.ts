@@ -76,6 +76,14 @@ export default defineConfig({
             lg: { value: '52rem' },
             xl: { value: '48rem' },
           },
+          // The in-browser lab's phone: the local lab's 412 × 915 viewport, drawn at half
+          // size, as the filmstrips are (206 × 458), so the recording crops to that size.
+          labPhone: {
+            width: { value: '25.75rem' },
+            height: { value: '57.1875rem' },
+            shownWidth: { value: '12.875rem' },
+            shownHeight: { value: '28.59375rem' },
+          },
         },
         zIndex: zIndex
       },

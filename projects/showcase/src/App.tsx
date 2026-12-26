@@ -465,7 +465,7 @@ export function App() {
       <Alert.Content>
         <Alert.Title>The static half of the demo, on GitHub Pages</Alert.Title>
         <Alert.Description>
-          Pages serves files and runs no code, so this copy has no edge server: no added latency or bandwidth limits, no cold cache, no Nuxt or Next.js variants and no CPU lab.
+          Pages serves files and runs no code, so this copy has no edge server: no added latency or bandwidth limits, no cold cache and no Nuxt or Next.js variants. The lab runs in your browser instead of its own Chromium, with an approximate CPU slowdown.
           Each checkout loads over your own network from the Pages CDN. Pages can't rewrite a request either, so each frame asks for the file the CloudFront Function would have
           picked, with the market in the query. For all six variants and the network controls, clone the repository and run pnpm start.
         </Alert.Description>
@@ -560,12 +560,12 @@ export function App() {
           </Stack>
         </Box>
 
-        {!STATIC_SITE && (
-          <Box hidden={page !== 'lab'} data-page="lab">
+        <Box hidden={page !== 'lab'} data-page="lab">
             <Stack gap="8">
               <PageIntro title="Lab run: a slow phone's CPU, filmed">
-                A web page can't slow down your CPU. The lab can: it loads each checkout in its own Chromium on this machine, slows its CPU through the Chrome DevTools Protocol, and
-                films the load. Pick the checkouts and the network below, then the CPU slowdown.
+                {STATIC_SITE
+                  ? "Chrome's DevTools can slow a browser's CPU; a web page can't. Here the page does the next best thing: it loads each checkout in this tab, keeps the main thread busy for a share of the time so the checkout gets a slower CPU, and films the load if you let it record the tab. For the exact lab, in its own Chromium, clone the repository and run pnpm start."
+                  : 'A web page can\'t slow down your CPU. The lab can: it loads each checkout in its own Chromium on this machine, slows its CPU through the Chrome DevTools Protocol, and films the load. Pick the checkouts and the network below, then the CPU slowdown.'}
               </PageIntro>
               {page === 'lab' && controls('lab')}
               <LabPanel
@@ -577,10 +577,10 @@ export function App() {
                 onRunning={setLabRunning}
                 cpu={labCpu}
                 onCpu={setLabCpu}
+                inBrowser={STATIC_SITE ? { host, url: (variant, id) => staticCheckoutUrl(site, variant, { market, locale, journey }, id) } : undefined}
               />
             </Stack>
           </Box>
-        )}
 
         <Box hidden={page !== 'costs'} data-page="costs">
           <Stack gap="8">

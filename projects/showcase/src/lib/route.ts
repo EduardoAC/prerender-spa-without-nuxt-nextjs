@@ -19,10 +19,10 @@ export const PAGES: PageInfo[] = [
   { page: 'costs', nav: 'What it costs', title: 'What it costs' },
 ]
 
-/** The pages a site has: the lab needs the local lab server, so the static build has none. */
-export const pagesFor = (staticSite: boolean): PageInfo[] => (staticSite ? PAGES.filter((p) => p.page !== 'lab') : PAGES)
+/** The pages a site has: every one, on both builds (the static build's lab runs in the browser). */
+export const pagesFor = (_staticSite: boolean): PageInfo[] => PAGES
 
-/** The page a hash names; anything else, or a page this site doesn't have, is the home page. */
+/** The page a hash names; anything else is the home page. */
 export function parseRoute(hash: string, staticSite: boolean): Page {
   const name = hash.replace(/^#\/?/, '').split(/[/?]/)[0]
   return pagesFor(staticSite).find((p) => p.page === name && p.page !== 'home')?.page ?? 'home'
