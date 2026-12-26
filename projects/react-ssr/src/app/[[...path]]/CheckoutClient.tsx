@@ -35,7 +35,17 @@ export function CheckoutClient({ data, error }: { data: CheckoutData | null; err
   )
 
   // Ready: once, when the hydrated default method is mounted AND the host has answered.
-  const ready = useRef({ form: false, settings: false, reported: false, started: false, collector: undefined as MetricsCollector | undefined })
+  // The host's preselection waits for the default form: switching away before that
+  // form has hydrated (its chunk can arrive after the host's answer) would unmount
+  // it before it reports, and Ready would never fire.
+  const ready = useRef({
+    form: false,
+    settings: false,
+    reported: false,
+    started: false,
+    preselected: undefined as string | undefined,
+    collector: undefined as MetricsCollector | undefined,
+  })
   const maybeReady = useCallback(() => {
     const state = ready.current
     if (state.reported || !state.form || !state.settings || !state.collector) return
@@ -44,9 +54,14 @@ export function CheckoutClient({ data, error }: { data: CheckoutData | null; err
     state.collector.markReady()
   }, [])
   const onCheckoutReady = useCallback(() => {
-    ready.current.form = true
+    const state = ready.current
+    state.form = true
+    if (state.preselected) {
+      select(state.preselected)
+      state.preselected = undefined
+    }
     maybeReady()
-  }, [maybeReady])
+  }, [maybeReady, select])
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs once, after hydration
   useEffect(() => {
@@ -63,7 +78,10 @@ export function CheckoutClient({ data, error }: { data: CheckoutData | null; err
         const settings = assertCompleteSettings(applyUrlSettings(result.settings, data.url))
         performance.mark('prerender-pay:handshake:end')
         collector.setHostStartTime(settings.hostStartTime)
-        if (settings.preselectedMethod) select(settings.preselectedMethod)
+        if (settings.preselectedMethod) {
+          if (ready.current.form) select(settings.preselectedMethod)
+          else ready.current.preselected = settings.preselectedMethod
+        }
         document.documentElement.classList.toggle('dark', settings.theme === 'dark')
         ready.current.settings = true
         maybeReady()
