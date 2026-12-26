@@ -141,7 +141,7 @@ What it shows:
 
 - **Compare within one metric, never across.** LCP and Ready answer different questions: is the form visible, and is it usable?
 - **Credit each change only for the metric it moved.** Prerendering moves paint. To move Ready, ship fewer bytes (compression moved it by about a second here), and shorten the start-up chain: parallelise or prefetch the steps that wait for each other. `?startup=serial` against `?startup=fixed` lets you measure the second.
-- **Compare like with like:** the same build, page, network profile and cache state. The showcase's Single variant and Presentation tabs load variants one after another, and its Side by side race marks its runs concurrent and keeps them apart; the measure script gives each cold run a fresh browser context.
+- **Compare like with like:** the same build, page, network profile and cache state. The showcase's race marks its runs concurrent and keeps them apart, and a single selected variant loads alone; the measure script gives each cold run a fresh browser context.
 - **Report medians and P90s with the run count,** and call results directional unless a real statistical test was done.
 - **Throttle CPU as well as network.** CPU dominates on low-end devices. The measure script throttles both. By hand, in Chrome DevTools: Performance → CPU 4× slowdown, and Network → Slow 4G.
 

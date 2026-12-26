@@ -2,6 +2,7 @@ import { green } from "@/theme/colors/green";
 import { red } from "@/theme/colors/red";
 import { neutral } from "@/theme/colors/neutral";
 import { indigo } from "@/theme/colors/indigo";
+import { amber } from "./src/tokens/amber";
 import { animationStyles } from "@/theme/animation-styles";
 import { zIndex } from "@/theme/tokens/z-index";
 import { shadows } from "@/theme/tokens/shadows";
@@ -38,6 +39,9 @@ export default defineConfig({
   // The showcase isn't measured, so it lists the recipes it uses, with every
   // variant: some are chosen at runtime (badge colours, button states).
   staticCss: {
+    // The timeline bars place their segments and markers on grid lines chosen
+    // at runtime (src/lib/timeline.ts: 200 columns), so every line is generated.
+    css: [{ properties: { gridColumnStart: Array.from({ length: 201 }, (_, i) => String(i + 1)), gridColumnEnd: Array.from({ length: 201 }, (_, i) => String(i + 1)) } }],
     recipes: {
       alert: ['*'], badge: ['*'], button: ['*'], card: ['*'], heading: ['*'], segmentGroup: ['*'],
       spinner: ['*'], table: ['*'], tabs: ['*'], text: ['*'],
@@ -58,13 +62,20 @@ export default defineConfig({
       tokens: {
         colors: colors,
         durations: durations,
-        // The showcase's one size of its own, outside src/theme (an exact copy of
-        // the checkouts' theme, kept so by check-sync): the height of a frame in the
-        // Side by side race. Both rows (Vue over React) have to fit in the window,
-        // because Chrome doesn't paint off-screen cross-origin frames: half the
-        // window less each row's card chrome, kept between 14rem and 24rem.
+        // The showcase's own sizes, outside src/theme (an exact copy of the
+        // checkouts' theme, kept so by check-sync).
         sizes: {
-          raceFrame: { value: 'clamp(14rem, calc(50dvh - 9rem), 24rem)' },
+          // The height of a checkout frame in the Side by side race: tall enough for
+          // the whole checkout at that breakpoint's column width, so nothing is cut
+          // off or scaled. The longest page (PL deposit, three payment methods, or
+          // the longest translations) measured 976 px at 200 px wide (md, three
+          // columns), about 810 px at 290 px (lg) and 760 px at 375 px and wider.
+          raceFrame: {
+            base: { value: '52rem' },
+            md: { value: '62rem' },
+            lg: { value: '52rem' },
+            xl: { value: '48rem' },
+          },
         },
         zIndex: zIndex
       },
@@ -112,7 +123,8 @@ export default defineConfig({
           gray: neutral,
           canvas: { value: { _light: '{colors.gray.1}', _dark: '{colors.gray.1}' } },
           red: red,
-          green: green
+          green: green,
+          amber: amber
         },
 
         shadows: shadows,

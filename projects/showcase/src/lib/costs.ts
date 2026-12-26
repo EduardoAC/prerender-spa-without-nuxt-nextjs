@@ -34,8 +34,8 @@ export function strategyCosts(summaries: Record<string, VariantSummary>, reports
       title: 'SPA',
       verdict: 'Zero extra infrastructure. The customer pays: device CPU and every serial wait before the form appears; a skeleton holds its place meanwhile.',
       lines: [
-        { label: 'Visible (LCP, median)', value: each('spa', (id) => ms(summaries[id]!.timings.lcp.median)) },
-        { label: 'Usable (Ready, median)', value: each('spa', (id) => ms(summaries[id]!.timings.ready.median)) },
+        { label: 'LCP (median)', value: each('spa', (id) => ms(summaries[id]!.timings.lcp.median)) },
+        { label: 'Ready (median)', value: each('spa', (id) => ms(summaries[id]!.timings.ready.median)) },
         { label: 'TTFB (median): the HTML from the CDN edge', value: each('spa', (id) => ms(summaries[id]!.timings.ttfb.median)) },
         { label: 'Requests (median)', value: each('spa', (id) => String(summaries[id]!.requests.total ?? '—')) },
         { label: 'Infrastructure', value: 'A CDN' },
@@ -47,7 +47,7 @@ export function strategyCosts(summaries: Record<string, VariantSummary>, reports
       title: 'SSG wrapper',
       verdict: 'Visible from the first response. You pay at build time, in files, and in the handoff from stand-ins to live data.',
       lines: [
-        { label: 'Visible → usable gap (median)', value: each('ssg', (id) => ms(summaries[id]!.visibleToUsableMs)) },
+        { label: 'LCP → Ready gap (median)', value: each('ssg', (id) => ms(summaries[id]!.visibleToUsableMs)) },
         { label: 'TTFB (median): the HTML from the CDN edge', value: each('ssg', (id) => ms(summaries[id]!.timings.ttfb.median)) },
         { label: 'Pages generated', value: eachReport('ssg', (report) => String(report.pages)) },
         { label: 'Build time', value: eachReport('ssg', (report) => ms(report.buildMs)) },
@@ -63,11 +63,32 @@ export function strategyCosts(summaries: Record<string, VariantSummary>, reports
       lines: [
         { label: 'Server time per request (median)', value: each('ssr', (id) => ms(summaries[id]!.serverTimingMs)) },
         { label: 'TTFB (median): the origin round trip, the API calls and the render', value: each('ssr', (id) => ms(summaries[id]!.timings.ttfb.median)) },
-        { label: 'Visible → usable gap (median)', value: each('ssr', (id) => ms(summaries[id]!.visibleToUsableMs)) },
+        { label: 'LCP → Ready gap (median)', value: each('ssr', (id) => ms(summaries[id]!.visibleToUsableMs)) },
         { label: 'Infrastructure', value: 'A server per request: capacity, cold starts, monitoring' },
         { label: 'Engineering', value: 'A framework migration (Nuxt or Next.js)' },
       ],
       fits: 'Pages that depend on the request: the session, personalisation, content you can’t enumerate.',
     },
   ]
+}
+
+/** One variant's runs as the cost panel reads them: its result row's key, its run count, and the networks they ran on. */
+export interface CostSourceRow {
+  key: string
+  runs: number
+  networks: string[]
+}
+
+/** What the cost panel's numbers come from, in a sentence; null when nothing has been measured. */
+export function describeCostSource(rows: CostSourceRow[]): string | null {
+  const measured = rows.filter((row) => row.runs > 0)
+  if (measured.length === 0) return null
+  const counts = [...new Set(measured.map((row) => row.runs))].sort((a, b) => a - b)
+  const runs = counts.length === 1 ? `${counts[0]} run${counts[0] === 1 ? '' : 's'}` : `${counts[0]} to ${counts.at(-1)} runs`
+  const raced = measured.filter((row) => row.key.endsWith('@concurrent')).length
+  const how = raced === 0 ? 'loaded alone' : raced === measured.length ? 'from the race, loaded together, so slower than each would be alone' : 'some loaded alone, some from the race'
+  // The run's network label, as the export has it: `none` means nothing was added.
+  const networks = [...new Set(measured.flatMap((row) => row.networks))].map((label) => label.replace(/^none\b/, 'no added latency'))
+  const where = networks.length === 1 ? `Network: ${networks[0]}.` : 'Network: more than one, so the medians mix them.'
+  return `From ${runs} of ${measured.length === 1 ? 'one checkout' : `each of ${measured.length} checkouts`}, ${how}. ${where}`
 }

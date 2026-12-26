@@ -11,7 +11,7 @@ The canonical copy of everything the projects share. Each project keeps its **ow
 | `fixtures/flags.json`, `fixtures/config/{market}.json` | The remote feature flags and config that the opt-in `?startup=serial` and `?startup=fixed` scenarios fetch (see `startup.ts`) | `fixtures/` of the edge and of every project with a mock API |
 | `page-model.ts` | Host + query → `{ market, locale, journey, version }`: normalise → split → validate → canonical path and file | every app |
 | `handshake.ts` | The host handshake over `postMessage` | every app |
-| `metrics.ts` | The Ready signal and the metrics collector | every app |
+| `metrics.ts` | The Ready signal and the metrics collector: TTFB, FCP, LCP, Ready, TBT and CLS in one message, then INP and CLS from `web-vitals`, loaded after it | every app |
 | `startup.ts` | The opt-in start-up scenarios (`?startup=serial` or `fixed`): the calls they add and the server waits the edge applies | the SPAs (so the SSG wrappers), the edge and the showcase |
 | `edge/cloudfront-function.js` | The CloudFront Function (viewer request) that maps a request to its prerendered file | edge, SSG projects, infra |
 | `links.json` | Every link back to the author, with pending pages and their fallbacks | every project |

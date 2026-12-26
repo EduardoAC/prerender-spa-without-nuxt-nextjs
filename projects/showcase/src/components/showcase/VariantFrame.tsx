@@ -1,7 +1,9 @@
 import { forwardRef } from 'react'
 import { Box, HStack } from 'styled-system/jsx'
-import { Badge, Card, Heading, Spinner, Text } from '@/components/ui'
+import { AbsoluteCenter, Badge, Card, Spinner, Text } from '@/components/ui'
 import type { Variant } from '@/lib/variants'
+import { MetricTiles } from './MetricTiles'
+import { Timeline } from './Timeline'
 
 export interface FrameState {
   status: 'idle' | 'loading' | 'ready' | 'measured' | 'timeout'
@@ -9,77 +11,75 @@ export interface FrameState {
   readyAt?: number
   /** From the metrics message, ms since the frame's navigation start. */
   ttfb?: number | null
+  fcp?: number | null
   lcp?: number | null
   ready?: number
+  tbt?: number | null
+  cls?: number | null
+  /** From the vitals messages after the metrics: null until the customer interacts. */
+  inp?: number | null
+  /** Stage marks from the metrics, for the timeline. */
+  stages?: Record<string, number>
 }
 
-/** undefined: not known yet. null: measured, but the browser reported no paint (a hidden tab). */
-const ms = (value: number | null | undefined) => (value === undefined ? '…' : value === null ? 'n/a' : `${Math.round(value)} ms`)
 
 /**
- * One checkout in its iframe, with live "visible" and "usable" badges. `tall` is the
- * Single variant tab; otherwise it's a frame in the Side by side race, kept compact so
- * both rows fit in the window.
+ * The checkout in its iframe, at full size: the `raceFrame` height is tall enough for
+ * the longest checkout at the column width of each breakpoint, so nothing is cut off
+ * and nothing is scaled. The height is a token, so the card's height is known before
+ * anything loads, and nothing moves while it does.
  */
-export const VariantFrame = forwardRef<HTMLIFrameElement, { variant: Variant; state: FrameState; tall?: boolean; present?: boolean }>(function VariantFrame({ variant, state, tall, present }, ref) {
-  const usable = state.status === 'measured' ? state.ready : state.readyAt
-  if (present) {
-    // Presentation mode: large type, only LCP vs Ready.
-    return (
-      <Card.Root data-testid={`frame-${variant.id}`} data-status={state.status}>
-        <Card.Header>
-          <Heading as="h2" textStyle="3xl">
-            {variant.label}
-          </Heading>
-          <HStack gap="6" flexWrap="wrap">
-            <Heading as="p" textStyle="4xl" data-testid="present-visible">
-              LCP {ms(state.status === 'measured' ? state.lcp : undefined)}
-            </Heading>
-            <Heading as="p" textStyle="4xl" data-testid="present-usable">
-              Ready {ms(usable)}
-            </Heading>
-          </HStack>
-        </Card.Header>
-        <Card.Body>
-          <Box as="iframe" ref={ref} title={`${variant.label} checkout`} w="full" h="4xl" borderRadius="l2" bg="canvas" />
-        </Card.Body>
-      </Card.Root>
-    )
-  }
+const Checkout = forwardRef<HTMLIFrameElement, { title: string; idle: boolean }>(function Checkout({ title, idle }, ref) {
   return (
-    <Card.Root h="full" data-testid={`frame-${variant.id}`} data-status={state.status}>
-      <Card.Header p={tall ? '6' : '4'} pb={tall ? '6' : '3'}>
-        <HStack gap="2" justify="space-between" flexWrap="wrap">
-          <Card.Title>{variant.label}</Card.Title>
-          <HStack gap="2" flexWrap="wrap">
-            {state.status === 'loading' && <Spinner size="sm" />}
-            {state.status === 'measured' && (
-              <Badge colorPalette="neutral" variant="outline" data-testid="badge-ttfb">
-                First byte {ms(state.ttfb)}
-              </Badge>
-            )}
-            <Badge colorPalette={state.status === 'measured' ? 'green' : 'neutral'} variant="subtle" data-testid="badge-visible">
-              Visible {ms(state.status === 'measured' ? state.lcp : undefined)}
-            </Badge>
-            <Badge colorPalette={usable === undefined ? 'neutral' : 'green'} variant={usable === undefined ? 'subtle' : 'solid'} data-testid="badge-usable">
-              Usable {ms(usable)}
-            </Badge>
-            {state.status === 'timeout' && (
-              <Badge colorPalette="red" variant="solid">
-                No Ready
-              </Badge>
-            )}
-          </HStack>
-        </HStack>
-        <Card.Description>{variant.how}</Card.Description>
-      </Card.Header>
-      <Card.Body px={tall ? '6' : '4'} pb={tall ? '6' : '4'}>
-        <Box as="iframe" ref={ref} title={`${variant.label} checkout`} w="full" h={tall ? '4xl' : 'raceFrame'} borderRadius="l2" bg="canvas" />
-        {state.status === 'idle' && (
+    <Box position="relative" borderRadius="l2" overflow="hidden" bg="canvas">
+      <Box as="iframe" ref={ref} title={title} display="block" w="full" h={{ base: 'raceFrame.base', md: 'raceFrame.md', lg: 'raceFrame.lg', xl: 'raceFrame.xl' }} bg="canvas" />
+      {idle && (
+        <AbsoluteCenter axis="both">
           <Text textStyle="sm" color="fg.muted">
             Not loaded yet: press Run.
           </Text>
-        )}
+        </AbsoluteCenter>
+      )}
+    </Box>
+  )
+})
+
+/** One checkout in the Side by side race: its rated Web Vitals, its timeline from 0 ms to Ready, and the checkout itself. */
+export const VariantFrame = forwardRef<HTMLIFrameElement, { variant: Variant; state: FrameState }>(function VariantFrame({ variant, state }, ref) {
+  const measured = state.status === 'measured'
+  return (
+    <Card.Root h="full" data-testid={`frame-${variant.id}`} data-status={state.status}>
+      <Card.Header p="4" pb="3" gap="2">
+        <HStack gap="2" justify="space-between" minH="7">
+          <Card.Title truncate>{variant.label}</Card.Title>
+          {state.status === 'loading' && <Spinner size="sm" />}
+          {state.status === 'timeout' && (
+            <Badge colorPalette="red" variant="solid">
+              No Ready
+            </Badge>
+          )}
+        </HStack>
+        <Text textStyle="xs" color="fg.muted" truncate title={variant.how}>
+          {variant.how}
+        </Text>
+        <MetricTiles
+          values={{
+            ttfb: measured ? state.ttfb : undefined,
+            fcp: measured ? state.fcp : undefined,
+            lcp: measured ? state.lcp : undefined,
+            // Ready shows live, from the ready message, before the metrics arrive.
+            ready: measured ? state.ready : state.readyAt,
+            tbt: measured ? (state.tbt ?? null) : undefined,
+            inp: measured ? (state.inp ?? null) : undefined,
+            cls: measured ? (state.cls ?? null) : undefined,
+            gap: measured && typeof state.lcp === 'number' && typeof state.ready === 'number' ? Math.max(0, state.ready - state.lcp) : measured ? null : undefined,
+          }}
+        />
+        {/* This load on its own scale, 0 ms to its Ready. */}
+        <Timeline input={measured ? { ttfb: state.ttfb, lcp: state.lcp, ready: state.ready, stages: state.stages } : { ttfb: null, lcp: null, ready: null }} scale={measured ? (state.ready ?? 0) : 0} testId="timeline" />
+      </Card.Header>
+      <Card.Body px="4" pb="4">
+        <Checkout ref={ref} title={`${variant.label} checkout`} idle={state.status === 'idle'} />
       </Card.Body>
     </Card.Root>
   )

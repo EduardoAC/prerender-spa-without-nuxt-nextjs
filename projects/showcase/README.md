@@ -7,33 +7,44 @@ This is a React + Park UI host app. It embeds the same checkout built six ways (
 ## What you can answer after five minutes
 
 - **Can I use SSG without Nuxt or Next.js?** The two SSG wrappers are visible from the first response, and their SPA source is unchanged.
-- **Which is faster, and what does each cost?** The results table has TTFB, FCP, LCP and Ready (median and P90), requests and bytes by type, SSR server time, and the build facts. The cost panel turns them into the trade-off.
+- **Which is faster, and what does each cost?** The results table has TTFB, FCP, LCP and Ready (median and P90), TBT, INP and CLS medians, requests and bytes by type, SSR server time, and the build facts. The cost panel turns them into the trade-off.
 - **Why did LCP improve but time to interactive didn't?** "Visible → usable" is the gap between LCP and Ready. It's large for the SSG wrappers on a slow host or network, because the live calls still gate Ready.
 - **How do I serve a prerendered page per market or locale?** Every iframe URL has the production shape (`{market}.localhost/{variant}/v1.2.0/…?locale=…`), and the edge's CloudFront Function picks the file.
 
 ## How it works
 
-- **It's the host.** Each checkout runs in an iframe and sends `prerender-pay:hello`. The showcase answers with `prerender-pay:settings`, including `hostStartTime`, after the **host reply delay** you choose ([`src/lib/host.ts`](src/lib/host.ts)). It listens for `prerender-pay:ready` (the live "usable" badge) and `prerender-pay:metrics` (the numbers). Metrics from an earlier run are ignored by run id.
-- **Side by side is a race.** The default tab shows the selected variants as a Vue row over a React row, one column per strategy (SPA, SSG wrapper, SSR), and the runner ([`src/lib/runner.ts`](src/lib/runner.ts)) starts them all at the same moment, N rounds. You watch each one become visible and usable against the others, and against its counterpart in the other framework.
+- **It's the host.** Each checkout runs in an iframe and sends `prerender-pay:hello`. The showcase answers with `prerender-pay:settings`, including `hostStartTime`, after the **host reply delay** you choose ([`src/lib/host.ts`](src/lib/host.ts)). It listens for `prerender-pay:ready` (the live Ready time) and `prerender-pay:metrics` (the numbers). Metrics from an earlier run are ignored by run id.
+- **A home page and three experiments.** The home page shows the six variants on one grid (Vue and React by SPA, SSG wrapper and SSR) and links the three experiments, each on its own page: the **Side by side race** (`#/race`), the **Lab run** (`#/lab`) and **What it costs** (`#/costs`). The pages are addressed by the URL hash ([`src/lib/route.ts`](src/lib/route.ts)), so they work behind the edge and on GitHub Pages, where nothing rewrites a path to `index.html`. A header on every page links them, and "About this demo" and the footer close every page.
+  - The pages share one state. The race and the lab show the same controls (the lab has no cache, host reply, runs or SSG entry: it always loads cold, once, without a host), so a change on one page holds on the other, and the costs page reads the race's results.
+  - **The costs page measures too.** **Measure the costs** loads every checkout of the chosen framework alone, one after the other, 3, 5 or 10 times, on the race's page and network with its own cache choice. Each one runs as shipped: the default start-up chain, the SSG variants' prerendered page, and a host that replies at once, so it measures the baseline the costs are weighed on. Its rows replace earlier runs loaded alone. While it runs, the checkout being loaded shows beside the settings, because a browser only measures a frame it paints, and it's hidden again once the run is done: its numbers go to the cost cards, not to a card of their own. A line above the cards says what their numbers come from: how many runs, loaded alone or raced, and on which network. Every page stays mounted and only the current one is shown, so the race keeps its loaded checkouts and the lab its filmstrips while you look elsewhere.
+  - While a race or a lab run is in progress, the header's links don't navigate: leaving the race hides its frames, and a hidden frame doesn't paint.
+- **Side by side is a race.** The race page shows the selected variants as a Vue row over a React row, one column per strategy (SPA, SSG wrapper, SSR), and the runner ([`src/lib/runner.ts`](src/lib/runner.ts)) starts them all at the same moment, N rounds. You watch each one reach FCP, LCP and Ready against the others, and against its counterpart in the other framework.
   - They share your CPU and the downlink while they load, so their numbers are higher than each would get alone, and the lighter variants feel it least. Their results are marked **concurrent** (`order: "concurrent"` in the export, `· concurrent` in the tables) and get their own rows, never mixed with runs loaded alone. Compare concurrent rows with each other.
-  - Chrome doesn't render off-screen cross-origin frames, so both rows have to be on screen during the round. They're scrolled into view before it starts, and each frame's height is the `raceFrame` size token, the showcase's own, in [`panda.config.ts`](panda.config.ts): half the window less the card chrome, between 14rem and 24rem. From 1280 × 720 up, all six frames are wholly on screen. Below Panda's `md` (768 px wide) the frames stack, and one below the fold can report no LCP.
-- **One at a time.** **Single variant** and **Presentation** load the variants one after the other, so nothing competes for the CPU and network. Each frame is scrolled into view before it loads. For headline medians, use these tabs or `pnpm run measure`. The cost panel reads the runs loaded alone when there are any, and the concurrent ones otherwise.
+- **One at a time.** Select a single variant and it loads alone, so nothing competes for the CPU and network. For headline medians, do that or use `pnpm run measure`. The cost panel reads the runs loaded alone when there are any, and the concurrent ones otherwise.
+- **The whole checkout, at full size, and nothing moves.** Each frame is as tall as the longest checkout at its column width, the `raceFrame` size tokens in [`panda.config.ts`](panda.config.ts): 52rem below `md`, 62rem at `md` (three narrow columns), 52rem at `lg`, 48rem from `xl`. Nothing is scaled or cut off. A card's height is fixed before anything loads: its number cards and its timeline are always there ("…" until measured). The status sits on the title line, and the description is one line. Nothing shifts while the checkouts render.
+- **Web Vitals, rated.** Each card has a number card per metric: TTFB, FCP, LCP and Ready, then TBT, INP, CLS and the LCP → Ready gap ([`MetricTiles.tsx`](src/components/showcase/MetricTiles.tsx)). Each is coloured by the Web Vitals thresholds ([`src/lib/vitals.ts`](src/lib/vitals.ts)): green good, amber needs improvement, red poor. Hover one for what it measures and its thresholds, so colour isn't the only cue. Ready is this demo's own mark, when the form is usable, and has no threshold, nor does the gap.
+  - **TBT** (Total Blocking Time, FCP to Ready) is a lab metric, from the checkout's long tasks. On a fast machine it's often 0; it tells most in the lab, with the CPU slowed down.
+  - **INP** (Interaction to Next Paint) appears once you interact with a checkout, and **CLS** updates if the page moves later. The checkouts load the `web-vitals` library only after they've sent their metrics, so it never counts in them, and post the values in `prerender-pay:vitals` messages ([contract](src/contract/metrics.ts)).
+  - The thresholds are Google's, applied to the 75th percentile of real visits. Here they rate one load, or a median: a guide, not a field verdict.
+- **A timeline per load.** Under the numbers, a bar from 0 ms to Ready ([`Timeline.tsx`](src/components/showcase/Timeline.tsx), [`src/lib/timeline.ts`](src/lib/timeline.ts)): the serial start-up steps as segments (waiting for the first byte, then `config`, `session` and `catalog`, then rendering until Ready), ticks for TTFB, LCP and Ready, and the LCP → Ready gap marked and labelled. Hover a segment for its times. A server-rendered page fetches its session and catalogue on the server, so it shows the first byte, `config` and Ready only.
+- **Timelines on one scale.** Below the race, every result row's median load is stacked on one time scale, the slowest median Ready, with its rated medians under it. It makes the gap easy to compare: the SSG wrapper paints at once and then waits for its data, the SPA paints when it's ready.
+- **The React row can miss its paint.** Two full-height rows don't fit in most windows. The race starts scrolled to the top of the Vue row, so the React row's checkouts begin below the fold, and Chrome doesn't paint cross-origin frames that are wholly off screen. Their LCP can read "n/a" and their timings can be late until you scroll. Below Panda's `md` (768 px wide) the cards stack, with the same effect. For numbers you can rely on, select one framework, or one variant.
 - **Latency, bandwidth and cache mode** are set on the edge server (`POST /__edge/session`), because cookies set on `localhost` don't reach the `{market}.localhost` iframes. So they work in any browser, with no DevTools.
   - **Latency** is a profile (`none`, `low-latency`, `high-latency`) or **Custom**: your own round trips to the CDN edge (static files, SSR assets), to the origin (API calls, SSR documents), and from the SSR server to the API. "Each request" shows what the run pays.
   - **Bandwidth** limits one downlink that every checkout response shares, as on a real connection ([edge README](../edge/README.md)).
-  - Each frame shows its **first byte** once measured, so you can see a server-rendered document pay the origin's round trip.
+  - Each card shows its **TTFB** once measured, so you can see a server-rendered document pay the origin's round trip.
+  - **Simulate a slow phone** is a preset over these controls: it picks the high-latency profile, slow 4G, and a 4× CPU slowdown for the lab. Switch it off and the controls go back to what they were. A page can't slow your CPU, so in-browser runs get the network part; the lab gets all of it. The other controls work as before, and changing one by hand turns the preset off. On the static GitHub Pages build there's no edge, so it isn't shown.
   - **Your device** shows the CPU cores and memory the browser reports. A page can't slow your CPU or limit its memory, so in-browser runs use your device as it is. Cold mode makes the edge answer with `Cache-Control: no-store`. Files the browser cached during earlier warm runs can still come from its memory cache; for strictly cold numbers, use `pnpm run measure`, which starts a fresh browser context for every run.
 - **The host's per-market flag.** In production the host chooses the entry per market. The "SSG entry" control is that flag: "SPA fallback" adds `?entry=spa`, the edge serves the SSG project's SPA entry, and its runs get their own row ("· SPA entry"). The SPA is always deployed next to the prerendered pages, as the fallback.
 - **The start-up chain.** "Start-up chain" adds `?startup=serial` or `?startup=fixed` to the SPA and SSG frames: the chain with remote flags and config awaited one after the other, or the same calls shortened ([contract](src/contract/startup.ts), [Vue SPA](../vue-spa#opt-in-start-up-scenarios-the-chain-before-and-after-shortening-it)). Each scenario gets its own row ("· serial chain"). The SSR variants ignore it. The lab uses the same choice.
   - **Flags service** (shown with either scenario) makes the flags service answer after 1 s or 3 s instead of its usual 120 ms, on the edge, through the session. It shows the tail: the serial chain waits for it before anything else, the fixed chain renders with its local flags and lets the late answer arrive in the background. The run's network label says `flags 3000 ms`.
-- **Presentation mode** (the third tab) shows two variants side by side in large type, with only LCP and Ready. It's made for a projector: the SPA against its SSG wrapper on the high-latency profile.
 - **Build facts** come from each variant's `/{variant}/build-report.json`.
-- **Export** the raw runs as CSV (one row per run) or JSON (runs, summaries and build reports).
-- **Attribution.** The page has a "Created by" footer, an "About this demo" panel, and a "Read the full write-up on eduardoac.dev" call to action. Its head carries `meta author`, `rel=author` and JSON-LD `SoftwareSourceCode`, all written from [`src/contract/links.json`](src/contract/links.json) at build time ([`scripts/head.ts`](scripts/head.ts)). The six checkouts themselves carry only `<meta name="author">`, so they're measured the same way.
+- **Export** the raw runs as CSV (one row per run, with `tbt`, `inp` and `cls`) or JSON (runs, summaries and build reports).
+- **Attribution.** Every page ends with an "About this demo" panel and a "Created by" footer, and the home page leads with a "Read the full write-up on eduardoac.dev" call to action. Its head carries `meta author`, `rel=author` and JSON-LD `SoftwareSourceCode`, all written from [`src/contract/links.json`](src/contract/links.json) at build time ([`scripts/head.ts`](scripts/head.ts)). The six checkouts themselves carry only `<meta name="author">`, so they're measured the same way.
 
 ### CPU throttling: the lab
 
-A page can't throttle the CPU, so the showcase has a **lab**: [`scripts/lab.ts`](scripts/lab.ts), a small local server that `pnpm start` runs on `http://localhost:8090` (or on its own: `pnpm -C projects/showcase run lab`). Press **Run in the lab** and, for each selected variant, it:
+A page can't throttle the CPU, so the showcase has a **lab**: [`scripts/lab.ts`](scripts/lab.ts), a small local server that `pnpm start` runs on `http://localhost:8090` (or on its own: `pnpm -C projects/showcase run lab`). On the **Lab run** page, press **Run in the lab** and, for each selected variant, it:
 - sets the edge session from the controls (latency, bandwidth), with a cold cache;
 - opens a fresh Playwright Chromium context, 412 × 915 like a phone, and slows its CPU (1×, 2×, 4× or 6×) through the Chrome DevTools Protocol;
 - films the load with the CDP screencast until just after Ready.
@@ -44,7 +55,7 @@ Without the lab, Chrome DevTools → Performance → CPU 4× slowdown, set befor
 
 ### Keep the tab visible
 
-A hidden tab doesn't paint. FCP and LCP are then missing, and React's streamed SSR content may never be revealed. The showcase warns when the tab was hidden during a run. Some embedded browsers (IDE and app preview panes, for example) drop paint timings inside iframes, most often for the frames that paint first, the SSR ones, so they show "Visible n/a". Use Chrome.
+A hidden tab doesn't paint. FCP and LCP are then missing, and React's streamed SSR content may never be revealed. The showcase warns when the tab was hidden during a run. Some embedded browsers (IDE and app preview panes, for example) drop paint timings inside iframes, most often for the frames that paint first, the SSR ones, so their LCP reads "n/a". Use Chrome.
 
 ## Reproducible numbers: `pnpm run measure`
 
@@ -126,7 +137,7 @@ Opened over HTTPS (**https://localhost**, after `pnpm run setup:domains`, see th
 
 Built with `VITE_STATIC_SITE=pages` (the root's `pnpm run pages:build` does it, with `SITE_BASE` set to the site's path), the showcase runs without an edge server:
 
-- it offers the four static variants only, and leaves out the network, cache and start-up controls and the lab;
+- it offers the four static variants only, and leaves out the network, cache and start-up controls, the Slow phone preset and the lab;
 - nothing rewrites a request on Pages, so each frame asks for the file the CloudFront Function would have picked: the prerendered page (`/vue-ssg/ssg/pl/pl-PL/deposit/`), or the SPA entry at the page path (`/vue-spa/deposit/`). The market goes in the query (`?market=pl`), because one host serves every market;
 - it reads the build reports from the site's own path, and labels each result "GitHub Pages, your own network".
 
@@ -154,17 +165,21 @@ Inside the monorepo, use `pnpm -C projects/showcase run build` and `pnpm -C proj
   - the host role: reply delay, `hostStartTime`, stale metrics ignored;
   - the runner's order (one at a time, or every variant of a round started together and tagged concurrent) and timeout;
   - the URL shape;
-  - the cost panel;
+  - the cost panel, and the sentence that says what its numbers come from;
+  - the page routes: the hash names the page, and the static build has no lab page;
   - links: pending pages resolve to their fallback, UTM parameters, no social networks.
 - **Dist** ([`test/dist`](test/dist)): the built head has the author meta, `rel=author`, and JSON-LD with the author as a `Person` whose `sameAs` is the GitHub profile only. The footer and the call to action ship.
 - **Browser mode** ([`test/browser`](test/browser)): the built showcase runs against [a fake edge](test/browser/fake-edge.ts) whose checkouts speak the real protocol. The tests check that:
-  - side by side puts the Vue variants in a row over the React ones, aligned by strategy, keeps every frame on screen, races them, and marks every result row concurrent;
-  - SSR server time and build facts reach the table and the cost panel;
+  - the home page shows the six variants on one grid and links every experiment, and the header marks the page you're on;
+  - the race page has no tabs; side by side puts the Vue variants in a row over the React ones, aligned by strategy, starts with the Vue row on screen, races them, and marks every result row concurrent;
+  - SSR server time and build facts reach the table, and the costs page, a page of its own, fills in from the race, which keeps its loaded checkouts meanwhile;
+  - the lab page shows its own controls, and the costs page says where its numbers come from before there are any;
+  - the costs page shows only the settings its measurement uses, loads each checkout alone in its own frame, leaves the race's cards untouched, and fills in the costs;
   - the host reply delay delays Ready;
   - the framework filter applies;
-  - presentation mode shows two variants with LCP and Ready;
+  - no card changes size while it loads, and every checkout frame is drawn at its full token height, not scaled;
   - the SSG entry flag asks only the SSG variants for their SPA fallback;
-  - the attribution is rendered.
+  - the attribution is rendered, with "About this demo" at the bottom of every page.
 
 <!-- links:browser-tests-reading -->
 Related reading on testing customer journeys from the outside in:
@@ -177,6 +192,9 @@ Related reading on testing customer journeys from the outside in:
 ## Styling
 
 The Park UI components (button, card, badge, segment group, tabs, table, alert and others) are a synced copy of [`react-spa`](../react-spa#styling-park-ui-for-react)'s CLI output, with the same theme and the same Panda CSS 1.12.3 and TypeScript 6.0.3 pins. Layout uses Panda patterns with token values only.
+
+- The "needs improvement" colour is an **amber** palette, Radix Colors' amber scale (MIT), in [`src/tokens/amber.ts`](src/tokens/amber.ts). It's the showcase's own: `src/theme` is a byte copy of the checkouts' theme, which has no amber.
+- The timeline bars are a 200-column Panda `Grid`. Their segments start and end on grid lines chosen at runtime, so [`panda.config.ts`](panda.config.ts) generates every `gridColumnStart` and `gridColumnEnd` value with `staticCss`. No value is computed into a style.
 
 ## How it compares
 

@@ -49,7 +49,8 @@
     "vite-ssg": "28.3.0",
     "vue": "3.5.46",
     "vue-i18n": "11.4.23",
-    "vue-router": "5.5.1"
+    "vue-router": "5.5.1",
+    "web-vitals": "6.2.3"
   },
   "devDependencies": {
     "@intlify/unplugin-vue-i18n": "11.2.8",

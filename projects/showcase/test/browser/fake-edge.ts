@@ -28,9 +28,13 @@ addEventListener('message', (event) => {
     decodedBytes: { total: 5120, byType: { document: 1024, script: 2048, css: 1024, fetch: 1024, font: 0, img: 0, other: 0 } },
     htmlBytes: 1024, jsFiles: 2, jsBytes: 2048, ...(strategy === 'ssr' ? { serverTimingMs: 15 } : {}),
     stages: { 'handshake:start': 5, 'handshake:end': Math.max(6, ready - 1), ready },
+    // Rated by the showcase: TBT good, CLS needs improvement.
+    tbt: 120, cls: 0.12,
   }
   parent.postMessage({ type: 'prerender-pay:ready', variant }, '*')
   parent.postMessage({ type: 'prerender-pay:metrics', variant, runId: run, page: { market: 'pl', locale: 'pl-PL', journey: 'deposit' }, metrics }, '*')
+  // As web-vitals does after an interaction: INP 260 ms is "needs improvement".
+  setTimeout(() => parent.postMessage({ type: 'prerender-pay:vitals', variant, entry: strategy, runId: run, inp: 260, cls: 0.12 }, '*'), 50)
 })
 </script></body></html>`
 
@@ -65,6 +69,14 @@ export function startFakeEdge(): Promise<FakeEdge> {
     send(200, mimeFor(file), readFileSync(file))
   })
   return new Promise((resolve) =>
-    server.listen(0, '127.0.0.1', () => resolve({ port: (server.address() as AddressInfo).port, sessions, close: () => new Promise((r) => server.close(() => r())) })),
+    server.listen(0, '127.0.0.1', () => resolve({ port: (server.address() as AddressInfo).port, sessions, close: () =>
+        new Promise((r) => {
+          server.close(() => r())
+          // close() waits for every open connection, and the test browser keeps some open
+          // (13 at the end of a run) until it shuts down, which is after this teardown: if
+          // one is mid-request, the run never exits. The tests are done, so drop them all.
+          server.closeAllConnections()
+        }),
+    })),
   )
 }

@@ -1,7 +1,7 @@
 // The host role (PLAN.md §0.4): the showcase embeds each checkout in an iframe
 // and answers its handshake, the way a real host app would.
 import type { Channel, HostSettings, Theme } from '../contract/handshake'
-import type { MetricsMessage } from '../contract/metrics'
+import type { MetricsMessage, VitalsMessage } from '../contract/metrics'
 
 export interface HostOptions {
   /** Delay before answering `prerender-pay:hello`: a slow host. */
@@ -14,6 +14,8 @@ export interface FrameEvents {
   onHello?(at: number): void
   onReady?(at: number): void
   onMetrics?(message: MetricsMessage): void
+  /** INP and CLS after the metrics, whenever they change. */
+  onVitals?(message: VitalsMessage): void
 }
 
 interface Slot {
@@ -55,6 +57,8 @@ export function createHost(win: HostWindow, initial: HostOptions, now: () => num
     } else if (data.type === 'prerender-pay:metrics' && data.runId === slot.runId) {
       // Metrics from an earlier run of the same frame are ignored.
       slot.events.onMetrics?.(data as MetricsMessage)
+    } else if (data.type === 'prerender-pay:vitals' && data.runId === slot.runId) {
+      slot.events.onVitals?.(data as VitalsMessage)
     }
   }
   win.addEventListener('message', listener)

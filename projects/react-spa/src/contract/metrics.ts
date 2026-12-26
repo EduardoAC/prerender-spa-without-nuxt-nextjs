@@ -5,7 +5,13 @@
  * - Ready is reported once, when the default method's form is mounted with
  *   live data and handlers attached.
  * - LCP is finalised at Ready + 500 ms (or on `visibilitychange`), then one
- *   `prerender-pay:metrics` message goes to the host.
+ *   `prerender-pay:metrics` message goes to the host, with TBT and CLS so far.
+ * - Only then is the `web-vitals` library loaded, so it never counts in the
+ *   metrics it reports: INP (once the customer interacts) and CLS (as it
+ *   grows) follow in `prerender-pay:vitals` messages.
+ * - Next to its `prerender-pay:{stage}` marks, the page gets the plain names
+ *   of the serial start-up steps (`config`, `session`, `catalog`, `ready`),
+ *   at the same times, for any tool that reads them.
  * - Side-effect guard: without `window` (build-time prerender, server render)
  *   the collector is a no-op, so a prerender never counts as a visit.
  *
@@ -30,6 +36,14 @@ export interface MetricsPayload {
   jsBytes: number
   serverTimingMs?: number
   /**
+   * Total Blocking Time from FCP to Ready: the part over 50 ms of every long
+   * task. A lab metric, meaningful when the CPU is throttled. null when the
+   * browser reports no long tasks or no FCP.
+   */
+  tbt?: number | null
+  /** Cumulative Layout Shift up to the metrics message (largest session window). null when unsupported. */
+  cls?: number | null
+  /**
    * The start-up chain: every `prerender-pay:{stage}` performance mark the
    * page made, as ms since navigation start, keyed by stage (`handshake:start`,
    * `live-data:end`, …). Each variant marks the stages it has.
@@ -39,6 +53,20 @@ export interface MetricsPayload {
 
 /** The prefix of the start-up chain's performance marks. */
 export const STAGE_MARK_PREFIX = 'prerender-pay:'
+
+/**
+ * The plain names of the serial start-up steps, marked at the same time as the
+ * stage each one ends: the settings that configure the checkout, the live
+ * session (player and eligibility), the catalogue of payment methods, and
+ * Ready. A variant gets the ones it has: a server-rendered page fetches its
+ * session and catalogue on the server, so it marks `config` and `ready` only.
+ */
+export const PLAIN_MARKS: Readonly<Record<string, string>> = {
+  'handshake:end': 'config',
+  'live-data:end': 'session',
+  'payments:resolved': 'catalog',
+  ready: 'ready',
+}
 
 /** The first time each stage was marked, ms since navigation start. Exported for tests. */
 export function collectStages(marks: ReadonlyArray<{ name: string; startTime: number }>): Record<string, number> {
@@ -155,6 +183,72 @@ function round(value: number): number {
   return Math.round(value * 10) / 10
 }
 
+/**
+ * Total Blocking Time between FCP and Ready, Lighthouse's way: of every long
+ * task, the part after FCP (and before Ready) over 50 ms. Exported for tests.
+ */
+export function totalBlockingTime(tasks: ReadonlyArray<{ startTime: number; duration: number }>, fcp: number | null, readyAt: number): number | null {
+  if (fcp === null) return null
+  let total = 0
+  for (const task of tasks) {
+    const start = Math.max(task.startTime, fcp)
+    const end = Math.min(task.startTime + task.duration, readyAt)
+    if (end - start > 50) total += end - start - 50
+  }
+  return round(total)
+}
+
+/**
+ * Cumulative Layout Shift: the largest session window of shifts not caused by
+ * input (shifts less than 1 s apart, a window at most 5 s long). Exported for tests.
+ */
+export function cumulativeLayoutShift(shifts: ReadonlyArray<{ startTime: number; value: number; hadRecentInput: boolean }>): number {
+  let largest = 0
+  let current = 0
+  let first = 0
+  let last = 0
+  for (const shift of shifts) {
+    if (shift.hadRecentInput) continue
+    if (current > 0 && shift.startTime - last < 1000 && shift.startTime - first < 5000) {
+      current += shift.value
+    } else {
+      current = shift.value
+      first = shift.startTime
+    }
+    last = shift.startTime
+    largest = Math.max(largest, current)
+  }
+  return Math.round(largest * 1000) / 1000
+}
+
+/** Sent after the metrics, whenever INP or CLS changes. Matched to its run by `runId`. */
+export interface VitalsMessage {
+  type: 'prerender-pay:vitals'
+  variant: string
+  entry?: Entry
+  runId: string | null
+  /** Interaction to Next Paint, ms. null until the customer interacts. */
+  inp: number | null
+  cls: number | null
+}
+
+/** Observe one entry type, buffered. `stop` reads what's still queued, then disconnects. null where unsupported. */
+function observe(type: string, onEntries: (entries: PerformanceEntryList) => void): { stop(): void } | null {
+  try {
+    if (!PerformanceObserver.supportedEntryTypes?.includes(type)) return null
+    const observer = new PerformanceObserver((list) => onEntries(list.getEntries()))
+    observer.observe({ type, buffered: true })
+    return {
+      stop() {
+        onEntries(observer.takeRecords())
+        observer.disconnect()
+      },
+    }
+  } catch {
+    return null
+  }
+}
+
 const noopCollector: MetricsCollector = {
   setHostStartTime() {},
   markReady() {},
@@ -194,6 +288,43 @@ export function createMetricsCollector(options: CollectorOptions): MetricsCollec
     observer = null // LCP is not supported in this browser.
   }
 
+  const longTasks: Array<{ startTime: number; duration: number }> = []
+  const longTaskObserver = observe('longtask', (entries) => {
+    for (const entry of entries) longTasks.push({ startTime: entry.startTime, duration: entry.duration })
+  })
+  const shifts: Array<{ startTime: number; value: number; hadRecentInput: boolean }> = []
+  const shiftObserver = observe('layout-shift', (entries) => {
+    for (const entry of entries) {
+      const shift = entry as PerformanceEntry & { value: number; hadRecentInput: boolean }
+      shifts.push({ startTime: shift.startTime, value: shift.value, hadRecentInput: shift.hadRecentInput })
+    }
+  })
+  // The plain step names, at the time of the stage each one ends (first time only).
+  const plainMarked = new Set<string>()
+  const markObserver = observe('mark', (entries) => {
+    for (const entry of entries) {
+      if (!entry.name.startsWith(STAGE_MARK_PREFIX)) continue
+      const plain = PLAIN_MARKS[entry.name.slice(STAGE_MARK_PREFIX.length)]
+      if (!plain || plainMarked.has(plain)) continue
+      plainMarked.add(plain)
+      performance.mark(plain, { startTime: entry.startTime })
+    }
+  })
+
+  // After the metrics are sent: web-vitals, for INP and CLS as they change.
+  const watchVitals = (cls: number | null) => {
+    let inp: number | null = null
+    let latestCls = cls
+    const report = () => send({ type: 'prerender-pay:vitals', variant: options.variant, entry: options.entry, runId, inp, cls: latestCls } satisfies VitalsMessage)
+    import('web-vitals').then(
+      ({ onINP, onCLS }) => {
+        onINP((metric) => ((inp = round(metric.value)), report()), { reportAllChanges: true })
+        onCLS((metric) => ((latestCls = Math.round(metric.value * 1000) / 1000), report()), { reportAllChanges: true })
+      },
+      () => {}, // the library didn't load: the metrics message stands on its own
+    )
+  }
+
   const finalise = () => {
     if (sent || readyAt === null) return
     sent = true
@@ -204,15 +335,20 @@ export function createMetricsCollector(options: CollectorOptions): MetricsCollec
       }
       observer.disconnect()
     }
+    for (const other of [longTaskObserver, shiftObserver, markObserver]) other?.stop()
+    const metrics = snapshotMetrics(readyAt, hostStartTime, lcp)
+    metrics.tbt = longTaskObserver ? totalBlockingTime(longTasks, metrics.fcp, readyAt) : null
+    metrics.cls = shiftObserver ? cumulativeLayoutShift(shifts) : null
     const message: MetricsMessage = {
       type: 'prerender-pay:metrics',
       variant: options.variant,
       entry: options.entry,
       runId,
       page: options.page,
-      metrics: snapshotMetrics(readyAt, hostStartTime, lcp),
+      metrics,
     }
     send(message)
+    watchVitals(metrics.cls)
   }
 
   return {
