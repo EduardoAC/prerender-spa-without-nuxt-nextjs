@@ -13,7 +13,7 @@
 // articles.continuousDeployment). The fictional brand and hosts
 // (Prerender Pay, checkout.prerender-pay.*) need no exception.
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -50,7 +50,8 @@ const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclud
 const findings: string[] = []
 for (const file of files) {
   const path = join(root, file)
-  if (!existsSync(path)) continue
+  // A nested git worktree (under .claude/, say) is listed as a directory: its own files aren't this repo's.
+  if (!existsSync(path) || statSync(path).isDirectory()) continue
   const buffer = readFileSync(path)
   if (buffer.subarray(0, 8000).includes(0)) continue // binary
   const lines = buffer.toString('utf8').split('\n')

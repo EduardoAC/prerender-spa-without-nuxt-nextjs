@@ -58,7 +58,7 @@ export function HomePage({ staticSite, resultRows }: HomePageProps) {
   const writeUp = link('project.page')
   const status: Record<Experiment['page'], string> = {
     race: resultRows ? `${resultRows} result row${resultRows === 1 ? '' : 's'} so far` : 'Not run yet',
-    lab: staticSite ? 'Not on GitHub Pages: clone the repository and run pnpm start' : 'Runs on your machine: pnpm start starts the lab',
+    lab: staticSite ? 'Runs in your browser, with an approximate CPU slowdown' : 'Runs on your machine: pnpm start starts the lab',
     costs: resultRows ? 'Filled in from your results' : 'Not measured yet',
   }
   return (
@@ -130,7 +130,6 @@ export function HomePage({ staticSite, resultRows }: HomePageProps) {
         </Heading>
         <Stack gap="8" data-testid="experiments">
           {EXPERIMENTS.map((experiment) => {
-            const open = !(staticSite && experiment.page === 'lab')
             return (
               <HStack key={experiment.page} gap="6" justify="space-between" alignItems="flex-end" flexWrap="wrap" data-experiment={experiment.page}>
                 <Stack gap="2" flex="1" minW="xs" maxW="3xl">
@@ -147,11 +146,9 @@ export function HomePage({ staticSite, resultRows }: HomePageProps) {
                     </Badge>
                   </HStack>
                 </Stack>
-                {open && (
-                  <Button asChild variant="outline">
-                    <a href={hrefFor(experiment.page)}>{experiment.action}</a>
-                  </Button>
-                )}
+                <Button asChild variant="outline">
+                  <a href={hrefFor(experiment.page)}>{experiment.action}</a>
+                </Button>
               </HStack>
             )
           })}

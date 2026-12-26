@@ -53,6 +53,14 @@ The showcase shows one filmstrip per variant, on one time axis so they line up, 
 
 Without the lab, Chrome DevTools → Performance → CPU 4× slowdown, set before you press Run, does the same for in-browser runs.
 
+### The lab in your browser, on GitHub Pages
+
+Pages runs no code, so there's no lab server there. The **Lab run** page does the same run in the visitor's tab instead ([`src/lib/browser-lab.ts`](src/lib/browser-lab.ts)), drawing the same filmstrips, one load per variant:
+- **A slower CPU, approximately** ([`src/lib/cpu-slowdown.ts`](src/lib/cpu-slowdown.ts)). On Pages the checkouts load from the showcase's own origin, so the browser runs them on the showcase's main thread. While a checkout loads, the showcase takes a share of that thread: every millisecond something else ran on it since the showcase's last turn costs `rate − 1` more milliseconds of busy-waiting. It takes a turn every millisecond (`scheduler.postTask`, ahead of normal tasks) and before every frame is painted, so a paint can't jump ahead. JavaScript, style, layout and paint take about `rate` times longer; network and the compositor aren't slowed, as with Chrome's own throttling. Measured against Chrome's 4× and 6× CPU throttling (three runs each, on a fast machine), Ready came within about 10% for the SPAs and about 25–30% early for the SSG wrappers, whose HTML parsing runs ahead of the slowdown's turns. The page says it's approximate. It does nothing to a checkout on another origin, so it isn't used behind the local edge, where each checkout has its own subdomain and the real lab does the work.
+- **Filming, if the visitor allows it** ([`src/lib/film.ts`](src/lib/film.ts)). A page can't use the DevTools screencast, but it can record its own tab: the browser asks to share this tab, and the recording is cropped to the checkout's frame (Region Capture, Chrome and Edge). Each new frame of the recording is drawn at the local lab's size, 206 × 458, from a 412 × 915 checkout drawn at half size, and kept as a JPEG with its capture time. The checkout is on the same origin, so its navigation start can be read, and the frames are timed from it, as the local lab does. The time spent keeping a frame isn't charged to the checkout. The recording starts a second before the first load and stays on the visitor's machine.
+- **Without filming** (the visitor says no, or the browser can't record a tab or crop it), the run still measures each load, and the strips show grey frames with their LCP and Ready marks. The page says why.
+- The checkout being loaded is shown beside the controls while the lab runs, because a browser only paints, and so only films and measures, a frame that's on screen. Keep the tab in front until it's done.
+
 ### Keep the tab visible
 
 A hidden tab doesn't paint. FCP and LCP are then missing, and React's streamed SSR content may never be revealed. The showcase warns when the tab was hidden during a run. Some embedded browsers (IDE and app preview panes, for example) drop paint timings inside iframes, most often for the frames that paint first, the SSR ones, so their LCP reads "n/a". Use Chrome.
@@ -137,7 +145,8 @@ Opened over HTTPS (**https://localhost**, after `pnpm run setup:domains`, see th
 
 Built with `VITE_STATIC_SITE=pages` (the root's `pnpm run pages:build` does it, with `SITE_BASE` set to the site's path), the showcase runs without an edge server:
 
-- it offers the four static variants only, and leaves out the network, cache and start-up controls, the Slow phone preset and the lab;
+- it offers the four static variants only, and leaves out the network, cache and start-up controls and the Slow phone preset;
+- its **Lab run** runs in the browser, with an approximate CPU slowdown and the tab's own recording ([above](#the-lab-in-your-browser-on-github-pages));
 - nothing rewrites a request on Pages, so each frame asks for the file the CloudFront Function would have picked: the prerendered page (`/vue-ssg/ssg/pl/pl-PL/deposit/`), or the SPA entry at the page path (`/vue-spa/deposit/`). The market goes in the query (`?market=pl`), because one host serves every market;
 - it reads the build reports from the site's own path, and labels each result "GitHub Pages, your own network".
 
@@ -166,7 +175,8 @@ Inside the monorepo, use `pnpm -C projects/showcase run build` and `pnpm -C proj
   - the runner's order (one at a time, or every variant of a round started together and tagged concurrent) and timeout;
   - the URL shape;
   - the cost panel, and the sentence that says what its numbers come from;
-  - the page routes: the hash names the page, and the static build has no lab page;
+  - the page routes: the hash names the page, on both builds;
+  - the in-browser lab: the slowdown's cost per millisecond and its cap, frames timed from the checkout's navigation start, and the browser's name;
   - links: pending pages resolve to their fallback, UTM parameters, no social networks.
 - **Dist** ([`test/dist`](test/dist)): the built head has the author meta, `rel=author`, and JSON-LD with the author as a `Person` whose `sameAs` is the GitHub profile only. The footer and the call to action ship.
 - **Browser mode** ([`test/browser`](test/browser)): the built showcase runs against [a fake edge](test/browser/fake-edge.ts) whose checkouts speak the real protocol. The tests check that:

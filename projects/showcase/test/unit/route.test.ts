@@ -13,9 +13,9 @@ describe('showcase pages', () => {
     expect(parseRoute('#/home', false)).toBe('home')
   })
 
-  test('the static build has no lab page, and its hash falls back to home', () => {
-    expect(pagesFor(true).map((p) => p.page)).toEqual(['home', 'race', 'costs'])
-    expect(parseRoute('#/lab', true)).toBe('home')
+  test('the static build has every page: its lab runs in the browser', () => {
+    expect(pagesFor(true).map((p) => p.page)).toEqual(['home', 'race', 'lab', 'costs'])
+    expect(parseRoute('#/lab', true)).toBe('lab')
   })
 
   test('links and titles', () => {

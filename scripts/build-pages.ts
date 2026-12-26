@@ -19,8 +19,9 @@
 //    layout the AWS deploy uploads (/api/pl/eligibility/deposit.json). Every
 //    checkout page gets a <meta name="prerender-pay:api"> naming that folder,
 //    and the API client (src/services/api.ts) reads it.
-//  - It runs no code per request, so there are no SSR variants, no network
-//    profiles and no lab. Those need the local demo (pnpm start).
+//  - It runs no code per request, so there are no SSR variants and no network
+//    profiles. Those need the local demo (pnpm start). The lab runs in the
+//    visitor's browser instead (projects/showcase/src/lib/browser-lab.ts).
 //
 // The variants are built in place, so their dist/ folders end up built for
 // this base. `pnpm run build` (or `pnpm start`, which builds first) puts them back.
