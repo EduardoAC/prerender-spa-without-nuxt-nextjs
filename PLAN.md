@@ -87,9 +87,13 @@ The showcase acts as the host app.
     transferBytes: { total, byType }, decodedBytes: { total, byType },
     htmlBytes, jsFiles, jsBytes,
     serverTimingMs?,                      // SSR only, from the Server-Timing header
-    stages?                               // { 'handshake:end': 312, ready: 1890, … }: ms since navigationStart
+    stages?,                              // { 'handshake:end': 312, ready: 1890, … }: ms since navigationStart
+    tbt?, cls?                            // Total Blocking Time FCP → Ready (long tasks), CLS so far
   } }
 ```
+
+- **After the metrics message**, and only then, the collector loads the `web-vitals` library (a lazy chunk, so it never counts in the metrics) and posts `{ type: 'prerender-pay:vitals', variant, entry, runId, inp, cls }` whenever INP (after the customer interacts) or CLS changes.
+- **The plain step names:** next to the stage marks, the collector marks `config` (at `handshake:end`), `session` (`live-data:end`), `catalog` (`payments:resolved`) and `ready`, at the same times. A server-rendered page fetches its session and catalogue on the server, so it has `config` and `ready` only.
 
 - **The start-up chain:** each variant marks its stages with `performance.mark('prerender-pay:{stage}')` (`bootstrap`, `skeleton`, `restored`, `upgrade:start`/`end`, `handshake:start`/`end`, `live-data:start`/`end`, `i18n`, `payments:resolved`, `hydrated`, `ready`, the ones it has), and the collector reports the first of each as `stages`. The showcase and `measure` show them side by side, so you can see where each variant waits.
 

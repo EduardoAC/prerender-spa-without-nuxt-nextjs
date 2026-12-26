@@ -30,6 +30,9 @@ describe('react-spa start-up chain (built output)', () => {
     expect(message.metrics.ready).toBeGreaterThan(message.metrics.ttfb)
     expect(message.metrics.readyFromHostStart).toBeGreaterThan(0)
     expect(message.metrics.lcp).toBeGreaterThan(0)
+    // TBT and CLS ride along; INP and later CLS come after, from web-vitals, loaded only now.
+    expect(message.metrics.tbt).toBeGreaterThanOrEqual(0)
+    expect(message.metrics.cls).toBeGreaterThanOrEqual(0)
   })
 
   test('the sequence is hello → settings → API calls and translations → method chunk', async () => {
