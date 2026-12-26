@@ -301,7 +301,7 @@ Commit examples are guidance. Keep messages to one line, and make sure every com
   - cold or warm;
   - number of runs: 1, 5 or 10.
 - **Views:**
-  - side by side: a race, a Vue row over a React row with one column per strategy, every variant started at the same moment, each iframe with a live "visible" and "usable" badge and its first byte once measured. Its runs are tagged concurrent and summarised apart;
+  - side by side: a race, a Vue row over a React row with one column per strategy, every variant started at the same moment, each iframe with its TTFB, FCP, LCP and Ready in a row (Ready live, the rest once measured). Its runs are tagged concurrent and summarised apart;
   - no other views (the single-variant and presentation views were removed, 26 Dec 2026): selecting one variant loads it alone. Every card shows its checkout at full size, in a frame of fixed height per breakpoint, so nothing moves while it renders.
 - **Results table per variant:**
   - median and P90 of TTFB, FCP, LCP and Ready;

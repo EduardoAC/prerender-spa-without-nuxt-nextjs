@@ -126,12 +126,13 @@ function Strip({ result, step, until }: { result: LabRun; step: number; until: n
     <Stack gap="2" data-testid={`strip-${result.variant}`}>
       <HStack gap="2" flexWrap="wrap">
         <Text fontWeight="semibold">{variantById(result.variant).label}</Text>
-        <Badge variant="outline">First byte {ms(m?.ttfb)}</Badge>
+        <Badge variant="outline">TTFB {ms(m?.ttfb)}</Badge>
+        <Badge variant="outline">FCP {ms(m?.fcp)}</Badge>
         <Badge colorPalette="green" variant="subtle">
-          Visible {ms(m?.lcp)}
+          LCP {ms(m?.lcp)}
         </Badge>
         <Badge colorPalette="green" variant="solid">
-          Usable {ms(m?.ready)}
+          Ready {ms(m?.ready)}
         </Badge>
         <Badge variant="subtle">CPU {result.cpu}×</Badge>
       </HStack>
@@ -150,7 +151,7 @@ function Strip({ result, step, until }: { result: LabRun; step: number; until: n
               </Text>
               {state !== 'loading' && (
                 <Badge size="sm" colorPalette="green" variant={state === 'usable' ? 'solid' : 'subtle'}>
-                  {state === 'usable' ? 'Usable' : 'Visible'}
+                  {state === 'usable' ? 'Ready' : 'LCP'}
                 </Badge>
               )}
             </Stack>

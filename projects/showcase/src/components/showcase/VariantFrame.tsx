@@ -1,4 +1,4 @@
-import { forwardRef, type ReactNode } from 'react'
+import { forwardRef } from 'react'
 import { Box, Grid, HStack, Stack } from 'styled-system/jsx'
 import { AbsoluteCenter, Badge, Card, Spinner, Text } from '@/components/ui'
 import type { Variant } from '@/lib/variants'
@@ -9,6 +9,7 @@ export interface FrameState {
   readyAt?: number
   /** From the metrics message, ms since the frame's navigation start. */
   ttfb?: number | null
+  fcp?: number | null
   lcp?: number | null
   ready?: number
 }
@@ -37,22 +38,47 @@ const Checkout = forwardRef<HTMLIFrameElement, { title: string; idle: boolean }>
   )
 })
 
-/** A label over its value. The value's box is always there, "…" until it's known, so the card never changes height. */
-function Stat({ label, children }: { label: string; children: ReactNode }) {
+/**
+ * The card's timings by their Web Vitals names, in a row: a label over each value.
+ * Ready isn't a Web Vital: it's this demo's own mark, when the form is usable. Every
+ * value is always there, "…" until it's known, so the card never changes height.
+ */
+const METRICS = [
+  { key: 'ttfb', label: 'TTFB', title: 'Time to First Byte: when the first byte of the page arrived' },
+  { key: 'fcp', label: 'FCP', title: 'First Contentful Paint: when anything was first painted' },
+  { key: 'lcp', label: 'LCP', title: 'Largest Contentful Paint: when the main content was painted' },
+  { key: 'ready', label: 'Ready', title: "Ready, this demo's own mark: the form is usable, with live data and its handlers attached" },
+] as const
+
+function Metrics({ values }: { values: Record<(typeof METRICS)[number]['key'], number | null | undefined> }) {
   return (
-    <Stack gap="1" minW="0" align="flex-start">
-      <Text textStyle="xs" color="fg.muted" truncate>
-        {label}
-      </Text>
-      {children}
-    </Stack>
+    <Grid columns={4} gap="2" data-testid="metrics">
+      {METRICS.map((metric) => {
+        const value = values[metric.key]
+        return (
+          <Stack key={metric.key} gap="0.5" minW="0" title={metric.title}>
+            <Text textStyle="xs" color="fg.muted">
+              {metric.label}
+            </Text>
+            <Text
+              textStyle={{ base: 'sm', md: 'xs', lg: 'sm' }}
+              whiteSpace="nowrap"
+              fontWeight={metric.key === 'ready' ? 'semibold' : 'medium'}
+              color={value === undefined ? 'fg.subtle' : metric.key === 'ready' ? 'green.11' : 'fg.default'}
+              data-testid={`metric-${metric.key}`}
+            >
+              {ms(value)}
+            </Text>
+          </Stack>
+        )
+      })}
+    </Grid>
   )
 }
 
-/** One checkout in the Side by side race, with its live first byte, "visible" and "usable" timings. */
+/** One checkout in the Side by side race, with its live TTFB, FCP, LCP and Ready. */
 export const VariantFrame = forwardRef<HTMLIFrameElement, { variant: Variant; state: FrameState }>(function VariantFrame({ variant, state }, ref) {
-  const usable = state.status === 'measured' ? state.ready : state.readyAt
-  const visible = state.status === 'measured' ? state.lcp : undefined
+  const measured = state.status === 'measured'
   return (
     <Card.Root h="full" data-testid={`frame-${variant.id}`} data-status={state.status}>
       <Card.Header p="4" pb="3" gap="2">
@@ -68,23 +94,15 @@ export const VariantFrame = forwardRef<HTMLIFrameElement, { variant: Variant; st
         <Text textStyle="xs" color="fg.muted" truncate title={variant.how}>
           {variant.how}
         </Text>
-        <Grid columns={3} gap="2">
-          <Stat label="First byte">
-            <Badge colorPalette="neutral" variant="outline" data-testid="stat-ttfb">
-              {ms(state.status === 'measured' ? state.ttfb : undefined)}
-            </Badge>
-          </Stat>
-          <Stat label="Visible">
-            <Badge colorPalette={visible === undefined ? 'neutral' : 'green'} variant="subtle" data-testid="stat-visible">
-              {ms(visible)}
-            </Badge>
-          </Stat>
-          <Stat label="Usable">
-            <Badge colorPalette={usable === undefined ? 'neutral' : 'green'} variant={usable === undefined ? 'subtle' : 'solid'} data-testid="stat-usable">
-              {ms(usable)}
-            </Badge>
-          </Stat>
-        </Grid>
+        <Metrics
+          values={{
+            ttfb: measured ? state.ttfb : undefined,
+            fcp: measured ? state.fcp : undefined,
+            lcp: measured ? state.lcp : undefined,
+            // Ready shows live, from the ready message, before the metrics arrive.
+            ready: measured ? state.ready : state.readyAt,
+          }}
+        />
       </Card.Header>
       <Card.Body px="4" pb="4">
         <Checkout ref={ref} title={`${variant.label} checkout`} idle={state.status === 'idle'} />

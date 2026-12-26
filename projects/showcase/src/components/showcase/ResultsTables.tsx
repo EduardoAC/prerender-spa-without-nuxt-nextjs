@@ -53,7 +53,7 @@ export function ResultsTables({ summaries, reports, onExport }: { summaries: Var
                   {TIMINGS.map((timing) => (
                     <Table.Header key={timing}>{timing.toUpperCase()} med / P90</Table.Header>
                   ))}
-                  <Table.Header>Visible → usable</Table.Header>
+                  <Table.Header>LCP → Ready gap</Table.Header>
                   <Table.Header>SSR server time</Table.Header>
                 </Table.Row>
               </Table.Head>
@@ -126,9 +126,9 @@ function StartupChain({ summaries }: { summaries: VariantSummary[] }) {
   const stages = stagesIn(summaries)
   if (!stages.length) return null
   const rows: Array<{ key: string; label: string; read: (summary: VariantSummary) => number | null }> = [
-    { key: 'ttfb', label: 'TTFB (first byte)', read: (summary) => summary.timings.ttfb.median },
+    { key: 'ttfb', label: 'TTFB', read: (summary) => summary.timings.ttfb.median },
     ...stages.map((stage) => ({ key: stage, label: stageLabel(stage), read: (summary: VariantSummary) => summary.stages[stage] ?? null })),
-    { key: 'lcp', label: 'LCP (visible)', read: (summary) => summary.timings.lcp.median },
+    { key: 'lcp', label: 'LCP', read: (summary) => summary.timings.lcp.median },
   ]
   return (
     <Stack gap="2">

@@ -72,7 +72,7 @@ describe('showcase (built) as the host', () => {
     await clickText('Cold (no-store)')
     await evalIn(`document.querySelector('[data-testid="run"]').click()`)
     await expect.poll(() => evalIn(`document.querySelectorAll('[data-testid="timings"] tbody tr').length`), { timeout: 20_000 }).toBe(3)
-    const usable = await evalIn(`document.querySelector('[data-testid="frame-react-ssg"] [data-testid="stat-usable"]').textContent`)
+    const usable = await evalIn(`document.querySelector('[data-testid="frame-react-ssg"] [data-testid="metric-ready"]').textContent`)
     expect(Number(usable.match(/(\d+) ms/)[1])).toBeGreaterThanOrEqual(1000)
     const variants = await evalIn(`[...document.querySelectorAll('[data-testid^="frame-"]')].map((f) => f.dataset.testid)`)
     expect(variants).toEqual(['frame-react-spa', 'frame-react-ssg', 'frame-react-ssr'])
@@ -92,7 +92,7 @@ describe('showcase (built) as the host', () => {
     await evalIn(`document.querySelector('[data-testid="run"]').click()`)
     await expect.poll(() => evalIn(`document.querySelectorAll('[data-testid="timings"] tbody tr').length`), { timeout: 20_000 }).toBe(3)
     expect((await edgeSessions()).at(-1)).toEqual({ profile: 'custom', cache: 'warm', latency: { edge: 20, origin: 250, server: 5 }, downloadKbps: 1600 })
-    expect(await evalIn(`document.querySelector('[data-testid="frame-vue-ssg"] [data-testid="stat-ttfb"]').textContent`)).toBe('10 ms')
+    expect(await evalIn(`document.querySelector('[data-testid="frame-vue-ssg"] [data-testid="metric-ttfb"]').textContent`)).toBe('10 ms')
     // An invalid custom value stops the run instead of sending it.
     await evalIn(`(() => { const input = document.querySelector('[data-testid="latency-edge"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ''); input.dispatchEvent(new Event('input', { bubbles: true })) })()`)
     await expect.poll(() => evalIn(`document.querySelector('[data-testid="run"]').disabled`)).toBe(true)

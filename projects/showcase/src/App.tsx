@@ -100,7 +100,7 @@ export function App() {
         host.start(variant, () => frame.contentWindow, runId, {
           onReady: (at) => setFrames((current) => ({ ...current, [variant]: { ...current[variant], status: 'ready', readyAt: at } })),
           onMetrics: (message) => {
-            setFrame(variant, { status: 'measured', ttfb: message.metrics.ttfb, lcp: message.metrics.lcp, ready: message.metrics.ready })
+            setFrame(variant, { status: 'measured', ttfb: message.metrics.ttfb, fcp: message.metrics.fcp, lcp: message.metrics.lcp, ready: message.metrics.ready })
             resolve(message)
           },
         })
